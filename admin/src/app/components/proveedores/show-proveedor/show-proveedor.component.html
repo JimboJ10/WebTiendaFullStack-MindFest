@@ -1,0 +1,236 @@
+<app-sidebar></app-sidebar>
+
+<!-- Page title-->
+<div class="border-bottom pt-5 mt-2 mb-5">
+    <h1 class="mt-2 mt-md-4 mb-3 pt-5">
+        Detalles del Proveedor
+    </h1>
+    <!-- 🎯 BOTÓN REGRESAR AL LADO DEL TÍTULO -->
+    <div class="d-flex flex-wrap flex-md-nowrap justify-content-between">
+      <p class="text-muted">
+          <strong>{{ proveedor.nombre || 'Cargando...' }}</strong>
+      </p>
+      <p class="font-size-sm font-weight-medium pl-md-4">
+        <a class="text-nowrap" [routerLink]="['/panel/proveedores']">
+            <i class="fas fa-arrow-left mr-1"></i>
+            Regresar
+        </a>
+      </p>
+    </div>
+</div>
+
+<div *ngIf="load_data" class="text-center my-5">
+    <div class="spinner-border" role="status">
+      <span class="sr-only">Cargando...</span>
+    </div>
+    <p class="mt-3 text-muted">Cargando información del proveedor...</p>
+</div>
+
+<div *ngIf="!load_data">
+    <!-- Información del proveedor -->
+    <div class="card box-shadow-sm mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5>Información del Proveedor</h5>
+            <div>
+                <a [routerLink]="['/panel/proveedores/editar', proveedor.proveedorid]" class="btn btn-primary btn-sm mr-2">
+                    <i class="fas fa-edit mr-1"></i> Editar
+                </a>
+                <button class="btn btn-danger btn-sm" data-toggle="modal" data-target="#deleteModal">
+                    <i class="fas fa-trash mr-1"></i> Eliminar
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="35%" data-field="nombre">Nombre:</th>
+                            <td>{{ proveedor.nombre }}</td>
+                        </tr>
+                        <tr>
+                            <th data-field="contacto">Contacto:</th>
+                            <td>{{ proveedor.contacto || 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <th data-field="email">Email:</th>
+                            <td>{{ proveedor.email || 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <th data-field="telefono">Teléfono:</th>
+                            <td>{{ proveedor.telefono || 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <th data-field="estado">Estado:</th>
+                            <td>
+                                <span class="badge" [ngClass]="proveedor.estado === 'Activo' ? 'badge-success' : 'badge-danger'">
+                                    {{ proveedor.estado }}
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="35%" data-field="direccion">Dirección:</th>
+                            <td>{{ proveedor.direccion || 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <th data-field="ciudad">Ciudad:</th>
+                            <td>{{ proveedor.ciudad || 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <th data-field="pais">País:</th>
+                            <td>{{ proveedor.pais || 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <th data-field="codigo">Código Postal:</th>
+                            <td>{{ proveedor.codigo_postal || 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <th data-field="fecha">Fecha Registro:</th>
+                            <td>{{ proveedor.fecha_registro | date:'dd/MM/yyyy HH:mm' }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas -->
+    <div class="card box-shadow-sm mb-4">
+        <div class="card-header estadisticas-header">
+            <h5>Estadísticas del Proveedor</h5>
+        </div>
+        <div class="card-body">
+            <div *ngIf="load_estadisticas" class="text-center py-4">
+                <div class="spinner-border spinner-border-sm" role="status"></div>
+                <p class="mt-2 text-muted">Calculando estadísticas...</p>
+            </div>
+            <div *ngIf="!load_estadisticas" class="row">
+                <div class="col-md-3 mb-3">
+                    <div class="card stats-card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h3>{{ estadisticas.total_productos || 0 }}</h3>
+                            <p>Total Productos</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stats-card bg-success text-white">
+                        <div class="card-body text-center">
+                            <h3>{{ estadisticas.total_stock || 0 }}</h3>
+                            <p>Stock Total</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stats-card bg-info text-white">
+                        <div class="card-body text-center">
+                            <h3>${{ (estadisticas?.precio_promedio != null ? (estadisticas.precio_promedio | number:'1.2-2') : '0.00') }}</h3>
+                            <p>Precio Promedio</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stats-card bg-warning text-white">
+                        <div class="card-body text-center">
+                            <h3>{{ estadisticas.stock_maximo || 0 }}</h3>
+                            <p>Stock Máximo</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Productos del proveedor -->
+    <div class="card box-shadow-sm">
+        <div class="card-header productos-header">
+            <h5>Productos del Proveedor</h5>
+        </div>
+        <div class="card-body">
+            <div *ngIf="load_productos" class="text-center py-4">
+                <div class="spinner-border" role="status">
+                  <span class="sr-only">Cargando productos...</span>
+                </div>
+                <p class="mt-3 text-muted">Cargando productos del proveedor...</p>
+            </div>
+
+            <div *ngIf="!load_productos && productos.length === 0" class="text-muted">
+                Este proveedor no tiene productos asociados
+            </div>
+
+            <div *ngIf="!load_productos && productos.length > 0">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th><i class="fas fa-hashtag mr-2"></i>ID</th>
+                                <th><i class="fas fa-box mr-2"></i>Producto</th>
+                                <th><i class="fas fa-dollar-sign mr-2"></i>Precio</th>
+                                <th><i class="fas fa-warehouse mr-2"></i>Stock Producto</th>
+                                <th><i class="fas fa-cubes mr-2"></i>Stock Inventario</th>
+                                <th><i class="fas fa-cogs mr-2"></i>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let producto of productos">
+                                <td><strong>{{ producto.productoid }}</strong></td>
+                                <td>{{ producto.titulo }}</td>
+                                <td><strong>${{ producto.precio | number:'1.2-2' }}</strong></td>
+                                <td>
+                                    <span class="badge" [ngClass]="producto.stock > 10 ? 'badge-success' : producto.stock > 5 ? 'badge-warning' : 'badge-danger'">
+                                        {{ producto.stock }} unidades
+                                    </span>
+                                </td>
+                                <td><strong>{{ producto.cantidad }}</strong></td>
+                                <td>
+                                    <a [routerLink]="['/panel/productos', producto.productoid]" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye mr-1"></i>
+                                        Ver Producto
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de confirmación de eliminación -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title">Eliminar Proveedor</h4>
+                    <button type="button" class="close text-white" data-dismiss="modal">
+                        <span>&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <i class="fas fa-exclamation-triangle text-warning" style="font-size: 3rem;"></i>
+                    </div>
+                    <p class="text-center">¿Está seguro de que desea eliminar el proveedor <strong>{{ proveedor.nombre }}</strong>?</p>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle mr-2"></i>
+                        <small>Si tiene productos asociados, solo se marcará como inactivo.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                        <i class="fas fa-times mr-1"></i>
+                        Cancelar
+                    </button>
+                    <button type="button" class="btn btn-danger" (click)="eliminar()" data-dismiss="modal">
+                        <i class="fas fa-trash mr-1"></i>
+                        Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

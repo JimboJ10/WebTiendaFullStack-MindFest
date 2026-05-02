@@ -1,0 +1,338 @@
+<app-sidebar></app-sidebar>
+
+<div class="reporte-container">
+  <div class="container-fluid">
+    
+    <!-- Header Moderno -->
+    <div class="page-header">
+      <div class="header-content">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h1 class="mt-2 mt-md-4 mb-3 pt-5 page-title">
+              <i class="fa fa-exchange-alt mr-3"></i>Reporte de Movimientos de Inventario
+            </h1>
+            <p class="page-subtitle">Seguimiento detallado de entradas y salidas de inventario en tiempo real</p>
+          </div>
+          <div class="col-md-4 text-md-right">
+            <a [routerLink]="['/panel/reportes']" class="btn btn-secondary"
+               style="background: #6c757d !important; color: white !important; border: 2px solid #6c757d !important;">
+              <i class="fa fa-arrow-left mr-2"></i>Regresar a Reportes
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros Modernos -->
+    <div class="filtros-card">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="fa fa-filter mr-2"></i>Configuración del Reporte
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="row align-items-end filtros-responsive">
+          <div class="col-lg-2 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-calendar-alt text-info mr-2"></i>Fecha Inicio
+            </label>
+            <input type="date" class="form-control" [(ngModel)]="filtros.fecha_inicio" [max]="filtros.fecha_fin">
+          </div>
+          <div class="col-lg-2 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-calendar-check text-info mr-2"></i>Fecha Fin
+            </label>
+            <input type="date" class="form-control" [(ngModel)]="filtros.fecha_fin" [min]="filtros.fecha_inicio">
+          </div>
+          <div class="col-lg-2 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-exchange-alt text-info mr-2"></i>Tipo de Movimiento
+            </label>
+            <select class="form-control" [(ngModel)]="filtros.tipo_movimiento">
+              <option value="todos">Todos los tipos</option>
+              <option value="venta">Solo Ventas</option>
+              <option value="compra">Solo Compras</option>
+              <option value="cancelacion">Solo Cancelaciones</option>
+              <option value="ajuste">Solo Ajustes</option>
+            </select>
+          </div>
+          <div class="col-lg-2 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-cube text-info mr-2"></i>Producto Específico
+            </label>
+            <select class="form-control" [(ngModel)]="filtros.productoid">
+              <option value="">Todos los productos</option>
+              <option *ngFor="let producto of productos" [value]="producto.productoid">
+                {{ producto.titulo }}
+              </option>
+            </select>
+          </div>
+          <div class="col-lg-2 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-list text-info mr-2"></i>Límite
+            </label>
+            <select class="form-control" [(ngModel)]="filtros.limite">
+              <option value="50">50 movimientos</option>
+              <option value="100">100 movimientos</option>
+              <option value="200">200 movimientos</option>
+              <option value="500">500 movimientos</option>
+            </select>
+          </div>
+        </div>
+        <div class="row mt-3">
+          <div class="col-12 d-flex flex-wrap justify-content-start gap-2">
+            <button class="btn btn-primary mr-2 mb-2"
+                    (click)="generar_reporte()" [disabled]="load_data"
+                    style="background: #007bff !important; color: white !important; border: 2px solid #007bff !important;">
+              <i class="fa fa-search mr-2" style="color: white !important;"></i>
+              <span *ngIf="!load_data" style="color: white !important;">Generar</span>
+              <span *ngIf="load_data" style="color: white !important;">Generando...</span>
+            </button>
+            <button class="btn btn-success mr-2 mb-2"
+                    (click)="exportar_excel()" [disabled]="!hayDatos || load_data"
+                    style="background: #28a745 !important; color: white !important; border: 2px solid #28a745 !important;">
+              <i class="fa fa-file-excel mr-2" style="color: white !important;"></i>
+              <span style="color: white !important;">Excel</span>
+            </button>
+            <button class="btn btn-danger mr-2 mb-2"
+                    (click)="generar_pdf()" [disabled]="!hayDatos || load_data"
+                    style="background: #dc3545 !important; color: white !important; border: 2px solid #dc3545 !important;">
+              <i class="fa fa-file-pdf mr-2" style="color: white !important;"></i>
+              <span style="color: white !important;">PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Moderno -->
+    <div *ngIf="load_data" class="loading-container">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Generando reporte de movimientos...</div>
+      <small class="text-muted mt-2">Analizando datos de inventario</small>
+    </div>
+
+    <!-- Métricas del Reporte -->
+    <div class="metricas-grid" *ngIf="!load_data && hayDatos">
+      
+      <div class="metrica-card primary">
+        <div class="metrica-icon primary">
+          <i class="fa fa-exchange-alt fa-2x"></i>
+        </div>
+        <div class="metrica-valor">{{ formatear_numero(resumenSeguro.total_movimientos) }}</div>
+        <div class="metrica-label">Total Movimientos</div>
+      </div>
+
+      <div class="metrica-card success">
+        <div class="metrica-icon success">
+          <i class="fa fa-arrow-up fa-2x"></i>
+        </div>
+        <div class="metrica-valor">{{ formatear_numero(resumenSeguro.total_entradas) }}</div>
+        <div class="metrica-label">Entradas</div>
+      </div>
+
+      <div class="metrica-card danger">
+        <div class="metrica-icon danger">
+          <i class="fa fa-arrow-down fa-2x"></i>
+        </div>
+        <div class="metrica-valor">{{ formatear_numero(resumenSeguro.total_salidas) }}</div>
+        <div class="metrica-label">Salidas</div>
+      </div>
+
+      <div class="metrica-card info">
+        <div class="metrica-icon info">
+          <i class="fa fa-cube fa-2x"></i>
+        </div>
+        <div class="metrica-valor">{{ formatear_numero(resumenSeguro.productos_afectados) }}</div>
+        <div class="metrica-label">Productos Afectados</div>
+      </div>
+    </div>
+
+    <!-- Análisis visual -->
+    <div class="row" *ngIf="!load_data && hayDatos">
+      <div class="col-lg-6 mb-4">
+        <div class="analisis-card">
+          <div class="card-header">
+            <h6 class="mb-0">
+              <i class="fa fa-chart-pie mr-2"></i>
+              Distribución por Tipo de Movimiento
+            </h6>
+          </div>
+          <div class="card-body">
+            <div *ngIf="movimientos_por_tipo.length === 0" class="text-center py-3">
+              <i class="fa fa-chart-pie fa-2x text-muted mb-2"></i>
+              <p class="text-muted mb-0">No hay datos para mostrar</p>
+            </div>
+            <div *ngFor="let item of movimientos_por_tipo" class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="font-weight-medium">
+                  <i [class]="'fa ' + get_icono_movimiento(item.tipo) + ' mr-2'" 
+                    [style.color]="obtener_color_tipo(item.tipo)"></i>
+                  {{item.tipo}}
+                </span>
+                <span class="font-weight-bold">{{formatear_numero(item.cantidad)}}</span>
+              </div>
+              <div class="analisis-progress">
+                <div class="analisis-progress-bar" 
+                    [ngClass]="obtener_clase_progreso(item.tipo)"
+                    [style.width.%]="item.porcentaje">
+                </div>
+              </div>
+              <small class="text-muted">{{item.porcentaje | number:'1.1-1'}}%</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 mb-4">
+        <div class="analisis-card">
+          <div class="card-header">
+            <h6 class="mb-0">
+              <i class="fa fa-clock mr-2"></i>
+              Movimientos Recientes
+            </h6>
+          </div>
+          <div class="card-body">
+            <div *ngIf="movimientos_recientes.length === 0" class="text-center py-3">
+              <i class="fa fa-inbox fa-2x text-muted mb-2"></i>
+              <p class="text-muted mb-0">No hay movimientos recientes</p>
+            </div>
+            <div *ngFor="let movimiento of movimientos_recientes" 
+                 class="d-flex justify-content-between align-items-center mb-3 p-2 rounded bg-light">
+              <div class="flex-grow-1">
+                <div class="font-weight-medium text-truncate movimiento-titulo"
+                    [title]="movimiento.producto">
+                  {{movimiento.producto}}
+                </div>
+                <small class="text-muted">{{formatear_fecha(movimiento.fecha)}}</small>
+              </div>
+              <div class="text-right ml-2">
+                <span [class]="'badge badge-' + get_badge_movimiento(movimiento.tipo_movimiento).replace('badge-', '')">
+                  <i [class]="'fa ' + get_icono_movimiento(movimiento.tipo_movimiento)"></i>
+                  {{movimiento.cantidad}}
+                </span>
+                <br>
+                <small [class]="get_color_direccion(movimiento.direccion)">{{movimiento.direccion}}</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de Resultados -->
+    <div class="tabla-card" *ngIf="!load_data && hayDatos">
+      <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+          <h6 class="mb-0">
+            <i class="fa fa-table mr-2"></i>Detalle de Movimientos ({{ movimientosSeguras.length }} registros)
+          </h6>
+          <div class="d-flex align-items-center mt-2 mt-md-0">
+            <span class="text-muted mr-2">Mostrar:</span>
+            <select class="form-control form-control-sm" [(ngModel)]="pageSize" (change)="page = 1" style="width: auto;">
+              <option [value]="10">10</option>
+              <option [value]="15">15</option>
+              <option [value]="25">25</option>
+              <option [value]="50">50</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Tipo</th>
+              <th>Producto</th>
+              <th>Cantidad</th>
+              <th>Operación</th>
+              <th>Contacto</th>
+              <th>Referencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let movimiento of movimientosSeguras | slice: (page-1) * pageSize : page * pageSize">
+              <td>
+                <small>{{formatear_fecha(movimiento.fecha)}}</small>
+              </td>
+              <td>
+                <span [class]="'badge badge-' + get_badge_movimiento(movimiento.tipo_movimiento).replace('badge-', '')">
+                  <i [class]="'fa ' + get_icono_movimiento(movimiento.tipo_movimiento)"></i>
+                  {{movimiento.tipo_movimiento}}
+                </span>
+              </td>
+              <td>
+                <div>
+                  <strong class="text-truncate d-block" style="max-width: 200px;">{{movimiento.producto}}</strong>
+                  <small class="text-muted" *ngIf="movimiento.precio_unitario">
+                    {{formatear_moneda(movimiento.precio_unitario)}} c/u
+                  </small>
+                </div>
+              </td>
+              <td>
+                <span class="font-weight-bold" [class]="get_color_direccion(movimiento.direccion)">
+                  {{movimiento.direccion === 'Entrada' ? '+' : '-'}}{{formatear_numero(movimiento.cantidad)}}
+                </span>
+                <div *ngIf="movimiento.valor_total" class="small text-muted">
+                  {{formatear_moneda(movimiento.valor_total)}}
+                </div>
+              </td>
+              <td>
+                <span [class]="'badge badge-' + (movimiento.direccion === 'Entrada' ? 'success' : 'danger')">
+                  <i [class]="'fa ' + (movimiento.direccion === 'Entrada' ? 'fa-arrow-up' : 'fa-arrow-down')"></i>
+                  {{movimiento.direccion}}
+                </span>
+              </td>
+              <td>
+                <div class="text-truncate" style="max-width: 150px;">
+                  {{obtener_contacto_seguro(movimiento)}}
+                </div>
+              </td>
+              <td>
+                <small class="text-muted">{{movimiento.referencia}}</small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación -->
+      <div class="pagination-container" *ngIf="movimientosSeguras.length > pageSize">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+          <div class="mb-2 mb-md-0">
+            <small class="text-muted">
+              Mostrando {{(page-1) * pageSize + 1}} a {{Math.min(page * pageSize, movimientosSeguras.length)}} de {{movimientosSeguras.length}} movimientos
+            </small>
+          </div>
+          <nav>
+            <ngb-pagination 
+              [(page)]="page" 
+              [pageSize]="pageSize" 
+              [collectionSize]="movimientosSeguras.length"
+              [maxSize]="5"
+              [rotate]="true"
+              size="sm">
+            </ngb-pagination>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- Estado Vacío -->
+    <div class="empty-state" *ngIf="!load_data && !hayDatos">
+      <div class="empty-icon">
+        <i class="fa fa-exchange-alt fa-4x"></i>
+      </div>
+      <h5 class="empty-title">No hay movimientos de inventario en este período</h5>
+      <p class="empty-subtitle">
+        No se encontraron movimientos entre {{ formatear_fecha_simple(filtros.fecha_inicio) }} y {{ formatear_fecha_simple(filtros.fecha_fin) }}
+      </p>
+      <button class="btn btn-primary" (click)="generar_reporte()"
+              style="background: #007bff !important; color: white !important; border: 2px solid #007bff !important;">
+        <i class="fa fa-refresh mr-2" style="color: white !important;"></i>
+        <span style="color: white !important;">Actualizar Reporte</span>
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,522 @@
+<app-sidebar></app-sidebar>
+
+<!-- Page title -->
+<div class="border-bottom pt-5 mt-2 mb-5">
+    <h1 class="mt-2 mt-md-4 mb-3 pt-5">
+        <i class="fa fa-edit text-warning"></i> Editar Promoción
+    </h1>
+    <div class="d-flex flex-wrap flex-md-nowrap justify-content-between">
+        <p class="text-muted">Modifica los datos de la promoción seleccionada</p>
+        <p class="font-size-sm font-weight-medium pl-md-4">
+            <a class="text-nowrap" [routerLink]="['/panel/promociones']">
+                <i class="fa fa-arrow-left"></i> Volver a promociones
+                <i class="fa fa-angle-right font-size-base align-middle ml-1"></i>
+            </a>
+        </p>
+    </div>
+</div>
+
+<!-- Loading -->
+<div *ngIf="load_data" class="text-center py-5">
+    <div class="spinner-border spinner-border-lg text-primary" role="status">
+        <span class="sr-only">Cargando promoción...</span>
+    </div>
+    <p class="text-muted mt-3">Cargando datos de la promoción...</p>
+</div>
+
+<!-- Error: Promoción no encontrada -->
+<div *ngIf="!load_data && !promocion_found" class="text-center py-5">
+    <div class="alert alert-danger">
+        <i class="fa fa-exclamation-triangle fa-2x mb-3"></i>
+        <h4>Promoción no encontrada</h4>
+        <p>La promoción que buscas no existe o fue eliminada.</p>
+        <button class="btn btn-primary" [routerLink]="['/panel/promociones']">
+            <i class="fa fa-arrow-left"></i> Volver a promociones
+        </button>
+    </div>
+</div>
+
+<!-- Formulario -->
+<div class="row" *ngIf="!load_data && promocion_found">
+    <div class="col-lg-8">
+        <form #promocionForm="ngForm" (ngSubmit)="actualizar_promocion()">
+            
+            <!-- Estado de la promoción -->
+            <div class="card box-shadow-sm mb-4" [ngClass]="'border-' + obtener_color_estado()">
+                <div class="card-header" [ngClass]="'bg-light border-' + obtener_color_estado()">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fa fa-info-circle"></i> Estado Actual
+                        </h5>
+                        <span class="badge badge-lg" [ngClass]="'badge-' + obtener_color_estado()">
+                            {{ obtener_estado_promocion() }}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <strong>Total de usos:</strong><br>
+                            <span class="h4 text-primary">{{ estadisticas_uso.total_usos }}</span>
+                            <span *ngIf="promocion.limite_usos" class="text-muted">
+                                / {{ promocion.limite_usos }}
+                            </span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Usuarios únicos:</strong><br>
+                            <span class="h4 text-info">{{ estadisticas_uso.usuarios_unicos }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Descuento total:</strong><br>
+                            <span class="h4 text-success">${{ estadisticas_uso.monto_total_descuento }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Último uso:</strong><br>
+                            <span class="text-muted">
+                                {{ estadisticas_uso.ultimo_uso ? (estadisticas_uso.ultimo_uso | date:'dd/MM/yyyy') : 'Nunca' }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alerta de cambios -->
+            <div *ngIf="hay_cambios()" class="alert alert-warning">
+                <i class="fa fa-exclamation-triangle"></i>
+                <strong>Tienes cambios sin guardar</strong> - No olvides guardar tus modificaciones.
+            </div>
+
+            <!-- Información Básica -->
+            <div class="card box-shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fa fa-info-circle text-primary"></i> Información Básica
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Código de promoción *</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" 
+                                       [(ngModel)]="promocion.codigo" 
+                                       name="codigo"
+                                       (blur)="validar_codigo()"
+                                       placeholder="Ej: DESCUENTO20"
+                                       style="text-transform: uppercase"
+                                       maxlength="50"
+                                       required>
+                                <div class="input-group-append">
+                                    <button type="button" class="btn btn-outline-secondary" 
+                                            (click)="generar_codigo_automatico()"
+                                            title="Generar código automático">
+                                        <i class="fa fa-magic"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <small class="text-muted">Código único que usarán los clientes</small>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nombre de la promoción *</label>
+                            <input type="text" class="form-control" 
+                                   [(ngModel)]="promocion.nombre" 
+                                   name="nombre"
+                                   placeholder="Ej: Descuento de Fin de Año"
+                                   maxlength="255"
+                                   required>
+                            <small class="text-muted">Nombre descriptivo para administración</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <textarea class="form-control" 
+                                  [(ngModel)]="promocion.descripcion" 
+                                  name="descripcion"
+                                  rows="3"
+                                  placeholder="Descripción detallada de la promoción..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuración del Descuento -->
+            <div class="card box-shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fa fa-percentage text-success"></i> Configuración del Descuento
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Tipo de descuento *</label>
+                            <select class="form-control" 
+                                    [(ngModel)]="promocion.tipo_descuento" 
+                                    name="tipo_descuento"
+                                    required>
+                                <option value="porcentaje">Porcentaje (%)</option>
+                                <option value="monto_fijo">Monto fijo ($)</option>
+                                <option value="envio_gratis">Envío gratis</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3" *ngIf="promocion.tipo_descuento !== 'envio_gratis'">
+                            <label class="form-label">Valor del descuento *</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend" *ngIf="promocion.tipo_descuento === 'monto_fijo'">
+                                    <span class="input-group-text">$</span>
+                                </div>
+                                <input type="number" class="form-control" 
+                                       [(ngModel)]="promocion.valor_descuento" 
+                                       name="valor_descuento"
+                                       [max]="promocion.tipo_descuento === 'porcentaje' ? 100 : 999999"
+                                       min="0"
+                                       step="0.01"
+                                       required>
+                                <div class="input-group-append" *ngIf="promocion.tipo_descuento === 'porcentaje'">
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3" *ngIf="promocion.tipo_descuento === 'porcentaje'">
+                            <label class="form-label">Descuento máximo ($)</label>
+                            <input type="number" class="form-control" 
+                                   [(ngModel)]="promocion.descuento_maximo" 
+                                   name="descuento_maximo"
+                                   min="0"
+                                   step="0.01"
+                                   placeholder="Opcional">
+                            <small class="text-muted">Límite máximo de descuento en dinero</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Monto mínimo de compra</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text">$</span>
+                                </div>
+                                <input type="number" class="form-control" 
+                                       [(ngModel)]="promocion.monto_minimo_compra" 
+                                       name="monto_minimo_compra"
+                                       min="0"
+                                       step="0.01"
+                                       placeholder="0.00">
+                            </div>
+                            <small class="text-muted">Monto mínimo para aplicar la promoción</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vigencia -->
+            <div class="card box-shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fa fa-calendar text-info"></i> Vigencia
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Fecha de inicio *</label>
+                            <input type="date" class="form-control" 
+                                   [(ngModel)]="promocion.fecha_inicio" 
+                                   name="fecha_inicio"
+                                   [min]="fecha_minima"
+                                   [max]="fecha_maxima"
+                                   (change)="validar_fechas()"
+                                   required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Fecha de fin *</label>
+                            <input type="date" class="form-control" 
+                                   [(ngModel)]="promocion.fecha_fin" 
+                                   name="fecha_fin"
+                                   [min]="calcular_fecha_minima_fin()"
+                                   [max]="fecha_maxima"
+                                   (change)="validar_fechas()"
+                                   required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Límites de Uso -->
+            <div class="card box-shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fa fa-limit text-warning"></i> Límites de Uso
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Límite total de usos</label>
+                            <input type="number" class="form-control" 
+                                   [(ngModel)]="promocion.limite_usos" 
+                                   name="limite_usos"
+                                   min="1"
+                                   placeholder="Dejar vacío para ilimitado">
+                            <small class="text-muted">Total de veces que se puede usar la promoción</small>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Límite por usuario *</label>
+                            <input type="number" class="form-control" 
+                                   [(ngModel)]="promocion.limite_por_usuario" 
+                                   name="limite_por_usuario"
+                                   min="1"
+                                   required>
+                            <small class="text-muted">Cuántas veces puede usar cada cliente</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuración Adicional -->
+            <div class="card box-shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fa fa-cogs text-secondary"></i> Configuración Adicional
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" 
+                                       [(ngModel)]="promocion.activo" 
+                                       name="activo"
+                                       id="activo">
+                                <label class="custom-control-label" for="activo">
+                                    <strong>Promoción activa</strong>
+                                </label>
+                            </div>
+                            <small class="text-muted">Si está activa se puede usar inmediatamente</small>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" 
+                                       [(ngModel)]="promocion.visible_publico" 
+                                       name="visible_publico"
+                                       id="visible_publico">
+                                <label class="custom-control-label" for="visible_publico">
+                                    <strong>Visible al público</strong>
+                                </label>
+                            </div>
+                            <small class="text-muted">Aparece en listados públicos de promociones</small>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" 
+                                       [(ngModel)]="promocion.codigo_automatico" 
+                                       name="codigo_automatico"
+                                       id="codigo_automatico">
+                                <label class="custom-control-label" for="codigo_automatico">
+                                    <strong>Aplicación automática</strong>
+                                </label>
+                            </div>
+                            <small class="text-muted">Se aplica automáticamente sin código</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Panel lateral -->
+    <div class="col-lg-4">
+        <!-- Vista Previa -->
+        <div class="card box-shadow-sm mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fa fa-eye text-info"></i> Vista Previa
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center p-3 border rounded" 
+                     [ngClass]="{
+                       'border-success bg-light': promocion.activo,
+                       'border-secondary': !promocion.activo
+                     }">
+                    <h5 class="text-primary">{{ promocion.nombre || 'Nombre de la promoción' }}</h5>
+                    <p class="text-muted mb-2">{{ promocion.descripcion || 'Descripción de la promoción' }}</p>
+                    
+                    <div class="badge badge-lg" 
+                         [ngClass]="{
+                           'badge-success': promocion.tipo_descuento === 'porcentaje',
+                           'badge-info': promocion.tipo_descuento === 'monto_fijo',
+                           'badge-warning': promocion.tipo_descuento === 'envio_gratis'
+                         }">
+                        <span *ngIf="promocion.tipo_descuento === 'porcentaje'">
+                            {{ promocion.valor_descuento }}% OFF
+                        </span>
+                        <span *ngIf="promocion.tipo_descuento === 'monto_fijo'">
+                            ${{ promocion.valor_descuento }} OFF
+                        </span>
+                        <span *ngIf="promocion.tipo_descuento === 'envio_gratis'">
+                            ENVÍO GRATIS
+                        </span>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <code class="bg-dark text-light px-2 py-1 rounded">
+                            {{ promocion.codigo || 'CODIGO' }}
+                        </code>
+                    </div>
+                    
+                    <div class="mt-3 small text-muted">
+                        <div *ngIf="promocion.monto_minimo_compra > 0">
+                            Compra mínima: ${{ promocion.monto_minimo_compra }}
+                        </div>
+                        <div *ngIf="promocion.limite_usos">
+                            Usos limitados: {{ promocion.limite_usos }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Restricciones -->
+        <div class="card box-shadow-sm mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fa fa-filter text-warning"></i> Restricciones (Opcional)
+                </h6>
+            </div>
+            <div class="card-body">
+                <!-- Restricción por categorías -->
+                <div class="mb-3">
+                    <div class="custom-control custom-switch mb-2">
+                        <input type="checkbox" class="custom-control-input" 
+                            [checked]="restriccion_activa.categorias"
+                            (click)="toggle_restriccion('categorias')"
+                            id="restriccion_categorias">
+                        <label class="custom-control-label" for="restriccion_categorias">
+                            Solo para categorías específicas
+                        </label>
+                    </div>
+                    
+                    <div *ngIf="restriccion_activa.categorias">
+                        <select class="form-control mb-2" (change)="onCategoriaChange($event)">
+                            <option value="">Seleccionar categoría...</option>
+                            <option *ngFor="let categoria of categorias" [value]="categoria.categoriaid">
+                                {{ categoria.nombrecategoria }}
+                            </option>
+                        </select>
+                        
+                        <div class="d-flex flex-wrap">
+                            <span *ngFor="let categoria of promocion.categorias_seleccionadas; let i = index" 
+                                class="badge badge-primary mr-1 mb-1">
+                                {{ categoria.nombrecategoria }}
+                                <button type="button" class="btn btn-sm p-0 ml-1" (click)="quitar_categoria(i)">
+                                    <i class="fa fa-times text-white"></i>
+                                </button>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Restricción por productos -->
+                <div class="mb-3">
+                    <div class="custom-control custom-switch mb-2">
+                        <input type="checkbox" class="custom-control-input" 
+                            [checked]="restriccion_activa.productos"
+                            (click)="toggle_restriccion('productos')"
+                            id="restriccion_productos">
+                        <label class="custom-control-label" for="restriccion_productos">
+                            Solo para productos específicos
+                        </label>
+                    </div>
+                    
+                    <div *ngIf="restriccion_activa.productos">
+                        <select class="form-control mb-2" (change)="onProductoChange($event)">
+                            <option value="">Seleccionar producto...</option>
+                            <option *ngFor="let producto of productos" [value]="producto.productoid">
+                                {{ producto.titulo }}
+                            </option>
+                        </select>
+                        
+                        <div class="d-flex flex-wrap">
+                            <span *ngFor="let producto of promocion.productos_seleccionados; let i = index" 
+                                class="badge badge-info mr-1 mb-1">
+                                {{ producto.titulo }}
+                                <button type="button" class="btn btn-sm p-0 ml-1" (click)="quitar_producto(i)">
+                                    <i class="fa fa-times text-white"></i>
+                                </button>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Restricción por usuarios -->
+                <div class="mb-3">
+                    <div class="custom-control custom-switch mb-2">
+                        <input type="checkbox" class="custom-control-input" 
+                            [checked]="restriccion_activa.usuarios"
+                            (click)="toggle_restriccion('usuarios')"
+                            id="restriccion_usuarios">
+                        <label class="custom-control-label" for="restriccion_usuarios">
+                            Solo para clientes específicos
+                        </label>
+                    </div>
+                    
+                    <div *ngIf="restriccion_activa.usuarios">
+                        <select class="form-control mb-2" (change)="onUsuarioChange($event)">
+                            <option value="">Seleccionar cliente...</option>
+                            <option *ngFor="let cliente of clientes" [value]="cliente.usuarioid">
+                                {{ cliente.nombres }} {{ cliente.apellidos }}
+                            </option>
+                        </select>
+                        
+                        <div class="d-flex flex-wrap">
+                            <span *ngFor="let usuario of promocion.usuarios_seleccionados; let i = index" 
+                                class="badge badge-warning mr-1 mb-1">
+                                {{ usuario.nombres }} {{ usuario.apellidos }}
+                                <button type="button" class="btn btn-sm p-0 ml-1" (click)="quitar_usuario(i)">
+                                    <i class="fa fa-times text-white"></i>
+                                </button>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="card box-shadow-sm">
+            <div class="card-body">
+                <button type="button" class="btn btn-success btn-block mb-2" 
+                        (click)="actualizar_promocion()"
+                        [disabled]="load_btn || !hay_cambios()">
+                    <span *ngIf="load_btn" class="spinner-border spinner-border-sm mr-2"></span>
+                    <i class="fa fa-save" *ngIf="!load_btn"></i>
+                    {{ load_btn ? 'Actualizando...' : 'Guardar Cambios' }}
+                </button>
+                
+                <button type="button" class="btn btn-info btn-block mb-2" 
+                        (click)="ver_historial()"
+                        [disabled]="load_btn">
+                    <i class="fa fa-history"></i> Ver Historial
+                </button>
+                
+                <button type="button" class="btn btn-secondary btn-block" 
+                        (click)="cancelar()"
+                        [disabled]="load_btn">
+                    <i class="fa fa-times"></i> Cancelar
+                </button>
+                
+                <small class="text-muted mt-2 d-block" *ngIf="!hay_cambios()">
+                    No hay cambios pendientes
+                </small>
+            </div>
+        </div>
+    </div>
+</div>

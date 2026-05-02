@@ -1,0 +1,319 @@
+<app-nav></app-nav>
+
+<main class="cs-page-wrapper">
+  <nav class="bg-secondary mb-3" aria-label="breadcrumb">
+    <div class="container">
+        <ol class="breadcrumb breadcrumb-alt mb-0">
+            <li>
+                <a [routerLink]="['/inicio']">
+                    <i class="fas fa-home"></i>
+                </a>
+                <i class="fas fa-greater-than text-muted mx-3"></i>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Mis Ordenes</li>
+        </ol>
+    </div>
+  </nav>
+
+    <section class="container pt-3 pt-lg-4 pb-5 pb-lg-6">
+        <div class="row pb-2 pb-lg-0">
+          
+            <aside class="col-xl-3 col-lg-4 pb-3 mb-4 mb-lg-0">
+                <!-- Account menu (sticky sidebar) -->
+                <app-siderbar></app-siderbar>
+            </aside>
+          
+          <!-- Content -->
+          <div class="col-lg-8 ml-auto">
+           
+            <div class="d-flex align-items-center justify-content-between mb-4 pb-sm-2">
+                <h1 class="h2 mb-0">
+                  Mi orden #{{ventaid}}
+                  <!-- 🎯 Badge de promoción si aplica -->
+                  <span *ngIf="orden.tiene_promocion" class="badge badge-success ml-2">
+                    <i class="fas fa-tags mr-1"></i>
+                    Con descuento
+                  </span>
+                </h1>
+                <a [routerLink]="['/cuenta/ordenes']" routerLinkActive="router-link-active">
+                  <strong>Regresar</strong>
+                </a>
+            </div>
+
+            <!-- 🎯 NUEVA SECCIÓN: Información de promoción aplicada -->
+            <div class="row" *ngIf="orden.tiene_promocion">
+              <div class="col-12 mb-4">
+                <div class="alert alert-success" role="alert">
+                  <div class="row align-items-center">
+                    <div class="col-auto">
+                      <i class="fas fa-gift fa-2x text-success"></i>
+                    </div>
+                    <div class="col">
+                      <h6 class="alert-heading mb-1">🎉 ¡Promoción Aplicada en tu Orden!</h6>
+                      <p class="mb-1">
+                        <strong>{{ orden.nombre_promocion || 'Descuento especial' }}</strong>
+                        <span class="badge badge-primary ml-2">{{ orden.codigo_promocion }}</span>
+                      </p>
+                      <p class="mb-0">
+                        <small>
+                          Has ahorrado: <strong class="text-success">${{ obtenerAhorroEnDinero() | number:'1.2-2' }}</strong>
+                          ({{ obtenerPorcentajeAhorro() }}% de descuento)
+                        </small>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+  
+            <div class="row">
+                <div class="col-12 mb-4">
+                  <div class="card card-body py-3 box-shadow">
+                    <div class="row">
+                      <div class="col-lg-6">
+                        <table class="table mb-0">
+                          <tbody>
+                            <tr>
+                              <th class="border-0 py-2 pl-0">Order No:</th>
+                              <td class="border-0 py-2 px-0 text-muted">{{ventaid}}</td>
+                            </tr>
+                            <tr>
+                              <th class="border-0 py-2 pl-0">Envío:</th>
+                              <td class="border-0 py-2 px-0 text-muted">{{ orden.enviotitulo }}</td>
+                            </tr>
+                            <tr>
+                              <th class="border-0 py-2 pl-0">Fecha:</th>
+                              <td class="border-0 py-2 px-0 text-muted">{{ orden.fecha | date }}</td>
+                            </tr>
+                            <!-- 🎯 Mostrar información de promoción -->
+                            <tr *ngIf="orden.tiene_promocion">
+                              <th class="border-0 py-2 pl-0">Promoción:</th>
+                              <td class="border-0 py-2 px-0 text-success">
+                                <strong>{{ orden.codigo_promocion }}</strong>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div class="col-lg-6">
+                        <table class="table mb-0">
+                          <tbody>
+                            <tr>
+                              <th class="border-0 py-2 pl-0">Venta:</th>
+                              <td class="border-0 py-2 px-0 text-muted">{{ orden.nventa }}</td>
+                            </tr>
+                            <tr>
+                              <th class="border-0 py-2 pl-0">Transacción:</th>
+                              <td class="border-0 py-2 px-0 text-muted">{{ orden.transaccion }}</td>
+                            </tr>
+                            <tr>
+                              <th class="border-0 py-2 pl-0">Estado:</th>
+                              <td class="border-0 py-2 px-0 text-muted">{{ orden.estado }}</td>
+                            </tr>
+                            <!-- 🎯 Mostrar ahorro total -->
+                            <tr *ngIf="orden.tiene_promocion">
+                              <th class="border-0 py-2 pl-0">Ahorro total:</th>
+                              <td class="border-0 py-2 px-0 text-success">
+                                <strong>${{ obtenerAhorroEnDinero() | number:'1.2-2' }}</strong>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Dirección de envío -->
+                <div class="col-12 mb-4">
+                  <div class="card">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 col-sm-4 mb-sm-0 mb-3">
+                              <h3 class="mb-2 fs-lg" style="font-size: 20px !important;">{{ orden.destinatario }}</h3>
+                              <span class="d-block mb-3 fs-sm text-muted">{{ orden.codigopostal }}</span>
+                              <a class="badge badge-primary">Dirección de envío</a>
+                            </div>
+                            <div class="col">
+                              <p class="mb-3">{{ orden.direcciontexto }}</p>
+                              <p class="mb-3">
+                                {{ orden.pais }} -
+                                <span *ngIf="orden.provincia">{{ orden.provincia }}</span> -
+                                <span *ngIf="orden.ciudad">{{ orden.ciudad }}</span>
+                              </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+              
+            <!-- Tabla de productos y totales -->
+            <div class="card border-bottom">
+                <div id="order-1" class="collapse show" data-parent="#orders">
+                  <div class="bg-secondary rounded mb-4">
+                    <div class="table-responsive">
+                      <table class="table mb-0">
+                        <tbody>
+                          <!-- Productos -->
+                          <tr *ngFor="let item of detalles">
+                            <td class="border-top-0">
+                              <div class="media pl-2 py-2">
+                                <a href="shop-single.html" style="min-width: 80px;">
+                                  <img [src]="url + '' +item.portada" width="80" alt="Product thumb">
+                                </a>
+                                <div class="media-body pl-3">
+                                  <h3 class="font-size-sm mb-3">
+                                    <a class="nav-link font-weight-bold">{{ item.titulo }}</a>
+                                  </h3>
+                                  <ul class="list-unstyled font-size-xs mt-n2 mb-2">
+                                    <li>Categoría: {{ item.nombrecategoria }}</li>
+                                  </ul>
+                                  <a *ngIf="!item.resenaEmitida" style="cursor: pointer;" class="text-primary" (click)="modal.show()">[Emitir reseña]</a>
+                                  <span *ngIf="item.resenaEmitida" class="text-warning">Comentario emitido</span>
+                                  
+                                  <!-- Modal de reseña -->
+                                  <div class="modal fade" bsModal #modal="bs-modal" tabindex="-1" role="dialog" aria-labelledby="dialog-auto-name" aria-hidden="true">
+                                    <div class="modal-dialog" role="document">
+                                      <div class="modal-content">
+                                        <div class="modal-header">
+                                          <h4 class="modal-title">Reseña</h4>
+                                          <button type="button" class="close" (click)="modal.hide()" aria-label="Close">&times;</button>
+                                        </div>
+                                        <div class="modal-body">
+                                          <h5 class="mb-3">Califica este producto</h5>
+                                          <div class="rating">
+                                            <span class="fas fa-star" 
+                                                  (mouseenter)="setTempRating(5)"
+                                                  (mouseleave)="resetTempRating()"
+                                                  (click)="setRating(5)"
+                                                  [class.selected]="tempRating >= 5 || review.estrellas >= 5">
+                                            </span>
+                                            <span class="fas fa-star"
+                                                  (mouseenter)="setTempRating(4)"
+                                                  (mouseleave)="resetTempRating()"
+                                                  (click)="setRating(4)"
+                                                  [class.selected]="tempRating >= 4 || review.estrellas >= 4">
+                                            </span>
+                                            <span class="fas fa-star"
+                                                  (mouseenter)="setTempRating(3)"
+                                                  (mouseleave)="resetTempRating()"
+                                                  (click)="setRating(3)"
+                                                  [class.selected]="tempRating >= 3 || review.estrellas >= 3">
+                                            </span>
+                                            <span class="fas fa-star"
+                                                  (mouseenter)="setTempRating(2)"
+                                                  (mouseleave)="resetTempRating()"
+                                                  (click)="setRating(2)"
+                                                  [class.selected]="tempRating >= 2 || review.estrellas >= 2">
+                                            </span>
+                                            <span class="fas fa-star"
+                                                  (mouseenter)="setTempRating(1)"
+                                                  (mouseleave)="resetTempRating()"
+                                                  (click)="setRating(1)"
+                                                  [class.selected]="tempRating >= 1 || review.estrellas >= 1">
+                                            </span>
+                                          </div>
+                                          <div class="text-muted mb-3">
+                                            {{review.estrellas}} de 5 estrellas
+                                          </div>
+                                          <textarea [(ngModel)]="review.comentario" 
+                                                    class="form-control" 
+                                                    rows="4"
+                                                    placeholder="Escribe tu comentario aquí...">
+                                          </textarea>
+                                        </div>
+                                        <div class="modal-footer">
+                                          <button type="button" class="btn btn-secondary" (click)="modal.hide()">Cerrar</button>
+                                          <button type="button" class="btn btn-primary" (click)="emitirResena(item.productoid, modal)">Enviar</button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td class="border-top-0">
+                              <div class="py-2">
+                                <div class="font-size-xs text-muted mb-1">Precio:</div>
+                                <div class="font-size-sm text-dark">${{ item.precio | number:'1.2-2' }}</div>
+                              </div>
+                            </td>
+                            <td class="border-top-0">
+                              <div class="py-2">
+                                <div class="font-size-xs text-muted mb-1">Cantidad:</div>
+                                <div class="font-size-sm text-dark">{{ item.cantidad }}</div>
+                              </div>
+                            </td>
+                            <td class="border-top-0">
+                              <div class="py-2 pr-3 text-right">
+                                <div class="font-size-xs text-muted mb-1">Subtotal:</div>
+                                <div class="font-size-sm font-weight-bold text-dark">${{ item.subtotal_detalle | number:'1.2-2' }}</div>
+                              </div>
+                            </td>
+                          </tr>
+                          
+                          <!-- 🎯 NUEVAS FILAS DE TOTALES -->
+                          
+                          <!-- Subtotal productos -->
+                          <tr style="border-top: 2px solid #dee2e6;">
+                            <td colspan="3" class="text-right py-2">
+                              <span class="font-size-sm text-muted">Subtotal productos:</span>
+                            </td>
+                            <td class="text-right py-2">
+                              <span class="font-size-sm font-weight-bold">${{ orden.subtotal_productos | number:'1.2-2' }}</span>
+                            </td>
+                          </tr>
+                          
+                          <!-- Descuento promoción (solo si aplica) -->
+                          <tr *ngIf="orden.tiene_promocion" style="background-color: #e8f5e8;">
+                            <td colspan="3" class="text-right py-2">
+                              <span class="font-size-sm text-success">
+                                <i class="fas fa-tag mr-1"></i>
+                                Descuento promoción ({{ orden.codigo_promocion }}):
+                              </span>
+                            </td>
+                            <td class="text-right py-2">
+                              <span class="font-size-sm font-weight-bold text-success">-${{ orden.descuento_promocion | number:'1.2-2' }}</span>
+                            </td>
+                          </tr>
+                          
+                          <!-- Precio envío -->
+                          <tr>
+                            <td colspan="3" class="text-right py-2">
+                              <span class="font-size-sm text-muted">Precio Envío:</span>
+                            </td>
+                            <td class="text-right py-2">
+                              <span class="font-size-sm font-weight-bold">${{ orden.envioprecio | number:'1.2-2' }}</span>
+                            </td>
+                          </tr>
+                          
+                          <!-- Total final -->
+                          <tr style="border-top: 2px solid #28a745; background-color: #f8f9fa;">
+                            <td colspan="3" class="text-right py-3">
+                              <span class="font-size-base font-weight-bold text-success">TOTAL PAGADO:</span>
+                            </td>
+                            <td class="text-right py-3">
+                              <span class="font-size-base font-weight-bold text-success">${{ orden.total_final | number:'1.2-2' }}</span>
+                            </td>
+                          </tr>
+                          
+                          <!-- Mensaje de ahorro (solo si hay promoción) -->
+                          <tr *ngIf="orden.tiene_promocion">
+                            <td colspan="4" class="text-center py-3" style="background-color: #d4edda; border: 1px dashed #28a745;">
+                              <small class="text-success font-weight-bold">
+                                🎉 ¡Excelente compra! Ahorraste ${{ obtenerAhorroEnDinero() | number:'1.2-2' }} con promociones
+                              </small>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+            </div>
+          </div>
+        </div>
+    </section>
+</main>
+<app-footer></app-footer>

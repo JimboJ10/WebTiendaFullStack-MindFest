@@ -1,0 +1,836 @@
+/* =============== VARIABLES CSS =============== */
+:root {
+  --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  --warning-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+  --danger-gradient: linear-gradient(135deg, #fc466b 0%, #3f5efb 100%);
+  --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --card-hover-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  --border-radius: 10px;
+  --transition: all 0.3s ease;
+}
+
+/* =============== LAYOUT PRINCIPAL =============== */
+.reporte-container {
+  background: #ffffff;
+  min-height: 100vh;
+  padding: 1rem 0;
+}
+
+.page-header {
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
+  margin-bottom: 1.5rem;
+  border: 1px solid #e2e8f0;
+  position: relative;
+}
+
+.page-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--info-gradient);
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.page-header .header-content {
+  padding: 2rem;
+}
+
+.page-title {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: #2d3748;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.page-subtitle {
+  color: #718096;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* =============== FILTROS =============== */
+.filtros-card {
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
+  border: 1px solid #e2e8f0;
+  margin-bottom: 1.5rem;
+}
+
+.filtros-card .card-header {
+  background: #f8f9fa;
+  border: none;
+  padding: 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.filtros-card .card-body {
+  padding: 1.5rem;
+}
+
+.filtros-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+  align-items: end;
+}
+
+.filtros-grid .campo-filtro {
+  display: flex;
+  flex-direction: column;
+}
+
+.filtros-grid .campo-filtro label {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: #4a5568;
+  font-size: 0.9rem;
+}
+
+.botones-area {
+  grid-column: 1 / -1;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.grupo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.btn-uniforme {
+  min-width: 120px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  transition: all 0.3s ease;
+  text-decoration: none;
+  white-space: nowrap;
+  margin: 0;
+}
+
+.btn-uniforme:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  text-decoration: none;
+}
+
+.btn-uniforme:disabled {
+  transform: none;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-uniforme i {
+  margin-right: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.btn-primary-custom {
+  background: linear-gradient(135deg, #007bff 0%, #0056b3 100%) !important;
+  color: white !important;
+  border-color: #007bff !important;
+}
+
+.btn-success-custom {
+  background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%) !important;
+  color: white !important;
+  border-color: #28a745 !important;
+}
+
+.btn-danger-custom {
+  background: linear-gradient(135deg, #dc3545 0%, #c82333 100%) !important;
+  color: white !important;
+  border-color: #dc3545 !important;
+}
+
+.btn-secondary-custom {
+  background: linear-gradient(135deg, #6c757d 0%, #545b62 100%) !important;
+  color: white !important;
+  border-color: #6c757d !important;
+}
+
+.btn-regreso {
+  background: linear-gradient(135deg, #6c757d 0%, #495057 100%) !important;
+  color: white !important;
+  border: 2px solid #6c757d !important;
+  min-width: 140px;
+  height: 40px;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.btn-regreso:hover {
+  background: linear-gradient(135deg, #495057 0%, #343a40 100%) !important;
+  border-color: #495057 !important;
+  transform: translateY(-1px);
+}
+
+.btn-cargando {
+  position: relative;
+  color: transparent !important;
+}
+
+.btn-cargando::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: 50%;
+  left: 50%;
+  margin-left: -8px;
+  margin-top: -8px;
+  border: 2px solid transparent;
+  border-top: 2px solid currentColor;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  color: white;
+}
+
+/* =============== MÉTRICAS =============== */
+.metricas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.metrica-card {
+  background: white;
+  border-radius: var(--border-radius);
+  padding: 1.75rem;
+  box-shadow: var(--card-shadow);
+  transition: var(--transition);
+  position: relative;
+  border: 1px solid #e2e8f0;
+  text-align: center;
+}
+
+.metrica-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.metrica-card.primary {
+  background: linear-gradient(135deg, #f8f9ff 0%, #e0e7ff 100%);
+}
+
+.metrica-card.primary::before {
+  background: var(--primary-gradient);
+}
+
+.metrica-card.success {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+}
+
+.metrica-card.success::before {
+  background: var(--success-gradient);
+}
+
+.metrica-card.info {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+}
+
+.metrica-card.info::before {
+  background: var(--info-gradient);
+}
+
+.metrica-card.warning {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+}
+
+.metrica-card.warning::before {
+  background: var(--warning-gradient);
+}
+
+.metrica-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--card-hover-shadow);
+}
+
+.metrica-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1rem;
+}
+
+.metrica-icon.primary {
+  background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+  color: #4f46e5;
+}
+
+.metrica-icon.success {
+  background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+  color: #059669;
+}
+
+.metrica-icon.info {
+  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  color: #0284c7;
+}
+
+.metrica-icon.warning {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #d97706;
+}
+
+.metrica-valor {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: #1a202c;
+  margin-bottom: 0.5rem;
+  line-height: 1;
+}
+
+.metrica-label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #4a5568;
+  margin: 0;
+}
+
+.metrica-sublabel {
+  font-size: 0.8rem;
+  color: #718096;
+  margin-top: 0.25rem;
+}
+
+/* =============== ANÁLISIS GRID =============== */
+.analisis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.analisis-card {
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+}
+
+.analisis-card .card-header {
+  background: #f8f9fa;
+  border: none;
+  padding: 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.analisis-card .card-body {
+  padding: 1.5rem;
+}
+
+/* =============== ESTADOS DE STOCK CORREGIDOS =============== */
+.estado-item {
+  margin-bottom: 1.5rem;
+  background: #f8f9fa;
+  padding: 1.25rem;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.estado-item:last-child {
+  margin-bottom: 0;
+}
+
+.estado-nombre {
+  font-weight: 700;
+  color: #2d3748;
+  font-size: 1.1rem;
+  letter-spacing: 0.5px;
+}
+
+.estado-cantidad {
+  min-width: 45px;
+  text-align: center;
+  font-weight: 800;
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  border: 2px solid transparent;
+}
+
+.estado-porcentaje {
+  font-weight: 800;
+  color: #2d3748;
+  font-size: 1rem;
+  min-width: 55px;
+  text-align: right;
+}
+
+.estado-progress {
+  height: 16px;
+  border-radius: 8px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-top: 12px;
+  border: 1px solid #cbd5e0;
+}
+
+.estado-progress .progress-bar {
+  border-radius: 8px;
+  transition: width 0.8s ease;
+  height: 100%;
+  position: relative;
+}
+
+.estado-progress .progress-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 100%);
+}
+
+/* =============== PRODUCTOS CRÍTICOS =============== */
+.producto-critico {
+  padding: 1rem 0;
+  border-bottom: 1px solid #e2e8f0;
+  transition: background-color 0.3s ease;
+}
+
+.producto-critico:hover {
+  background-color: rgba(0, 123, 255, 0.03);
+  border-radius: 6px;
+  margin: 0 -0.5rem;
+  padding: 1rem 0.5rem;
+}
+
+.producto-critico:last-child {
+  border-bottom: none;
+}
+
+.producto-info {
+  margin-right: 1rem;
+}
+
+.producto-nombre {
+  font-weight: 600;
+  color: #2d3748;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.producto-categoria {
+  font-size: 0.8rem;
+  color: #718096;
+  margin-top: 0.25rem;
+}
+
+.producto-estado {
+  white-space: nowrap;
+}
+
+.estado-vacio {
+  text-align: center;
+  padding: 2.5rem 1rem;
+}
+
+/* =============== TABLA =============== */
+.tabla-card {
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+}
+
+.tabla-card .card-header {
+  background: #f8f9fa;
+  border: none;
+  padding: 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.table {
+  margin-bottom: 0;
+}
+
+.table th {
+  border: none;
+  background: #f8f9fa;
+  font-weight: 700;
+  color: #4a5568;
+  padding: 1rem;
+  border-bottom: 2px solid #e2e8f0;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.table td {
+  border: none;
+  padding: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  transition: background-color 0.3s ease;
+}
+
+.table tbody tr:hover {
+  background: rgba(79, 172, 254, 0.08);
+}
+
+/* =============== STOCK INFO =============== */
+.stock-info {
+  min-width: 90px;
+}
+
+.stock-numero {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.stock-progress {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.stock-progress .progress {
+  background-color: #e9ecef;
+  height: 6px;
+  border-radius: 3px;
+}
+
+/* =============== BADGES MEJORADOS =============== */
+.badge {
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.badge-outline-secondary {
+  background: transparent;
+  color: #6c757d;
+  border: 2px solid #6c757d;
+  font-weight: 600;
+}
+
+.badge-pill {
+  border-radius: 50px;
+}
+
+.badge-danger {
+  background: #dc3545 !important;
+  color: white !important;
+  border: 2px solid #dc3545 !important;
+  box-shadow: 0 2px 4px rgba(220, 53, 69, 0.3);
+}
+
+.badge-warning {
+  background: #ffc107 !important;
+  color: #212529 !important;
+  border: 2px solid #ffc107 !important;
+  box-shadow: 0 2px 4px rgba(255, 193, 7, 0.3);
+}
+
+.badge-info {
+  background: #17a2b8 !important;
+  color: white !important;
+  border: 2px solid #17a2b8 !important;
+  box-shadow: 0 2px 4px rgba(23, 162, 184, 0.3);
+}
+
+.badge-success {
+  background: #28a745 !important;
+  color: white !important;
+  border: 2px solid #28a745 !important;
+  box-shadow: 0 2px 4px rgba(40, 167, 69, 0.3);
+}
+
+.badge-secondary {
+  background: #6c757d !important;
+  color: white !important;
+  border: 2px solid #6c757d !important;
+  box-shadow: 0 2px 4px rgba(108, 117, 125, 0.3);
+}
+
+/* =============== PROGRESS BARS =============== */
+.progress {
+  height: 6px;
+  border-radius: 3px;
+  background-color: #e9ecef;
+  overflow: hidden;
+}
+
+.progress-bar {
+  transition: width 0.6s ease;
+  border-radius: 3px;
+}
+
+.bg-danger {
+  background: linear-gradient(90deg, #dc3545 0%, #c82333 100%) !important;
+}
+
+.bg-warning {
+  background: linear-gradient(90deg, #ffc107 0%, #e0a800 100%) !important;
+}
+
+.bg-info {
+  background: linear-gradient(90deg, #17a2b8 0%, #138496 100%) !important;
+}
+
+.bg-success {
+  background: linear-gradient(90deg, #28a745 0%, #1e7e34 100%) !important;
+}
+
+.bg-secondary {
+  background: linear-gradient(90deg, #6c757d 0%, #545b62 100%) !important;
+}
+
+/* =============== COLORES DE TEXTO FUERTES =============== */
+.text-danger {
+  color: #dc3545 !important;
+  font-weight: 700;
+}
+
+.text-warning {
+  color: #856404 !important;
+  font-weight: 700;
+}
+
+.text-info {
+  color: #0c5460 !important;
+  font-weight: 700;
+}
+
+.text-success {
+  color: #155724 !important;
+  font-weight: 700;
+}
+
+.text-secondary {
+  color: #6c757d !important;
+  font-weight: 700;
+}
+
+/* =============== LOADING =============== */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 2rem;
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
+  border: 1px solid #e2e8f0;
+}
+
+.loading-spinner {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 4px solid #e2e8f0;
+  border-top: 4px solid #17a2b8;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.loading-text {
+  margin-top: 1rem;
+  color: #718096;
+  font-weight: 500;
+  font-size: 1.1rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* =============== PAGINACIÓN =============== */
+.pagination-container {
+  background: #f8f9fa;
+  border-radius: 0 0 var(--border-radius) var(--border-radius);
+  padding: 1.25rem;
+}
+
+.pagination {
+  margin-bottom: 0;
+}
+
+.page-link {
+  border: 1px solid #dee2e6;
+  color: #4a5568;
+  font-weight: 500;
+  border-radius: 6px;
+  margin: 0 2px;
+  transition: var(--transition);
+  background: white;
+}
+
+.page-link:hover {
+  background-color: #17a2b8;
+  color: white;
+  border-color: #17a2b8;
+}
+
+.page-item.active .page-link {
+  background: #17a2b8;
+  border-color: #17a2b8;
+  color: white;
+}
+
+/* =============== ESTADO VACÍO =============== */
+.empty-state {
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
+  border: 1px solid #e2e8f0;
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.empty-icon {
+  color: #cbd5e0;
+  margin-bottom: 1rem;
+}
+
+.empty-title {
+  color: #4a5568;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.empty-subtitle {
+  color: #718096;
+  margin-bottom: 2rem;
+}
+
+/* =============== UTILIDADES =============== */
+.text-gradient {
+  background: var(--info-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 700;
+}
+
+.font-weight-medium {
+  font-weight: 500;
+}
+
+.text-dark {
+  color: #2d3748 !important;
+  font-weight: 600;
+}
+
+/* =============== RESPONSIVE =============== */
+@media (max-width: 768px) {
+  .page-title {
+    font-size: 1.8rem;
+  }
+  
+  .metricas-grid,
+  .analisis-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .metrica-card {
+    padding: 1.5rem;
+  }
+  
+  .metrica-valor {
+    font-size: 1.8rem;
+  }
+  
+  .grupo-acciones {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .btn-uniforme {
+    width: 100%;
+    min-width: unset;
+  }
+  
+  .filtros-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .estado-item {
+    padding: 1rem;
+  }
+
+  .estado-progress {
+    height: 14px;
+  }
+}
+
+@media (max-width: 576px) {
+  .page-header .header-content {
+    padding: 1.5rem;
+  }
+  
+  .filtros-card .card-body,
+  .analisis-card .card-body {
+    padding: 1.25rem;
+  }
+  
+  .metrica-valor {
+    font-size: 1.6rem;
+  }
+
+  .table th, .table td {
+    padding: 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .estado-nombre {
+    font-size: 1rem;
+  }
+
+  .estado-cantidad {
+    min-width: 35px;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+  }
+
+  .estado-porcentaje {
+    font-size: 0.9rem;
+    min-width: 45px;
+  }
+
+  
+}

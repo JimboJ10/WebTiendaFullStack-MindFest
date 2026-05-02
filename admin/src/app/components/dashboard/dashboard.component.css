@@ -1,0 +1,666 @@
+/* ======================== RESET Y BASE ======================== */
+* {
+  box-sizing: border-box;
+}
+
+/* ======================== CONTENEDOR PRINCIPAL ======================== */
+.dashboard-container {
+  padding: 20px;
+  background-color: #f8f9fa;
+  min-height: 100vh;
+}
+
+/* ======================== TARJETAS GENERALES ======================== */
+.card {
+  border: none !important;
+  border-radius: 12px !important;
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important;
+}
+
+.card-header {
+  border-bottom: 1px solid rgba(0,0,0,0.08) !important;
+  background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%) !important;
+}
+
+/* ======================== TARJETAS DE MÉTRICAS ======================== */
+.metrics-card {
+  background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+  border: 1px solid rgba(0,0,0,0.05);
+  border-radius: 15px;
+  transition: all 0.3s ease;
+}
+
+.metrics-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+}
+
+.metrics-card .card-body {
+  padding: 1.5rem;
+}
+
+.metrics-card h3 {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.metrics-card h5 {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  margin-bottom: 1rem;
+}
+
+/* ======================== COLORES PERSONALIZADOS ======================== */
+.text-purple { color: #6f42c1 !important; }
+.text-teal { color: #20c997 !important; }
+.text-orange { color: #fd7e14 !important; }
+
+/* ======================== PRODUCTOS CON STOCK BAJO ======================== */
+.stock-alert-item {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+  transition: all 0.2s ease;
+}
+
+.stock-alert-item:hover {
+  background-color: rgba(0,0,0,0.02);
+  border-radius: 8px;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+.stock-alert-item:last-child {
+  border-bottom: none;
+}
+
+.stock-alert-img {
+  width: 45px;
+  height: 45px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.stock-alert-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 0.25rem;
+  line-height: 1.3;
+  /* ✅ SOLUCIÓN: Permitir múltiples líneas para nombres largos */
+  white-space: normal !important;
+  word-wrap: break-word;
+  overflow: visible;
+  text-overflow: unset;
+  max-height: none;
+}
+
+.stock-alert-category {
+  font-size: 0.75rem;
+  color: #6c757d;
+}
+
+/* ======================== TOP PRODUCTOS MÁS VENDIDOS ======================== */
+.top-product-card {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  border: 1px solid rgba(0,0,0,0.05);
+  height: 100%;
+}
+
+.top-product-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+.top-product-image-container {
+  position: relative;
+  overflow: hidden;
+  height: 180px; /* ✅ Aumentar altura para mejor proporción */
+  background: linear-gradient(45deg, #f8f9fa, #e9ecef);
+}
+
+.top-product-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.top-product-card:hover .top-product-image {
+  transform: scale(1.05);
+}
+
+/* ✅ SOLUCIÓN: Mejorar las etiquetas de posición y ventas */
+.product-rank-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: linear-gradient(135deg, #007bff, #0056b3);
+  color: white;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0,123,255,0.3);
+  z-index: 2;
+}
+
+.product-sales-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: linear-gradient(135deg, #28a745, #20c997);
+  color: white;
+  padding: 4px 10px; /* ✅ Más padding horizontal */
+  border-radius: 6px;
+  font-size: 0.7rem; /* ✅ Tamaño de fuente ajustado */
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(40,167,69,0.3);
+  z-index: 2;
+  /* ✅ SOLUCIÓN: Asegurar que el texto se vea completo */
+  white-space: nowrap;
+  min-width: fit-content;
+}
+
+.top-product-body {
+  padding: 1rem;
+  background: #fff;
+  height: calc(100% - 180px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.top-product-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 0.75rem;
+  line-height: 1.4;
+  /* ✅ SOLUCIÓN: Mostrar título completo */
+  white-space: normal !important;
+  word-wrap: break-word;
+  overflow: visible;
+  text-overflow: unset;
+  display: -webkit-box;
+  -webkit-line-clamp: 2; /* Máximo 2 líneas */
+  line-clamp: 2; /* Propiedad estándar para compatibilidad */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.8rem; /* Altura mínima para 2 líneas */
+}
+
+.top-product-price {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #28a745;
+  margin-bottom: 0.25rem;
+}
+
+.top-product-category {
+  font-size: 0.75rem;
+  color: #6c757d;
+  margin-bottom: 0.5rem;
+}
+
+.top-product-stock-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.top-product-edit-btn {
+  margin-top: 0.75rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.top-product-edit-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0,123,255,0.3);
+}
+
+/* ======================== GRÁFICOS ======================== */
+.chart-container {
+  width: 100%;
+  height: 400px;
+  position: relative;
+  background: #fff;
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.chart-container canvas {
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.chart-container:hover canvas {
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+#chartCategorias,
+#chartProductos {
+  border-radius: 8px;
+  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+}
+
+.chart-hover-effect {
+  transition: all 0.2s ease;
+}
+
+.card:has(#chartCategorias):hover,
+.card:has(#chartProductos):hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+}
+
+/* Indicadores de interactividad */
+.interactive-chart {
+  cursor: pointer;
+}
+
+.chart-interactive-hint {
+  font-size: 0.75rem;
+  color: #6c757d;
+  font-style: italic;
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+.small-chart-container {
+  width: 100%;
+  height: 300px;
+  position: relative;
+  background: #fff;
+  border-radius: 8px;
+  padding: 10px;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.custom-tooltip {
+  background: rgba(0,0,0,0.9);
+  color: white;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+}
+
+@keyframes chartFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.chart-container {
+  animation: chartFadeIn 0.6s ease forwards;
+}
+
+/* Mejoras para leyendas de gráficos */
+.chart-legend {
+  margin-top: 1rem;
+  padding: 0.5rem;
+  background: rgba(0,0,0,0.02);
+  border-radius: 6px;
+}
+
+.chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  margin: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.chart-legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 0.5rem;
+}
+
+/* ======================== ESTADOS DE CARGA PARA GRÁFICOS ======================== */
+.chart-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border-radius: 8px;
+}
+
+.chart-loading .spinner-border {
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 1rem;
+}
+
+.chart-loading p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #6c757d;
+}
+
+/* ======================== ACTIVIDAD RECIENTE ======================== */
+.activity-item {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+  transition: all 0.2s ease;
+}
+
+.activity-item:hover {
+  background-color: rgba(0,123,255,0.02);
+  border-radius: 8px;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+.activity-item:last-child {
+  border-bottom: none;
+}
+
+.activity-icon {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: rgba(0,123,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 0.75rem;
+}
+
+.activity-description {
+  font-size: 0.9rem;
+  color: #495057;
+  margin-bottom: 0.25rem;
+  line-height: 1.3;
+}
+
+.activity-time {
+  font-size: 0.75rem;
+  color: #6c757d;
+}
+
+/* ======================== ACCESOS RÁPIDOS ======================== */
+.quick-access-btn {
+  height: 100px;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+  background: linear-gradient(135deg, #fff, #f8f9fa);
+}
+
+.quick-access-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+  border: 2px solid rgba(0,123,255,0.2);
+}
+
+.quick-access-btn i {
+  transition: transform 0.2s ease;
+}
+
+.quick-access-btn:hover i {
+  transform: scale(1.1);
+}
+
+/* ======================== BADGES Y ETIQUETAS ======================== */
+.badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.badge.bg-warning {
+  background: linear-gradient(135deg, #ffc107, #e0a800) !important;
+  color: #000 !important;
+}
+
+.badge.bg-info {
+  background: linear-gradient(135deg, #17a2b8, #138496) !important;
+}
+
+.badge.bg-success {
+  background: linear-gradient(135deg, #28a745, #20c997) !important;
+}
+
+.badge.bg-danger {
+  background: linear-gradient(135deg, #dc3545, #c82333) !important;
+}
+
+.badge.bg-primary {
+  background: linear-gradient(135deg, #007bff, #0056b3) !important;
+}
+
+/* ======================== LOADING Y ESTADOS ======================== */
+.loading-overlay {
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(5px);
+  z-index: 9999;
+}
+
+.spinner-border {
+  border-width: 3px;
+}
+
+/* ======================== ALERTAS ======================== */
+.alert {
+  border: none;
+  border-radius: 12px;
+  border-left: 4px solid;
+}
+
+.alert-info {
+  background: linear-gradient(135deg, rgba(23,162,184,0.1), rgba(23,162,184,0.05));
+  border-left-color: #17a2b8;
+}
+
+/* ======================== RESPONSIVE ======================== */
+@media (max-width: 1200px) {
+  .top-product-title {
+    font-size: 0.85rem;
+  }
+  
+  .top-product-image-container {
+    height: 160px;
+  }
+}
+
+@media (max-width: 992px) {
+  .metrics-card h3 {
+    font-size: 1.75rem;
+  }
+  
+  .top-product-image-container {
+    height: 140px;
+  }
+  
+  .product-sales-badge {
+    font-size: 0.65rem;
+    padding: 3px 8px;
+  }
+}
+
+@media (max-width: 768px) {
+  .small-chart-container {
+    height: 250px;
+    padding: 8px;
+  }
+
+  .chart-container {
+    height: 350px;
+  }
+
+  .dashboard-container {
+    padding: 15px;
+  }
+  
+  .card-body {
+    padding: 1rem;
+  }
+  
+  .metrics-card h3 {
+    font-size: 1.5rem;
+  }
+  
+  .top-product-image-container {
+    height: 120px;
+  }
+  
+  .top-product-title {
+    font-size: 0.8rem;
+    -webkit-line-clamp: 1; /* En móvil solo 1 línea */
+    line-clamp: 1; /* Propiedad estándar para compatibilidad */
+    min-height: 1.4rem;
+  }
+  
+  .stock-alert-title {
+    font-size: 0.85rem;
+  }
+  
+  .quick-access-btn {
+    height: 80px;
+  }
+  
+  .quick-access-btn i {
+    font-size: 1.5rem;
+  }
+  
+  .quick-access-btn small {
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .small-chart-container {
+    height: 220px;
+    padding: 5px;
+  }
+  
+  .chart-container {
+    height: 300px;
+  }
+
+  .top-product-image-container {
+    height: 100px;
+  }
+  
+  .product-rank-badge,
+  .product-sales-badge {
+    font-size: 0.6rem;
+    padding: 2px 6px;
+  }
+  
+  .top-product-body {
+    padding: 0.75rem;
+  }
+  
+  .metrics-card .card-body {
+    padding: 1rem;
+  }
+  
+  .stock-alert-img {
+    width: 35px;
+    height: 35px;
+  }
+}
+
+/* ======================== ANIMACIONES ======================== */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card {
+  animation: fadeInUp 0.6s ease forwards;
+}
+
+.card:nth-child(1) { animation-delay: 0.1s; }
+.card:nth-child(2) { animation-delay: 0.2s; }
+.card:nth-child(3) { animation-delay: 0.3s; }
+.card:nth-child(4) { animation-delay: 0.4s; }
+
+/* ======================== SCROLLBAR PERSONALIZADO ======================== */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #007bff, #0056b3);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #0056b3, #004085);
+}
+
+/* ======================== MEJORAS ADICIONALES ======================== */
+.shadow-sm {
+  box-shadow: 0 2px 10px rgba(0,0,0,0.08) !important;
+}
+
+.border-0 {
+  border: none !important;
+}
+
+/* Mejorar legibilidad */
+small {
+  line-height: 1.4;
+}
+
+/* Estados hover mejorados */
+.btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* Grid responsive mejorado */
+.row {
+  margin-left: -8px;
+  margin-right: -8px;
+}
+
+.row > [class*="col-"] {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.resumen-icon-spacing {
+  margin-right: 2rem !important; /* 32px de separación */
+}

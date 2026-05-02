@@ -1,0 +1,421 @@
+<app-sidebar></app-sidebar>
+
+<div class="content-wrapper">
+  <!-- Page title -->
+  <div class="border-bottom pt-5 mt-2 mb-5">
+    <div class="container-fluid">
+      <h1 class="mt-2 mt-md-4 mb-3 pt-5">
+        <i class="fa fa-cog text-primary"></i> Configuración del Sistema
+      </h1>
+      <div class="d-flex flex-wrap flex-md-nowrap justify-content-between">
+        <p class="text-muted">Gestiona todas las configuraciones de tu aplicación</p>
+        <div class="d-flex gap-2">
+          <span class="badge badge-primary">
+            <i class="fa fa-server"></i> Categorías: {{ categorias.length }}
+          </span>
+          <span class="badge badge-info" *ngIf="configuraciones_modificadas.length > 0">
+            <i class="fa fa-edit"></i> Modificadas: {{ configuraciones_modificadas.length }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <section class="content">
+    <div class="container-fluid">
+
+      <!-- ======================== BARRA DE HERRAMIENTAS ======================== -->
+      <div class="row mb-3">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🛠️ Herramientas</h3>
+              <div class="card-tools">
+                <span class="badge badge-info" *ngIf="configuraciones_modificadas.length > 0">
+                  {{configuraciones_modificadas.length}} modificación(es) pendiente(s)
+                </span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="row">
+                <!-- Filtros -->
+                <div class="col-md-4">
+                  <div class="form-group">
+                    <label>🔍 Buscar configuración:</label>
+                    <input type="text" 
+                          class="form-control form-control-sm" 
+                          [(ngModel)]="filtro_busqueda"
+                          (input)="onFiltroChange()"
+                          placeholder="Buscar por nombre, descripción o clave...">
+                  </div>
+                </div>
+                
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>📂 Categoría:</label>
+                    <select class="form-control form-control-sm" 
+                            [(ngModel)]="categoria_seleccionada" 
+                            (change)="cambiar_categoria(categoria_seleccionada)">
+                      <option value="todas">📋 Todas las categorías</option>
+                      <option *ngFor="let categoria of categorias" [value]="categoria.categoria">
+                        📁 {{categoria.categoria | titlecase}} ({{categoria.total_configuraciones}})
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Filtros adicionales -->
+                <div class="col-md-5">
+                  <div class="form-group">
+                    <label>🎛️ Filtros:</label>
+                    <div class="row">
+                      <div class="col-6">
+                        <div class="custom-control custom-checkbox">
+                          <input type="checkbox" 
+                                class="custom-control-input" 
+                                id="filtro_requeridas"
+                                [(ngModel)]="mostrar_solo_requeridas"
+                                (change)="onCheckboxFiltroChange()">
+                          <label class="custom-control-label" for="filtro_requeridas">
+                            ⚠️ Solo requeridas
+                          </label>
+                        </div>
+                      </div>
+                      <div class="col-6">
+                        <div class="custom-control custom-checkbox">
+                          <input type="checkbox" 
+                                class="custom-control-input" 
+                                id="filtro_modificadas"
+                                [(ngModel)]="mostrar_solo_modificadas"
+                                (change)="onCheckboxFiltroChange()">
+                          <label class="custom-control-label" for="filtro_modificadas">
+                            ✏️ Solo modificadas
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Botones de acción -->
+              <div class="row">
+                <div class="col-12">
+                  <div class="btn-group mr-2" role="group">
+                    <button type="button" 
+                            class="btn btn-success btn-sm"
+                            [disabled]="configuraciones_modificadas.length === 0 || guardando"
+                            (click)="guardar_configuraciones()">
+                      <i class="fas fa-save"></i>
+                      <span *ngIf="!guardando">💾 Guardar Cambios</span>
+                      <span *ngIf="guardando">
+                        <i class="fas fa-spinner fa-spin"></i> Guardando...
+                      </span>
+                    </button>
+                    
+                    <button type="button" 
+                            class="btn btn-info btn-sm"
+                            [disabled]="configuraciones_modificadas.length === 0 || validando"
+                            (click)="validar_configuraciones()">
+                      <i class="fas fa-check-circle"></i>
+                      <span *ngIf="!validando">✅ Validar</span>
+                      <span *ngIf="validando">
+                        <i class="fas fa-spinner fa-spin"></i> Validando...
+                      </span>
+                    </button>
+                  </div>
+
+                  <div class="btn-group mr-2" role="group">
+                    <button type="button" 
+                            class="btn btn-secondary btn-sm dropdown-toggle"
+                            data-toggle="dropdown">
+                      <i class="fas fa-download"></i> 📤 Exportar
+                    </button>
+                    <div class="dropdown-menu">
+                      <a class="dropdown-item" href="#" (click)="exportar_configuraciones('json')">
+                        <i class="fas fa-file-code"></i> JSON
+                      </a>
+                      <a class="dropdown-item" href="#" (click)="exportar_configuraciones('csv')">
+                        <i class="fas fa-file-csv"></i> CSV
+                      </a>
+                    </div>
+                  </div>
+
+                  <button type="button" 
+                          class="btn btn-warning btn-sm"
+                          (click)="mostrar_historial_auditoria()">
+                    <i class="fas fa-history"></i>
+                    📋 Ver Auditoría
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== AUDITORÍA (si está activada) ======================== -->
+      <div class="row" *ngIf="mostrar_auditoria">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">📋 Historial de Auditoría</h3>
+              <div class="card-tools">
+                <button type="button" class="btn btn-tool" (click)="cargar_auditoria()">
+                  <i class="fas fa-sync"></i>
+                </button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div *ngIf="load_auditoria" class="text-center">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p>Cargando historial...</p>
+              </div>
+              
+              <div *ngIf="!load_auditoria && auditoria.length === 0" class="text-center text-muted">
+                <i class="fas fa-clipboard-list fa-2x"></i>
+                <p>No hay registros de auditoría</p>
+              </div>
+
+              <div *ngIf="!load_auditoria && auditoria.length > 0" class="table-responsive">
+                <table class="table table-striped table-sm">
+                  <thead>
+                    <tr>
+                      <th>🕐 Fecha</th>
+                      <th>⚙️ Configuración</th>
+                      <th>🔄 Acción</th>
+                      <th>📝 Valor Anterior</th>
+                      <th>📝 Valor Nuevo</th>
+                      <th>👤 Usuario</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let item of auditoria">
+                      <td>{{ formatear_fecha(item.fecha_cambio) }}</td>
+                      <td>
+                        <span class="badge badge-secondary">{{ item.clave }}</span>
+                        <br>
+                        <small class="text-muted">{{ item.configuracion_nombre }}</small>
+                      </td>
+                      <td>
+                        <span class="badge badge-info">
+                          {{ item.accion | titlecase }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="text-muted" *ngIf="!item.valor_anterior">-</span>
+                        <code *ngIf="item.valor_anterior">{{ item.valor_anterior }}</code>
+                      </td>
+                      <td>
+                        <span class="text-muted" *ngIf="!item.valor_nuevo">-</span>
+                        <code *ngIf="item.valor_nuevo">{{ item.valor_nuevo }}</code>
+                      </td>
+                      <td>{{ item.usuario_nombre || 'Sistema' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== LOADING ======================== -->
+      <div class="row" *ngIf="load_data">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body text-center">
+              <i class="fas fa-spinner fa-spin fa-2x"></i>
+              <p class="mt-2">Cargando configuraciones...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== CONFIGURACIONES POR CATEGORÍA ======================== -->
+      <div class="row" *ngIf="!load_data">
+        <div class="col-12" *ngFor="let categoria_data of categorias_procesadas">
+          <div class="card">
+            <div class="card-header bg-primary">
+              <h3 class="card-title text-white">
+                <i class="fas fa-cog mr-2"></i>
+                📁 {{ categoria_data.nombre | titlecase }}
+              </h3>
+              <div class="card-tools">
+                <span class="badge badge-light">
+                  {{ categoria_data.configuraciones.length }} configuración(es)
+                </span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="row">
+                <div class="col-lg-6" *ngFor="let config of categoria_data.configuraciones">
+                  <div class="card card-outline card-primary">
+                    <div class="card-header">
+                      <h6 class="card-title">
+                        <i [class]="obtener_icono_tipo(config.tipo)" class="mr-2"></i>
+                        {{ config.nombre }}
+                        <span class="badge badge-danger ml-2" *ngIf="config.requerido">⚠️ Requerido</span>
+                        <span class="badge badge-warning ml-2" *ngIf="es_configuracion_modificada(config.clave)">
+                          ✏️ Modificado
+                        </span>
+                      </h6>
+                      <div class="card-tools">
+                        <button type="button" 
+                                class="btn btn-tool btn-sm"
+                                title="Resetear a valor por defecto"
+                                (click)="resetear_configuracion(config)">
+                          <i class="fas fa-undo"></i>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <div class="form-group mb-2">
+                        <label class="form-label">
+                          <code>{{ config.clave }}</code>
+                          <small class="text-muted d-block">{{ config.descripcion }}</small>
+                        </label>
+
+                        <!-- Campo Boolean -->
+                        <div *ngIf="config.tipo === 'boolean'">
+                          <div class="custom-control custom-switch">
+                            <input type="checkbox" 
+                                   class="custom-control-input" 
+                                   [id]="'switch_' + config.clave"
+                                   [checked]="config.valor === 'true'"
+                                   (change)="cambiar_valor_boolean($event, config)">
+                            <label class="custom-control-label" [for]="'switch_' + config.clave">
+                              <span *ngIf="config.valor === 'true'">✅ Activado</span>
+                              <span *ngIf="config.valor !== 'true'">❌ Desactivado</span>
+                            </label>
+                          </div>
+                        </div>
+
+                        <!-- Campo Number -->
+                        <div *ngIf="config.tipo === 'number'">
+                          <input type="number" 
+                                 class="form-control form-control-sm"
+                                 [(ngModel)]="config.valor"
+                                 (ngModelChange)="marcar_como_modificada(config)"
+                                 step="0.01">
+                        </div>
+
+                        <!-- Campo Email -->
+                        <div *ngIf="config.tipo === 'email'">
+                          <input type="email" 
+                                 class="form-control form-control-sm"
+                                 [(ngModel)]="config.valor"
+                                 (ngModelChange)="marcar_como_modificada(config)"
+                                 placeholder="correo@ejemplo.com">
+                        </div>
+
+                        <!-- Campo URL -->
+                        <div *ngIf="config.tipo === 'url'">
+                          <input type="url" 
+                                 class="form-control form-control-sm"
+                                 [(ngModel)]="config.valor"
+                                 (ngModelChange)="marcar_como_modificada(config)"
+                                 placeholder="https://ejemplo.com">
+                        </div>
+
+                        <!-- Campo JSON -->
+                        <div *ngIf="config.tipo === 'json'">
+                          <textarea class="form-control form-control-sm"
+                                    [(ngModel)]="config.valor"
+                                    (ngModelChange)="marcar_como_modificada(config)"
+                                    rows="3"
+                                    placeholder='{"ejemplo": "valor"}'></textarea>
+                        </div>
+
+                        <!-- Campo String (por defecto) -->
+                        <div *ngIf="config.tipo === 'string' || !['boolean', 'number', 'email', 'url', 'json'].includes(config.tipo)">
+                          <input type="text" 
+                                 class="form-control form-control-sm"
+                                 [(ngModel)]="config.valor"
+                                 (ngModelChange)="marcar_como_modificada(config)"
+                                 [placeholder]="config.descripcion">
+                        </div>
+                      </div>
+
+                      <!-- Información adicional -->
+                      <div class="row text-sm text-muted">
+                        <div class="col-6">
+                          <strong>Tipo:</strong> 
+                          <span class="badge badge-light">{{ config.tipo }}</span>
+                        </div>
+                        <div class="col-6">
+                          <strong>Modificado:</strong> 
+                          {{ formatear_fecha(config.fecha_modificacion) }}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== MENSAJE SI NO HAY CONFIGURACIONES ======================== -->
+      <div class="row" *ngIf="!load_data && categorias_procesadas.length === 0">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body text-center">
+              <i class="fas fa-search fa-3x text-muted mb-3"></i>
+              <h4 class="text-muted">No se encontraron configuraciones</h4>
+              <p class="text-muted">
+                Intenta cambiar los filtros de búsqueda o seleccionar una categoría diferente.
+              </p>
+              <button type="button" 
+                      class="btn btn-primary"
+                      (click)="categoria_seleccionada = 'todas'; filtro_busqueda = ''; mostrar_solo_requeridas = false; mostrar_solo_modificadas = false; cargar_configuraciones()">
+                <i class="fas fa-refresh"></i> Limpiar Filtros
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== PANEL DE CAMBIOS PENDIENTES ======================== -->
+      <div class="row" *ngIf="configuraciones_modificadas.length > 0">
+        <div class="col-12">
+          <div class="card card-warning card-outline">
+            <div class="card-header">
+              <h3 class="card-title">
+                <i class="fas fa-exclamation-triangle"></i>
+                ⚠️ Cambios Pendientes
+              </h3>
+              <div class="card-tools">
+                <span class="badge badge-warning">{{ configuraciones_modificadas.length }}</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <p class="text-warning">
+                <strong>¡Atención!</strong> Tienes cambios sin guardar. 
+                Recuerda hacer clic en "💾 Guardar Cambios" para aplicar las modificaciones.
+              </p>
+              
+              <div class="row">
+                <div class="col-md-6" *ngFor="let cambio of configuraciones_modificadas">
+                  <div class="alert alert-warning alert-sm">
+                    <strong>{{ cambio.clave }}:</strong>
+                    <code>{{ cambio.valor }}</code>
+                    <button type="button" 
+                            class="btn btn-tool btn-sm float-right"
+                            title="Remover cambio"
+                            (click)="remover_cambio(cambio.clave)">
+                      <i class="fas fa-times text-danger"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>

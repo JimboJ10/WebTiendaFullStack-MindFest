@@ -1,0 +1,104 @@
+<div class="promociones-container">
+  <!-- Promoción Actual -->
+  <div *ngIf="promocionActual" class="alert alert-success mb-3">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <h6 class="mb-1">
+          <i class="fas fa-tags mr-2"></i>
+          {{promocionActual.nombre}}
+        </h6>
+        <small class="text-muted">{{promocionActual.descripcion}}</small>
+        <div class="mt-2">
+          <span class="badge badge-success">
+            Descuento: ${{descuentoCalculado | number:'1.2-2'}}
+          </span>
+        </div>
+      </div>
+      <button class="btn btn-outline-secondary btn-sm" (click)="removerPromocion()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Aplicar Código de Promoción -->
+  <div *ngIf="!promocionActual" class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h6 class="mb-0">
+        <i class="fas fa-percentage mr-2"></i>
+        Código de Promoción
+      </h6>
+      <button class="btn btn-outline-primary btn-sm" 
+              (click)="mostrarPromociones = !mostrarPromociones">
+        <i class="fas fa-gift mr-1"></i>
+        Ver ofertas
+      </button>
+    </div>
+    <div class="card-body">
+      <div class="input-group">
+        <input type="text" 
+               class="form-control" 
+               placeholder="Ingresa tu código de promoción"
+               [(ngModel)]="codigoPromocion"
+               [disabled]="validandoCodigo"
+               (keyup.enter)="validarCodigo()">
+        <div class="input-group-append">
+          <button class="btn btn-primary" 
+                  (click)="validarCodigo()"
+                  [disabled]="validandoCodigo">
+            <span *ngIf="validandoCodigo" class="spinner-border spinner-border-sm mr-2"></span>
+            <i *ngIf="!validandoCodigo" class="fas fa-check mr-1"></i>
+            Aplicar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Promociones Públicas Disponibles -->
+  <div *ngIf="mostrarPromociones && !promocionActual && promocionesPublicas.length > 0" 
+       class="card mb-3">
+    <div class="card-header">
+      <h6 class="mb-0">
+        <i class="fas fa-gift mr-2"></i>
+        Ofertas Disponibles
+      </h6>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="col-md-6 mb-3" *ngFor="let promocion of promocionesPublicas">
+          <div class="border rounded p-3 h-100 promocion-card" 
+               style="cursor: pointer; transition: all 0.3s;"
+               (click)="aplicarPromocionPublica(promocion)"
+               [class.border-primary]="promocion.codigo === codigoPromocion">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <h6 class="mb-1">{{promocion.nombre}}</h6>
+              <span class="badge badge-primary">{{promocion.codigo}}</span>
+            </div>
+            <p class="text-muted small mb-2">{{promocion.descripcion}}</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="text-success font-weight-bold">
+                {{obtenerTextoDescuento(promocion)}}
+              </span>
+              <small class="text-muted">
+                Hasta: {{obtenerFechaVencimiento(promocion.fecha_fin)}}
+              </small>
+            </div>
+            <div *ngIf="promocion.monto_minimo_compra > 0" class="mt-2">
+              <small class="text-info">
+                <i class="fas fa-info-circle mr-1"></i>
+                Compra mínima: ${{promocion.monto_minimo_compra}}
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mensaje cuando no hay promociones -->
+  <div *ngIf="mostrarPromociones && !promocionActual && promocionesPublicas.length === 0" 
+       class="alert alert-info">
+    <i class="fas fa-info-circle mr-2"></i>
+    No hay promociones disponibles en este momento.
+  </div>
+</div>

@@ -1,0 +1,398 @@
+.table td, .table th {
+  text-align: center; /* Centra el texto en las celdas */
+  vertical-align: middle; /* Centra el contenido verticalmente en las celdas */
+}
+
+.employee-container {
+  width: 80%;
+  margin: 0 auto;
+}
+
+table {
+  width: 100%;
+  margin-bottom: 30px;
+}
+
+table th, table td {
+  text-align: left;
+  padding: 8px;
+}
+
+.employee-form-container {
+  margin-top: 20px;
+}
+
+.employee-form-container h2 {
+  margin-bottom: 15px;
+}
+
+.employee-form .form-group {
+  margin-bottom: 15px;
+}
+
+.employee-form label {
+  font-weight: bold;
+}
+
+.employee-form .form-control {
+  padding: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.employee-form button {
+  margin-right: 10px;
+}
+
+/* Contenedor general para las secciones de importar y exportar */
+.import-export-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  padding: 10px 20px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background-color: #f9f9f9;
+}
+
+/* Estilo para cada sección individual */
+.import-section,
+.export-section {
+  width: 45%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background-color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.import-section {
+  width: 50%;
+}
+
+/* Títulos de las secciones */
+.import-section h3,
+.export-section h3 {
+  font-size: 1.2rem;
+  font-weight: bold;
+  margin-bottom: 10px;
+  color: #333;
+}
+
+/* Botones */
+.import-section button,
+.export-section button {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  font-size: 0.9rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.import-section button:hover,
+.export-section button:hover {
+  background-color: #0056b3;
+}
+
+.import-section input[type="file"] {
+  margin-top: 10px;
+}
+
+button:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
+.import-export-container .btn-export- {
+  margin-left: 170px;
+}
+
+.export-section .btn-export-excel {
+  background-color: green;
+  color: white;
+  margin-right: 10px;
+}
+
+.export-section .btn-export-pdf {
+  background-color: red;
+  color: white;
+}
+
+/* 🆕 Estilos para SweetAlert2 personalizado */
+.swal-wide {
+  width: 600px !important;
+}
+
+/* Estilos para mejorar la presentación del modal */
+:global(.swal2-html-container) {
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+}
+
+:global(.swal2-html-container .alert) {
+  margin: 10px 0 !important;
+  padding: 8px 12px !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
+}
+
+:global(.swal2-html-container .list-unstyled li) {
+  margin-bottom: 8px !important;
+  padding: 4px 0 !important;
+}
+
+/* Animación para botones de eliminación */
+.dropdown-item:hover {
+  transform: translateX(2px);
+  transition: transform 0.2s ease;
+}
+
+/* Mejorar el aspecto de los badges */
+.badge-lg {
+  font-size: 1rem;
+  padding: 0.5rem 0.75rem;
+}
+
+/* Hover effect para las filas de la tabla */
+.table-hover tbody tr:hover {
+  background-color: rgba(0, 123, 255, 0.05);
+  transition: background-color 0.15s ease-in-out;
+}
+
+/* Estilo para el progreso bar */
+.progress {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  transition: width 0.6s ease;
+}
+
+/* ======================== MEJORAS PARA EXPORTACIONES DE INVENTARIO ======================== */
+
+/* Sección de estadísticas mejorada */
+.stats-section {
+  width: 48%;
+  padding: 15px;
+  border: 1px solid #e9ecef;
+  border-radius: 10px;
+  background-color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.stats-section h3 {
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin-bottom: 15px;
+  color: #495057;
+  border-bottom: 2px solid #007bff;
+  padding-bottom: 5px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.stat-item {
+  text-align: center;
+  padding: 10px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+  border: 1px solid rgba(0,0,0,0.1);
+  transition: transform 0.2s ease;
+}
+
+.stat-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.stat-number {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #007bff;
+}
+
+.stat-number.text-success { color: #28a745 !important; }
+.stat-number.text-info { color: #17a2b8 !important; }
+.stat-number.text-warning { color: #ffc107 !important; }
+
+.stat-label {
+  display: block;
+  font-size: 0.8rem;
+  color: #6c757d;
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+/* Sección de exportaciones */
+.export-section {
+  width: 48%;
+  padding: 15px;
+  border: 1px solid #e9ecef;
+  border-radius: 10px;
+  background-color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.export-section h3 {
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin-bottom: 15px;
+  color: #495057;
+  border-bottom: 2px solid #28a745;
+  padding-bottom: 5px;
+}
+
+.export-group {
+  margin-bottom: 15px;
+}
+
+.export-label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 8px;
+}
+
+.export-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.export-info {
+  margin-top: 10px;
+  padding: 8px;
+  background: rgba(0,123,255,0.05);
+  border-radius: 4px;
+  border-left: 3px solid #007bff;
+}
+
+/* Botones de exportación mejorados */
+.btn-export-excel,
+.btn-export-pdf {
+  border: none;
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 120px;
+  justify-content: center;
+}
+
+.btn-export-excel {
+  background: linear-gradient(135deg, #28a745, #20c997);
+  color: white;
+  box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);
+}
+
+.btn-export-excel:hover:not(:disabled) {
+  background: linear-gradient(135deg, #218838, #1e7e34);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+}
+
+.btn-export-pdf {
+  background: linear-gradient(135deg, #dc3545, #c82333);
+  color: white;
+  box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+}
+
+.btn-export-pdf:hover:not(:disabled) {
+  background: linear-gradient(135deg, #c82333, #a71e2a);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4);
+}
+
+.btn-export-excel:disabled,
+.btn-export-pdf:disabled {
+  background: linear-gradient(135deg, #6c757d, #5a6268);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Responsive para exportaciones */
+@media (max-width: 768px) {
+  .import-export-container {
+    flex-direction: column;
+    gap: 20px;
+  }
+  
+  .stats-section,
+  .export-section {
+    width: 100%;
+  }
+  
+  .stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  
+  .stat-item {
+    padding: 8px 5px;
+  }
+  
+  .stat-number {
+    font-size: 1.2rem;
+  }
+  
+  .stat-label {
+    font-size: 0.7rem;
+  }
+  
+  .export-buttons {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 576px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .export-buttons {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .btn-export-excel,
+  .btn-export-pdf {
+    width: 100%;
+  }
+}
+
+/* Efectos de carga */
+@keyframes pulseGlow {
+  0% {
+    opacity: 1;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  50% {
+    opacity: 0.8;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+  100% {
+    opacity: 1;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+}
+
+.btn-export-excel:disabled,
+.btn-export-pdf:disabled {
+  animation: pulseGlow 1.5s infinite;
+}

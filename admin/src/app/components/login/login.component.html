@@ -1,0 +1,66 @@
+<div class="row" style="width: 100%;
+    height: 100%; margin-top: 80px;">
+        <div class="col-lg-7 mx-auto" style="display: flex;
+        align-items: center;">
+            <div class="px-md-5 px-4">
+                <h3 class="modal-title mt-4 mb-0 text-center mb-5">Iniciar sesión</h3>
+                <p class="font-size-sm text-muted text-center">Inicie sesión en su cuenta utilizando el correo electrónico y la contraseña proporcionado por la empresa.</p>
+                
+                <form #loginForm="ngForm" (ngSubmit)="login(loginForm)" autocomplete="on">
+                    <div class="form-group">
+                        <label for="signin-email">Correo electrónico</label>
+                        <input type="email" 
+                               id="signin-email"
+                               class="form-control" 
+                               name="email"  
+                               [(ngModel)]="user.email"  
+                               placeholder="Tu correo electrónico" 
+                               [disabled]="loading"
+                               autocomplete="email"
+                               required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="signin-password" class="form-label">Contraseña</label>
+                        <div class="cs-password-toggle input-group-overlay">
+                            <input type="password" 
+                                   id="signin-password"
+                                   class="form-control appended-form-control" 
+                                   name="password"  
+                                   [(ngModel)]="user.password"  
+                                   placeholder="Tu contraseña" 
+                                   [disabled]="loading"
+                                   autocomplete="current-password"
+                                   required>
+                            <div class="input-group-append-overlay">
+                                <label class="btn cs-password-toggle-btn input-group-text" for="signin-password">
+                                    <input type="checkbox" class="custom-control-input">
+                                    <i class="cxi-eye cs-password-toggle-indicator"></i>
+                                    <span class="sr-only">Mostrar contraseña</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-right mb-3">
+                        <a [routerLink]="['/solicitar-cambio-password']" 
+                        class="text-primary font-size-sm"
+                        style="text-decoration: none;">
+                            <i class="fas fa-key me-1"></i>
+                            ¿Olvidaste tu contraseña?
+                        </a>
+                    </div>
+                    
+                    <button type="submit" 
+                            class="btn btn-primary btn-block"
+                            [disabled]="loading || loginForm.invalid">
+                        <span *ngIf="!loading">Ingresar</span>
+                        <span *ngIf="loading">
+                            <i class="fas fa-spinner fa-spin me-2"></i>
+                            Verificando...
+                        </span>
+                    </button>
+                </form>
+            </div>
+    </div>
+</div>

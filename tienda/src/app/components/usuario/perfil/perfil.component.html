@@ -1,0 +1,191 @@
+<app-nav></app-nav>
+
+<main  class="cs-page-wrapper">
+  <nav class="bg-secondary mb-3" aria-label="breadcrumb">
+    <div class="container">
+        <ol class="breadcrumb breadcrumb-alt mb-0">
+            <li>
+                <a [routerLink]="['/inicio']">
+                    <i class="fas fa-home"></i>
+                </a>
+                <i class="fas fa-greater-than text-muted mx-3"></i>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Mi perfil</li>
+        </ol>
+    </div>
+  </nav>
+
+  <section class="container pt-3 pt-lg-4 pb-5 pb-lg-6">
+      <div class="row pb-2 pb-lg-0">
+
+          <aside class="col-xl-3 col-lg-4 pb-3 mb-4 mb-lg-0">
+              <!-- Account menu (sticky sidebar) -->
+              <app-siderbar></app-siderbar>
+          </aside>
+        <!-- Content -->
+        <div class="col-lg-8 ml-auto">
+          <div class="d-flex align-items-center justify-content-between mb-4 pb-1 pb-sm-3">
+            <h1 class="h2 mb-0">Mi perfil</h1>
+          </div>
+          <form #actualizarForm="ngForm" (ngSubmit)="actualizar(actualizarForm)">
+            <div class="row pb-3">
+              <div class="col-sm-6 form-group">
+                <label for="ac-fn">Nombres</label>
+                <input type="text" required class="form-control form-control-lg" name="nombres" [(ngModel)]="cliente.nombres" placeholder="Nombres completos">
+              </div>
+              <div class="col-sm-6 form-group">
+                  <label for="ac-fn">Apellidos</label>
+                  <input type="text" required class="form-control form-control-lg" name="apellidos" [(ngModel)]="cliente.apellidos" placeholder="Apellidos completos">
+              </div>
+              <div class="col-sm-6 form-group">
+                <label for="ac-email">Correo electrónico</label>
+                <input type="email" required class="form-control form-control-lg" readonly value="{{cliente.email}}">
+              </div>
+              <div class="col-sm-6 form-group">
+                  <label for="ac-email">Telefono</label>
+                  <input type="text" required class="form-control form-control-lg" placeholder="990453672" name="telefono" [(ngModel)]="cliente.telefono">
+              </div>
+              <div class="col-sm-6 form-group">
+                  <label for="ac-email">Fecha nacimiento</label>
+                  <input type="date" required class="form-control form-control-lg" name="fNacimiento" [(ngModel)]="cliente.fNacimiento">
+              </div>
+              
+              <!-- 🆕 CAMPO DNI CON MENSAJE CONDICIONAL -->
+              <div class="col-sm-6 form-group">
+                  <label for="ac-dni">
+                    DNI / Cédula de Identidad
+                    <span class="text-danger">*</span>
+                  </label>
+                  <input 
+                    type="text" 
+                    id="ac-dni"
+                    required 
+                    class="form-control form-control-lg" 
+                    placeholder="Ingresa tu número de DNI/Cédula" 
+                    name="dni" 
+                    [(ngModel)]="cliente.dni"
+                    [class.is-invalid]="!cliente.dni && mostrarValidacion"
+                    [class.is-valid]="cliente.dni && cliente.dni.length >= 8"
+                    maxlength="20"
+                    pattern="[0-9A-Za-z\-]+"
+                    title="Solo se permiten números, letras y guiones">
+                  
+                  <!-- 🎯 MOSTRAR MENSAJE SOLO SI NO TIENE DNI -->
+                  <div class="mt-2" *ngIf="!cliente.dni || (cliente.dni && cliente.dni.length < 8)">
+                    <div class="alert alert-info py-2 px-3 mb-0" style="background-color: #e7f3ff; border-color: #b8daff;">
+                      <div class="d-flex align-items-start">
+                        <i class="fas fa-info-circle text-info mr-2 mt-1" style="font-size: 0.9rem;"></i>
+                        <div>
+                          <small class="text-info mb-1 d-block" style="font-weight: 500;">
+                            <strong>¿Por qué necesitamos tu DNI?</strong>
+                          </small>
+                          <small class="text-muted">
+                            • Es requerido para generar facturas oficiales<br>
+                            • Garantiza la seguridad de tus compras<br>
+                            • Facilita el proceso de entrega de pedidos
+                          </small>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- ✅ MENSAJE DE ÉXITO - SOLO SI TIENE DNI VÁLIDO -->
+                  <div *ngIf="cliente.dni && cliente.dni.length >= 8" class="mt-2">
+                    <div class="alert alert-success py-2 px-3 mb-0">
+                      <div class="d-flex align-items-center">
+                        <i class="fas fa-check-circle text-success mr-2"></i>
+                        <small class="text-success mb-0" style="font-weight: 500;">
+                          DNI/Cédula registrado correctamente
+                        </small>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 🚨 MENSAJE DE VALIDACIÓN -->
+                  <div *ngIf="!cliente.dni && mostrarValidacion" class="invalid-feedback">
+                    <i class="fas fa-exclamation-circle mr-1"></i>
+                    El DNI/Cédula es obligatorio para completar tu perfil
+                  </div>
+
+                  <!-- ⚠️ MENSAJE DE ADVERTENCIA SI ESTÁ INCOMPLETO -->
+                  <div *ngIf="cliente.dni && cliente.dni.length > 0 && cliente.dni.length < 8" class="mt-1">
+                    <small class="text-warning">
+                      <i class="fas fa-exclamation-triangle mr-1"></i>
+                      El DNI/Cédula parece estar incompleto (mínimo 8 caracteres)
+                    </small>
+                  </div>
+              </div>
+
+              <div class="col-sm-6 form-group">
+                <label for="ac-country">Genero</label>
+                <select id="ac-country" required class="custom-select custom-select-lg" name="genero" [(ngModel)]="cliente.genero">
+                  <option value="" disabled selected>Seleccionar</option>
+                  <option value="Masculino">Masculino</option>
+                  <option value="Femenino">Femenino</option>
+                </select>
+              </div>
+              <div class="col-sm-6 form-group">
+                <label for="ac-city">País</label>
+                <select id="ac-city" required class="custom-select custom-select-lg" name="pais" [(ngModel)]="cliente.pais">
+                  <option value="" disabled selected>Seleccionar</option>
+                  <option *ngFor="let pais of paises" [value]="pais.name.common">
+                    {{pais.name.common}}
+                  </option>
+                </select>
+              </div>
+
+            </div>
+
+            <!-- 🎯 MENSAJE ADICIONAL ANTES DE LOS BOTONES - SOLO SI NO TIENE DNI -->
+            <div class="alert alert-warning border mb-4" *ngIf="!cliente.dni">
+              <div class="row align-items-center">
+                <div class="col-auto">
+                  <i class="fas fa-id-card text-warning" style="font-size: 2rem;"></i>
+                </div>
+                <div class="col">
+                  <h6 class="mb-1 text-warning">⚠️ Completa tu información de identidad</h6>
+                  <p class="mb-0 text-muted">
+                    Para brindarte el mejor servicio y cumplir con las regulaciones, 
+                    necesitamos que registres tu DNI o cédula de identidad.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 🎉 MENSAJE DE CONFIRMACIÓN - SOLO SI YA TIENE DNI -->
+            <div class="alert alert-success border mb-4" *ngIf="cliente.dni && cliente.dni.length >= 8">
+              <div class="row align-items-center">
+                <div class="col-auto">
+                  <i class="fas fa-shield-check text-success" style="font-size: 2rem;"></i>
+                </div>
+                <div class="col">
+                  <h6 class="mb-1 text-success">✅ Perfil verificado</h6>
+                  <p class="mb-0 text-muted">
+                    Tu información de identidad está completa. Ya puedes realizar compras sin restricciones.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button 
+                type="submit" 
+                class="btn btn-primary btn-lg"
+                [disabled]="!actualizarForm.valid">
+                <i class="fas fa-save mr-2"></i>
+                Actualizar perfil
+              </button>
+              <button 
+                type="button" 
+                class="btn btn-outline-primary btn-lg" 
+                [routerLink]="['/cuenta/cambiar-password']">
+                <i class="fas fa-key mr-2"></i>
+                Cambiar contraseña
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+</main>
+<app-footer></app-footer>

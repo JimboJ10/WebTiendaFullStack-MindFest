@@ -1,0 +1,224 @@
+<header class="cs-header">
+  <!-- Navbar -->
+  <div class="navbar navbar-expand-lg navbar-light bg-light navbar-sticky" data-fixed-element>
+    <div class="container px-0 px-xl-3">
+      <a [routerLink]="['/inicio']" class="navbar-brand mr-0 pr-lg-3 mr-lg-4">
+        <div class="d-flex align-items-center">
+          <img src="assets/img/logotipo.avif" 
+               alt="MinduFest Logo" 
+               class="brand-logo"
+               style="width: 55px; height: 55px; object-fit: contain;">
+          <h1 class="logo-text mb-0 font-weight-bold">MindFest</h1>
+        </div>
+      </a>
+
+      <!-- Search desktop -->
+      <div class="input-group-overlay ml-4 d-lg-block d-none order-lg-3" style="max-width: 23rem;">
+        <div class="position-relative mr-4">
+            <input class="form-control appended-form-control" 
+                   type="text" 
+                   placeholder="Buscar productos..."
+                   [(ngModel)]="searchTerm"
+                   (input)="onSearch($event)"
+                   (blur)="hideResults()">
+            <div class="input-group-append-overlay">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+            </div>
+    
+            <!-- Resultados de búsqueda -->
+            <div class="search-results" *ngIf="showResults && searchResults.length > 0">
+                <div class="search-item" *ngFor="let product of searchResults">
+                    <a [routerLink]="['/productos/', product.titulo]" class="search-link">
+                        <div class="d-flex align-items-center p-2">
+                            <img [src]="url + '' + product.portada" 
+                                 alt="producto" 
+                                 class="search-img">
+                            <div class="search-info ml-2">
+                                <h6 class="mb-0">{{product.titulo}}</h6>
+                                <span class="text-muted">{{product.nombrecategoria}}</span>
+                                <span class="text-primary d-block">${{product.precio}}</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+      </div>
+      <!-- Toolbar -->
+      <div class="d-flex align-items-center order-lg-3">
+        <ul class="nav nav-tools flex-nowrap">
+          <ng-container *ngIf="!nombres">
+            <li class="nav-item d-lg-block d-none mb-0">
+              <a [routerLink]="['/login']" class="nav-tool">
+                <i class="far fa-user"></i>
+                <span class="nav-tool-label" style="cursor: pointer;">Iniciar Sesión</span>
+              </a>
+            </li>
+          </ng-container>
+          <ng-container *ngIf="nombres">
+            <li class="nav-item d-lg-block d-none dropdown">
+              <a class="nav-tool" toggle="dropdown" style="cursor: pointer;">
+                <i class="far fa-user"></i>
+                <span class="nav-tool-label">Hola, {{ nombres }}</span>&nbsp;<i class="fas fa-caret-down"></i>
+              </a>
+              <div class="dropdown-menu">
+                <a [routerLink]="['/cuenta/perfil']" routerLinkActive="active" class="dropdown-item">
+                  <i class="far fa-user me-2"></i>
+                  Perfil
+                </a>
+              </div>
+            </li>
+          </ng-container>
+          <ng-container *ngIf="nombres">
+            <li class="nav-item d-lg-block d-none mb-0" *ngIf="isAuthenticated">
+              <a (click)="logout()" [routerLink]="['/login']" class="nav-tool">
+                <span class="nav-tool-label" style="cursor: pointer;">Cerrar Sesión</span>
+              </a>
+            </li>
+          </ng-container>
+          <li class="divider-vertical mb-0 d-lg-block d-none"></li>
+          <li class="nav-item align-self-center mb-0" *ngIf="nombres != undefined">
+            <a class="nav-tool pr-lg-0" 
+            (click)="op_modalcart()" 
+            [ngStyle]="{'cursor': rutaActual === '/carrito' ? 'default' : 'pointer'}"
+            [class.disabled]="rutaActual === '/carrito'">
+              <i class="fas fa-shopping-cart"></i>
+              <span class="badge badge-success align-middle mt-n1 ml-2 px-2 py-1 font-size-xs">{{carrito_arr.length}}</span>
+            </a>
+          </li>
+          <li class="nav-item align-self-center mb-0" *ngIf="nombres == undefined">
+            <a class="nav-tool pr-lg-0" style="cursor: pointer;" [routerLink]="['/login']">
+              <i class="fas fa-shopping-cart"></i>
+              <span class="badge badge-success align-middle mt-n1 ml-2 px-2 py-1 font-size-xs">0</span>
+            </a>
+          </li>
+          <li class="divider-vertical mb-0 d-lg-none d-block"></li>
+          <li class="nav-item mb-0">
+            <button class="navbar-toggler mt-n1 mr-n3" type="button" 
+              (click)="toggleNavbar()"
+              [attr.aria-expanded]="isNavbarCollapsed ? 'true' : 'false'">
+              <span class="navbar-toggler-icon"></span>
+            </button>
+          </li>
+        </ul>
+      </div>
+      <!-- Navbar collapse -->
+      <nav class="navbar-collapse" 
+          [class.collapse]="!isNavbarCollapsed" 
+          [class.show]="isNavbarCollapsed" 
+          id="navbarCollapse">
+        <!-- Search mobile -->
+        <div class="input-group-overlay form-group mb-0 d-lg-none d-block">
+          <input type="text" 
+                class="form-control prepended-form-control rounded-0 border-0" 
+                placeholder="Buscar productos..."
+                [(ngModel)]="searchTerm"
+                (input)="onSearch($event)">
+          <div class="input-group-prepend-overlay">
+            <span class="input-group-text">
+              <i class="fas fa-search font-size-lg align-middle mt-n1"></i>
+            </span>
+          </div>
+        </div>
+        <!-- Menu -->
+        <ul class="navbar-nav mr-auto">
+          <li class="nav-item">
+            <a [routerLink]="['/inicio']" routerLinkActive="active" 
+              [routerLinkActiveOptions]="{exact : true}" 
+              class="nav-link">Inicio</a>
+          </li>
+          <li class="nav-item dropdown">
+            <a [routerLink]="['/productos']" routerLinkActive="active" 
+              class="nav-link d-flex align-items-center">
+              <span>Tienda</span>&nbsp;<i class="fas fa-caret-down"></i>
+            </a>
+            <ul class="dropdown-menu">
+              <li *ngFor="let item of categorias">
+                <a [routerLink]="['/productos/categoria/',item.nombrecategoria.toLowerCase()]" 
+                  class="dropdown-item">{{item.nombrecategoria}}</a>
+              </li>
+            </ul>
+          </li>
+          <!-- <li class="nav-item">
+            <a [routerLink]="['/desarrolladores']" routerLinkActive="active" 
+              class="nav-link">Desarrolladores</a>
+          </li> -->
+        </ul>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<div id="cart" class="cs-offcanvas cs-offcanvas-right" *ngIf="isAuthenticated">
+
+  <!-- Header -->
+  <div class="cs-offcanvas-cap align-items-center border-bottom">
+    <h2 class="h5 mb-0">Tu carrito</h2>
+    <button class="close mr-n1" type="button" data-dismiss="offcanvas" aria-label="Close" (click)="op_modalcart()">
+      <span class="h3 font-weight-normal mb-0" aria-hidden="true">×</span>
+    </button>
+  </div>
+
+  <!-- Body -->
+  <div class="cs-offcanvas-body">
+    <div *ngIf="carrito_arr.length === 0" class="text-center py-5">
+      <i class="fas fa-shopping-cart" style="font-size: 3rem; color: #ccc;"></i>
+      <p class="mt-3 text-muted">Tu carrito está vacío</p>
+      <a [routerLink]="['/productos']" class="btn btn-primary mt-2">
+        Ir a la tienda
+      </a>
+    </div>
+    <!-- Item -->
+    <div class="media p-4 border-bottom mx-n4" *ngFor="let item of carrito_arr" >
+      <a [routerLink]="['/productos/',item.titulo]" style="min-width: 80px;">
+        <img [src]="url + '' +item.portada" width="80" alt="Product thumb">
+      </a>
+      <div class="media-body pl-3">
+        <div class="d-flex justify-content-between">
+          <div class="pr-2">
+            <h3 class="font-size-sm mb-3">
+              <a [routerLink]="['/productos/',item.titulo]" class="nav-link font-weight-bold">{{item.titulo}}</a>
+            </h3>
+            <ul class="list-unstyled font-size-xs mt-n2 mb-2">
+              <li class="mb-0"><span class="text-muted">Categoria:</span> {{item.nombrecategoria}}</li>
+            </ul>
+            <div class="d-flex align-items-center">
+              <div class="d-flex align-items-center">
+                <input type="number" class="form-control form-control-sm bg-light text-center" readonly style="width: 4.5rem;" [value]="item.cantidad ">
+                <div class="ml-2">
+                  <button class="btn btn-sm btn-outline-primary px-2 py-1" (click)="incrementarCantidad(item)" [disabled]="item.cantidad >= item.stock">
+                    +
+                  </button>
+                  <button class="btn btn-sm btn-outline-primary px-2 py-1 ml-1" (click)="decrementarCantidad(item)" [disabled]="item.cantidad <= 1">
+                    -
+                  </button>
+                </div>
+              </div>
+          </div>
+          <div class="text-nowrap mt-2">
+              <strong class="font-size-md">${{ item.cantidad * item.precio | number:'1.2-2'}}</strong>
+          </div>
+          </div>
+          <div class="nav-muted mr-n2">
+            <a class="nav-link px-2 mt-n2" title="Quitar" style="cursor: pointer;"
+              (click)="eliminar_item(item.carritoid)">
+              <i class="fas fa-trash"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="cs-offcanvas-cap flex-column border-top" *ngIf="carrito_arr.length > 0">
+    <div class="d-flex align-items-center justify-content-between mb-3 pb-1">
+      <span class="text-muted mr-2">Subtotal:</span>
+      <span class="h5 mb-0">${{subtotal}}</span>
+    </div>
+    <a [routerLink]="['/carrito']" class="btn btn-primary btn-lg btn-block">
+      <i class="fas fa-credit-card font-size-lg mt-n1 mr-1"></i>
+      Checkout
+    </a>
+  </div>
+</div>

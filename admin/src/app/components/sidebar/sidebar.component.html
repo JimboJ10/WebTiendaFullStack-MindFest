@@ -1,0 +1,271 @@
+<header class="navbar navbar-expand navbar-light fixed-top navbar-box-shadow bg-light px-3 px-lg-4" data-scroll-header data-fixed-element>
+  
+  <button class="navbar-toggler d-block d-lg-none mr-3 ml-auto" type="button" data-toggle="offcanvas" data-target="componentsNav">
+    <span class="navbar-toggler-icon"></span>
+  </button>
+  
+  <ul class="navbar-nav ml-auto d-none d-lg-flex align-items-center">
+    <!-- Saludo y nombre del usuario -->
+    <li class="nav-item dropdown">
+      <a class="nav-link dropdown-toggle d-flex align-items-center py-2"
+         id="userDropdown" 
+         role="button" 
+         data-toggle="dropdown" 
+         aria-haspopup="true" 
+         aria-expanded="false">
+        
+        <!-- Avatar con iniciales -->
+        <div class="user-avatar me-2">
+          {{ obtener_iniciales() }}
+        </div>
+      
+        <div class="user-info text-left">
+          <small class="saludo-texto">
+            Hola,
+          </small>
+          <span class="nombre-usuario">
+            {{ obtener_nombre_completo() }}
+          </span>
+        </div>
+      </a>
+      
+      <!-- Dropdown del usuario -->
+      <div class="dropdown-menu dropdown-menu-right shadow-sm" aria-labelledby="userDropdown">
+        <div class="dropdown-header">
+          <div class="d-flex align-items-center">
+            <div class="user-avatar-lg me-3">
+              {{ obtener_iniciales() }}
+            </div>
+            <div>
+              <h6 class="mb-0">{{ obtener_nombre_completo() }}</h6>
+              <small class="text-muted">{{ usuario.email }}</small>
+              <br>
+              <span class="badge badge-primary badge-sm">{{ usuario.rol }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="dropdown-divider"></div>
+
+        <a class="dropdown-item" routerLink="/cambiar-password">
+          <i class="fas fa-key text-warning me-2"></i>
+          Cambiar Contraseña
+        </a>
+        
+        <!-- Opción de configuración 2FA para Admin y Encargado de Compras -->
+        <a class="dropdown-item" 
+           *ngIf="canAccess2FA()"
+           (click)="ir_a_configuracion_2fa()" 
+           style="cursor: pointer;">
+          <i class="fas fa-shield-alt text-success me-2"></i>
+          Autenticación 2FA
+        </a>
+        
+        <div class="dropdown-divider"></div>
+        
+        <!-- Cerrar sesión -->
+        <a class="dropdown-item text-danger" (click)="cerrarSesion()" style="cursor: pointer;">
+          <i class="fas fa-sign-out-alt me-2"></i>
+          Cerrar Sesión
+        </a>
+      </div>
+    </li>
+  </ul>
+  
+  <!-- Versión móvil del usuario -->
+  <div class="d-lg-none ml-3">
+    <div class="user-avatar-sm">
+      {{ obtener_iniciales() }}
+    </div>
+  </div>
+</header>
+
+<aside class="cs-offcanvas cs-offcanvas-expand sidebar-moderna" id="componentsNav">
+    <!-- Header del sidebar con logo mejorado -->
+    <div class="cs-offcanvas-cap d-none d-lg-block sidebar-header">
+      <a class="navbar-brand py-3 d-flex align-items-center justify-content-center">
+        <div class="logo-container">
+          <img src="assets/img/logoMindFest.png" 
+               alt="MindFest Logo" 
+               class="logo-image">
+          <span class="logo-text">MindFest</span>
+        </div>
+      </a>
+    </div>
+    
+    <!-- Info de usuario en sidebar móvil -->
+    <div class="cs-offcanvas-cap d-flex d-lg-none mobile-header">
+      <div class="d-flex align-items-center mt-1">
+        <div class="user-avatar-sm me-2 bg-primary">
+          {{ obtener_iniciales() }}
+        </div>
+        <div>
+          <h6 class="text-light mb-0">{{ obtener_nombre_completo() }}</h6>
+          <small class="text-muted">{{ usuario.rol }}</small>
+        </div>
+      </div>
+      <button class="close text-light" type="button" data-dismiss="offcanvas" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+    
+    <!-- Opciones de usuario en sidebar móvil -->
+    <div class="d-flex d-lg-none align-items-center py-3 px-3 border-bottom border-light mobile-actions">
+      <button class="btn btn-success btn-sm mr-2" 
+              *ngIf="canAccess2FA()"
+              (click)="ir_a_configuracion_2fa()">
+        <i class="fas fa-shield-alt"></i> 2FA
+      </button>
+      <button class="btn btn-danger btn-sm ml-auto" (click)="cerrarSesion()">
+        <i class="fas fa-sign-out-alt"></i> Salir
+      </button>
+    </div>
+
+    <div class="sidebar-body-fixed">
+      
+      <!-- ======================== SECCIÓN PRINCIPAL ======================== -->
+      <div class="nav-section" *ngIf="showSection('dashboard')">
+        <h6 class="nav-section-title">
+          <i class="fas fa-tachometer-alt me-2"></i>
+          Panel Principal
+        </h6>
+        <nav class="nav nav-light">
+          <a class="nav-link dashboard-link" 
+             *ngIf="hasAccess('dashboard')"
+             [routerLink]="['/dashboard']" 
+             routerLinkActive="active">
+            <i class="fas fa-chart-line nav-icon"></i>
+            <span class="nav-text">Dashboard</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- ======================== GESTIÓN COMERCIAL ======================== -->
+      <div class="nav-section" *ngIf="showSection('comercial')">
+        <h6 class="nav-section-title comercial">
+          <i class="fas fa-store me-2"></i>
+          Gestión Comercial
+        </h6>
+        <nav class="nav nav-light">
+          <a class="nav-link clientes-link" 
+             *ngIf="hasAccess('clientes')"
+             [routerLink]="['/panel/clientes']" 
+             routerLinkActive="active">
+            <i class="fas fa-users nav-icon"></i>
+            <span class="nav-text">Clientes</span>
+          </a>
+          <a class="nav-link productos-link" 
+             *ngIf="hasAccess('productos')"
+             [routerLink]="['/panel/productos']" 
+             routerLinkActive="active">
+            <i class="fas fa-box nav-icon"></i>
+            <span class="nav-text">Productos</span>
+          </a>
+          <a class="nav-link proveedores-link" 
+             *ngIf="hasAccess('proveedores')"
+             [routerLink]="['/panel/proveedores']" 
+             routerLinkActive="active">
+            <i class="fas fa-truck nav-icon"></i>
+            <span class="nav-text">Proveedores</span>
+          </a>
+          <a class="nav-link ordenes-link" 
+             *ngIf="hasAccess('ordenes-compra')"
+             [routerLink]="['/panel/ordenes-compra']" 
+             routerLinkActive="active">
+            <i class="fas fa-clipboard-list nav-icon"></i>
+            <span class="nav-text">Órdenes de Compra</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- ======================== VENTAS Y MARKETING ======================== -->
+      <div class="nav-section" *ngIf="showSection('ventas')">
+        <h6 class="nav-section-title ventas">
+          <i class="fas fa-chart-bar me-2"></i>
+          Ventas & Marketing
+        </h6>
+        <nav class="nav nav-light">
+          <a class="nav-link ventas-link" 
+             *ngIf="hasAccess('ventas')"
+             [routerLink]="['/panel/ventas']" 
+             routerLinkActive="active">
+            <i class="fas fa-shopping-cart nav-icon"></i>
+            <span class="nav-text">Ventas</span>
+          </a>
+          <a class="nav-link promociones-link" 
+             *ngIf="hasAccess('promociones')"
+             [routerLink]="['/panel/promociones']" 
+             routerLinkActive="active">
+            <i class="fas fa-tags nav-icon"></i>
+            <span class="nav-text">Promociones</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- ======================== FINANZAS Y REPORTES ======================== -->
+      <div class="nav-section" *ngIf="showSection('finanzas')">
+        <h6 class="nav-section-title finanzas">
+          <i class="fas fa-dollar-sign me-2"></i>
+          Finanzas & Análisis
+        </h6>
+        <nav class="nav nav-light">
+          <a class="nav-link finanzas-link" 
+             *ngIf="hasAccess('finanzas')"
+             [routerLink]="['/panel/finanzas']" 
+             routerLinkActive="active">
+            <i class="fas fa-calculator nav-icon"></i>
+            <span class="nav-text">Finanzas</span>
+          </a>
+          <a class="nav-link reportes-link" 
+             *ngIf="hasAccess('reportes')"
+             [routerLink]="['/panel/reportes']" 
+             routerLinkActive="active">
+            <i class="fas fa-chart-pie nav-icon"></i>
+            <span class="nav-text">Reportes</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- ======================== RECURSOS HUMANOS ======================== -->
+      <div class="nav-section" *ngIf="showSection('rrhh')">
+        <h6 class="nav-section-title rrhh">
+          <i class="fas fa-user-tie me-2"></i>
+          Recursos Humanos
+        </h6>
+        <nav class="nav nav-light">
+          <a class="nav-link empleados-link" 
+             *ngIf="hasAccess('empleados')"
+             [routerLink]="['/panel/empleados']" 
+             routerLinkActive="active">
+            <i class="fas fa-id-badge nav-icon"></i>
+            <span class="nav-text">Empleados</span>
+          </a>
+          <a class="nav-link roles-link" 
+             *ngIf="hasAccess('empleados')"
+             [routerLink]="['/panel/empleados/roles']" 
+             routerLinkActive="active">
+            <i class="fas fa-shield-alt nav-icon"></i>
+            <span class="nav-text">Roles y Permisos</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- ======================== CONFIGURACIÓN ======================== -->
+      <div class="nav-section" *ngIf="showSection('configuracion')">
+        <h6 class="nav-section-title configuracion">
+          <i class="fas fa-cogs me-2"></i>
+          Configuración
+        </h6>
+        <nav class="nav nav-light">
+          <a class="nav-link configuracion-link" 
+             *ngIf="hasAccess('configuracion')"
+             [routerLink]="['/panel/configuracion']" 
+             routerLinkActive="active">
+            <i class="fas fa-sliders-h nav-icon"></i>
+            <span class="nav-text">Sistema</span>
+          </a>
+        </nav>
+      </div>
+
+    </div>
+</aside>

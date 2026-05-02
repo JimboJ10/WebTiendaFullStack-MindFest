@@ -1,0 +1,552 @@
+<app-sidebar></app-sidebar>
+
+<!-- Page title -->
+<div class="border-bottom pt-5 mt-2 mb-5">
+    <h1 class="mt-2 mt-md-4 mb-3 pt-5">
+        <i class="fa fa-eye text-info"></i> Detalle de Promoción
+    </h1>
+    <div class="d-flex flex-wrap flex-md-nowrap justify-content-between">
+        <p class="text-muted">Información completa y historial de uso de la promoción</p>
+        <p class="font-size-sm font-weight-medium pl-md-4">
+            <a class="text-nowrap" [routerLink]="['/panel/promociones']">
+                <i class="fa fa-arrow-left"></i> Volver a promociones
+                <i class="fa fa-angle-right font-size-base align-middle ml-1"></i>
+            </a>
+        </p>
+    </div>
+</div>
+
+<!-- Loading -->
+<div *ngIf="load_data" class="text-center py-5">
+    <div class="spinner-border spinner-border-lg text-primary" role="status">
+        <span class="sr-only">Cargando promoción...</span>
+    </div>
+    <p class="text-muted mt-3">Cargando información de la promoción...</p>
+</div>
+
+<!-- Error: Promoción no encontrada -->
+<div *ngIf="!load_data && !promocion_found" class="text-center py-5">
+    <div class="alert alert-danger">
+        <i class="fa fa-exclamation-triangle fa-2x mb-3"></i>
+        <h4>Promoción no encontrada</h4>
+        <p>La promoción que buscas no existe o fue eliminada.</p>
+        <button class="btn btn-primary" [routerLink]="['/panel/promociones']">
+            <i class="fa fa-arrow-left"></i> Volver a promociones
+        </button>
+    </div>
+</div>
+
+<!-- Contenido principal -->
+<div class="row" *ngIf="!load_data && promocion_found && promocion">
+    
+    <!-- Información principal -->
+    <div class="col-lg-8">
+        
+        <!-- Estado y vista previa -->
+        <div class="card box-shadow-sm mb-4" [ngClass]="'border-' + obtener_color_estado()">
+            <div class="card-header" [ngClass]="'bg-light border-' + obtener_color_estado()">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fa fa-info-circle"></i> {{ promocion.nombre }}
+                    </h5>
+                    <span class="badge badge-lg" [ngClass]="'badge-' + obtener_color_estado()">
+                        {{ obtener_estado_promocion() }}
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Vista previa estilo promoción -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="promocion-preview text-center p-4 border rounded" 
+                             [ngClass]="{
+                               'border-success bg-light': promocion.activo,
+                               'border-secondary': !promocion.activo
+                             }">
+                            <h4 class="text-primary mb-2">{{ promocion.nombre }}</h4>
+                            <p class="text-muted mb-3">{{ promocion.descripcion || 'Sin descripción' }}</p>
+                            
+                            <div class="badge badge-xl mb-3" 
+                                 [ngClass]="{
+                                   'badge-success': promocion.tipo_descuento === 'porcentaje',
+                                   'badge-info': promocion.tipo_descuento === 'monto_fijo',
+                                   'badge-warning': promocion.tipo_descuento === 'envio_gratis'
+                                 }"
+                                 style="font-size: 1.5em; padding: 1em;">
+                                {{ formatearValorDescuento() }}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <code class="bg-dark text-light px-3 py-2 rounded" style="font-size: 1.1em;">
+                                    {{ promocion.codigo }}
+                                </code>
+                            </div>
+                            
+                            <div class="small text-muted">
+                                <div *ngIf="promocion.monto_minimo_compra > 0" class="mb-1">
+                                    <strong>Compra mínima:</strong> ${{ promocion.monto_minimo_compra }}
+                                </div>
+                                <div *ngIf="promocion.descuento_maximo" class="mb-1">
+                                    <strong>Descuento máximo:</strong> ${{ promocion.descuento_maximo }}
+                                </div>
+                                <div class="mb-1">
+                                    <strong>Vigencia:</strong> {{ formatear_fecha(promocion.fecha_inicio) }} - {{ formatear_fecha(promocion.fecha_fin) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <!-- Métricas rápidas -->
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <div class="card bg-primary text-white text-center">
+                                    <div class="card-body">
+                                        <h3 class="mb-0">{{ estadisticas?.total_usos || 0 }}</h3>
+                                        <small>Total de Usos</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="card bg-info text-white text-center">
+                                    <div class="card-body">
+                                        <h3 class="mb-0">{{ estadisticas?.usuarios_unicos || 0 }}</h3>
+                                        <small>Usuarios Únicos</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="card bg-success text-white text-center">
+                                    <div class="card-body">
+                                        <h3 class="mb-0">${{ estadisticas?.monto_total_descuento || 0 }}</h3>
+                                        <small>Descuento Total</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="card bg-warning text-white text-center">
+                                    <div class="card-body">
+                                        <h3 class="mb-0">{{ obtener_dias_restantes() }}</h3>
+                                        <small>Días Restantes</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Progress de usos -->
+                        <div *ngIf="promocion.limite_usos" class="mb-3">
+                            <label class="form-label small mb-1">Progreso de Usos</label>
+                            <div class="progress mb-2" style="height: 20px;">
+                                <div class="progress-bar" 
+                                     [style.width]="calcular_progreso_usos() + '%'"
+                                     [ngClass]="{
+                                       'bg-success': calcular_progreso_usos() < 70,
+                                       'bg-warning': calcular_progreso_usos() >= 70 && calcular_progreso_usos() < 90,
+                                       'bg-danger': calcular_progreso_usos() >= 90
+                                     }">
+                                    {{ calcular_progreso_usos().toFixed(1) }}%
+                                </div>
+                            </div>
+                            <small class="text-muted">
+                                {{ promocion.usos_actuales }} de {{ promocion.limite_usos }} usos
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Información detallada -->
+        <div class="card box-shadow-sm mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fa fa-list-alt text-secondary"></i> Información Detallada
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td><strong>Código:</strong></td>
+                                <td><code>{{ promocion.codigo }}</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tipo de Descuento:</strong></td>
+                                <td>{{ getTipoDescuentoText(promocion.tipo_descuento) }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Valor:</strong></td>
+                                <td><strong class="text-success">{{ formatearValorDescuento() }}</strong></td>
+                            </tr>
+                            <tr *ngIf="promocion.descuento_maximo">
+                                <td><strong>Descuento Máximo:</strong></td>
+                                <td>${{ promocion.descuento_maximo }}</td>
+                            </tr>
+                            <tr *ngIf="promocion.monto_minimo_compra > 0">
+                                <td><strong>Monto Mínimo:</strong></td>
+                                <td>${{ promocion.monto_minimo_compra }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Límite por Usuario:</strong></td>
+                                <td>{{ promocion.limite_por_usuario }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td><strong>Fecha Inicio:</strong></td>
+                                <td>{{ formatear_fecha(promocion.fecha_inicio) }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Fecha Fin:</strong></td>
+                                <td>{{ formatear_fecha(promocion.fecha_fin) }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Promoción Activa:</strong></td>
+                                <td>
+                                    <span class="badge" [ngClass]="promocion.activo ? 'badge-success' : 'badge-secondary'">
+                                        {{ promocion.activo ? 'Sí' : 'No' }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Visible al Público:</strong></td>
+                                <td>
+                                    <span class="badge" [ngClass]="promocion.visible_publico ? 'badge-info' : 'badge-secondary'">
+                                        {{ promocion.visible_publico ? 'Sí' : 'No' }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Aplicación Automática:</strong></td>
+                                <td>
+                                    <span class="badge" [ngClass]="promocion.codigo_automatico ? 'badge-warning' : 'badge-secondary'">
+                                        {{ promocion.codigo_automatico ? 'Sí' : 'No' }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Creador:</strong></td>
+                                <td>{{ promocion.creador || 'Sistema' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Restricciones aplicadas -->
+        <div class="card box-shadow-sm mb-4" *ngIf="categorias_restringidas.length > 0 || productos_restringidos.length > 0 || usuarios_autorizados.length > 0">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fa fa-filter text-warning"></i> Restricciones Aplicadas
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Categorías restringidas -->
+                <div *ngIf="categorias_restringidas.length > 0" class="mb-3">
+                    <h6 class="text-primary">
+                        <i class="fa fa-tags"></i> Categorías Específicas
+                    </h6>
+                    <div class="d-flex flex-wrap">
+                        <span *ngFor="let categoria of categorias_restringidas" class="badge badge-primary mr-2 mb-2">
+                            {{ categoria.nombrecategoria }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Productos restringidos -->
+                <div *ngIf="productos_restringidos.length > 0" class="mb-3">
+                    <h6 class="text-info">
+                        <i class="fa fa-cube"></i> Productos Específicos
+                    </h6>
+                    <div class="d-flex flex-wrap">
+                        <span *ngFor="let producto of productos_restringidos" class="badge badge-info mr-2 mb-2">
+                            {{ producto.titulo }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Usuarios autorizados -->
+                <div *ngIf="usuarios_autorizados.length > 0" class="mb-3">
+                    <h6 class="text-warning">
+                        <i class="fa fa-users"></i> Clientes Específicos
+                    </h6>
+                    <div class="d-flex flex-wrap">
+                        <span *ngFor="let usuario of usuarios_autorizados" class="badge badge-warning mr-2 mb-2">
+                            {{ usuario.nombres }} {{ usuario.apellidos }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Historial de usos -->
+        <div class="card box-shadow-sm mb-4">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fa fa-history text-primary"></i> Historial de Usos ({{ historial_filtrado.length }})
+                    </h5>
+                </div>
+            </div>
+
+            <!-- Filtros del historial -->
+            <div class="card-body border-bottom">
+                <div class="row">
+                    <div class="col-md-3">
+                        <label class="form-label">Desde</label>
+                        <input type="date" class="form-control form-control-sm" 
+                               [(ngModel)]="filtros_historial.desde"
+                               [min]="fecha_minima"
+                               [max]="fecha_maxima"
+                               (change)="aplicar_filtros_historial()">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Hasta</label>
+                        <input type="date" class="form-control form-control-sm" 
+                               [(ngModel)]="filtros_historial.hasta"
+                               [min]="fecha_minima"
+                               [max]="fecha_maxima"
+                               (change)="aplicar_filtros_historial()">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Buscar cliente o venta</label>
+                        <input type="text" class="form-control form-control-sm" 
+                               [(ngModel)]="filtros_historial.cliente"
+                               (keyup)="aplicar_filtros_historial()"
+                               placeholder="Nombre, email o número de venta...">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-secondary btn-sm btn-block" (click)="limpiar_filtros_historial()">
+                            <i class="fa fa-refresh"></i> Limpiar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-0">
+                <!-- Loading historial -->
+                <div *ngIf="load_historial" class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="sr-only">Cargando historial...</span>
+                    </div>
+                </div>
+
+                <!-- Tabla de historial -->
+                <div *ngIf="!load_historial && historial_filtrado.length > 0" class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="cursor: pointer;" (click)="cambiar_orden_historial('fecha_uso')">
+                                    Fecha <i class="fa" [ngClass]="obtener_icono_orden_historial('fecha_uso')"></i>
+                                </th>
+                                <th style="cursor: pointer;" (click)="cambiar_orden_historial('cliente')">
+                                    Cliente <i class="fa" [ngClass]="obtener_icono_orden_historial('cliente')"></i>
+                                </th>
+                                <th style="cursor: pointer;" (click)="cambiar_orden_historial('nventa')">
+                                    Venta <i class="fa" [ngClass]="obtener_icono_orden_historial('nventa')"></i>
+                                </th>
+                                <th style="cursor: pointer;" (click)="cambiar_orden_historial('subtotal_venta')">
+                                    Subtotal <i class="fa" [ngClass]="obtener_icono_orden_historial('subtotal_venta')"></i>
+                                </th>
+                                <th style="cursor: pointer;" (click)="cambiar_orden_historial('monto_descuento')">
+                                    Descuento <i class="fa" [ngClass]="obtener_icono_orden_historial('monto_descuento')"></i>
+                                </th>
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let uso of obtener_historial_paginado()">
+                                <td>
+                                    <small>{{ formatear_fecha_hora(uso.fecha_uso) }}</small>
+                                </td>
+                                <td>
+                                    <div>
+                                        <strong>{{ uso.cliente_nombres }} {{ uso.cliente_apellidos }}</strong>
+                                        <br>
+                                        <small class="text-muted">{{ uso.cliente_email }}</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <code class="text-primary">{{ uso.nventa }}</code>
+                                </td>
+                                <td class="text-right">
+                                    <strong>${{ uso.subtotal_venta }}</strong>
+                                </td>
+                                <td class="text-right">
+                                    <span class="text-success font-weight-bold">${{ uso.monto_descuento }}</span>
+                                    <br>
+                                    <small class="text-muted">
+                                        {{ ((uso.monto_descuento / uso.subtotal_venta) * 100).toFixed(1) }}%
+                                    </small>
+                                </td>
+                                <td class="text-center">
+                                    <button class="btn btn-outline-primary btn-sm" 
+                                            (click)="ver_venta(uso.ventaid)"
+                                            title="Ver venta completa">
+                                        <i class="fa fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Sin historial -->
+                <div *ngIf="!load_historial && historial_filtrado.length === 0" class="text-center py-5">
+                    <i class="fa fa-history fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">Sin historial de usos</h5>
+                    <p class="text-muted">
+                        {{ historial_usos.length === 0 ? 'Esta promoción aún no ha sido utilizada' : 'No hay resultados con los filtros aplicados' }}
+                    </p>
+                    <button class="btn btn-secondary btn-sm" (click)="limpiar_filtros_historial()" *ngIf="historial_usos.length > 0">
+                        <i class="fa fa-refresh"></i> Limpiar Filtros
+                    </button>
+                </div>
+            </div>
+
+            <!-- Paginación historial -->
+            <div class="card-footer" *ngIf="total_paginas_historial > 1">
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">
+                        Mostrando {{ (pagina_actual - 1) * registros_por_pagina + 1 }} a 
+                        {{ Math.min(pagina_actual * registros_por_pagina, historial_filtrado.length) }} 
+                        de {{ historial_filtrado.length }} registros
+                    </small>
+                    
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item" [class.disabled]="pagina_actual === 1">
+                                <button class="page-link" (click)="cambiar_pagina_historial(pagina_actual - 1)" [disabled]="pagina_actual === 1">
+                                    <i class="fa fa-angle-left"></i>
+                                </button>
+                            </li>
+                            
+                            <li class="page-item" 
+                                *ngFor="let pagina of [].constructor(total_paginas_historial); let i = index" 
+                                [class.active]="i + 1 === pagina_actual">
+                                <button class="page-link" (click)="cambiar_pagina_historial(i + 1)">
+                                    {{ i + 1 }}
+                                </button>
+                            </li>
+                            
+                            <li class="page-item" [class.disabled]="pagina_actual === total_paginas_historial">
+                                <button class="page-link" (click)="cambiar_pagina_historial(pagina_actual + 1)" [disabled]="pagina_actual === total_paginas_historial">
+                                    <i class="fa fa-angle-right"></i>
+                                </button>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel lateral con acciones -->
+    <div class="col-lg-4">
+        
+        <!-- Acciones principales -->
+        <div class="card box-shadow-sm mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fa fa-cogs text-secondary"></i> Acciones
+                </h6>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-warning btn-block mb-2" (click)="editar()">
+                    <i class="fa fa-edit"></i> Editar Promoción
+                </button>
+                
+                <button class="btn btn-secondary btn-block mb-2" (click)="cambiar_estado_promocion()">
+                    <i class="fa" [ngClass]="promocion.activo ? 'fa-pause' : 'fa-play'"></i>
+                    {{ promocion.activo ? 'Desactivar' : 'Activar' }}
+                </button>
+                
+                <hr>
+                
+                <button class="btn btn-outline-danger btn-block" (click)="eliminar_promocion()">
+                    <i class="fa fa-trash"></i> Eliminar Promoción
+                </button>
+                
+                <button class="btn btn-light btn-block mt-3" (click)="volver()">
+                    <i class="fa fa-arrow-left"></i> Volver
+                </button>
+            </div>
+        </div>
+
+        <!-- Estadísticas adicionales -->
+        <div class="card box-shadow-sm mb-4" *ngIf="estadisticas">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fa fa-chart-bar text-success"></i> Estadísticas Detalladas
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="stat-item mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Primer Uso:</span>
+                        <strong>{{ estadisticas.primer_uso ? formatear_fecha(estadisticas.primer_uso) : 'N/A' }}</strong>
+                    </div>
+                </div>
+                
+                <div class="stat-item mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Último Uso:</span>
+                        <strong>{{ estadisticas.ultimo_uso ? formatear_fecha(estadisticas.ultimo_uso) : 'N/A' }}</strong>
+                    </div>
+                </div>
+                
+                <div class="stat-item mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Descuento Promedio:</span>
+                        <strong class="text-success">${{ estadisticas.monto_promedio_descuento.toFixed(2) }}</strong>
+                    </div>
+                </div>
+                
+                <div class="stat-item mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Ventas Generadas:</span>
+                        <strong class="text-primary">{{ estadisticas.ventas_generadas || historial_filtrado.length }}</strong>
+                    </div>
+                </div>
+                
+                <div class="stat-item">
+                    <div class="d-flex justify-content-between">
+                        <span>Tasa de Uso:</span>
+                        <strong class="text-info">
+                            {{ promocion.limite_usos ? ((promocion.usos_actuales / promocion.limite_usos) * 100).toFixed(1) + '%' : '∞' }}
+                        </strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Información técnica -->
+        <div class="card box-shadow-sm">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fa fa-info-circle text-muted"></i> Información Técnica
+                </h6>
+            </div>
+            <div class="card-body">
+                <small class="text-muted">
+                    <div class="mb-2">
+                        <strong>ID:</strong> {{ promocion.promocionid }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Creada:</strong> {{ formatear_fecha_hora(promocion.fecha_creacion) }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Actualizada:</strong> {{ formatear_fecha_hora(promocion.fecha_actualizacion) }}
+                    </div>
+                    <div>
+                        <strong>Creador ID:</strong> {{ promocion.usuarioid_creador || 'Sistema' }}
+                    </div>
+                </small>
+            </div>
+        </div>
+    </div>
+</div>

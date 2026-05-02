@@ -1,0 +1,333 @@
+<app-sidebar></app-sidebar>
+
+<div class="reporte-container">
+  <div class="container-fluid">
+    
+    <!-- Header Moderno -->
+    <div class="page-header">
+      <div class="header-content">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h1 class="mt-2 mt-md-4 mb-3 pt-5 page-title">
+              <i class="fa fa-users mr-3"></i>Reporte de Ventas por Cliente
+            </h1>
+            <p class="page-subtitle">Análisis del comportamiento de compra y fidelización de clientes</p>
+          </div>
+          <div class="col-md-4 text-md-right">
+            <button class="btn btn-secondary" (click)="regresar()"
+                    style="background: #6c757d !important; color: white !important; border: 2px solid #6c757d !important;">
+              <i class="fa fa-arrow-left mr-2"></i>Regresar a Reportes
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros Modernos -->
+    <div class="filtros-card">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="fa fa-filter mr-2"></i>Configuración del Reporte
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="filtros-grid">
+          
+          <!-- Campo Fecha Inicio -->
+          <div class="campo-filtro">
+            <label>
+              <i class="fa fa-calendar-alt text-warning mr-2"></i>Fecha Inicio
+            </label>
+            <input type="date" class="form-control" [(ngModel)]="filtros.fecha_inicio" [max]="filtros.fecha_fin">
+          </div>
+          
+          <!-- Campo Fecha Fin -->
+          <div class="campo-filtro">
+            <label>
+              <i class="fa fa-calendar-check text-warning mr-2"></i>Fecha Fin
+            </label>
+            <input type="date" class="form-control" [(ngModel)]="filtros.fecha_fin" [min]="filtros.fecha_inicio">
+          </div>
+          
+          <!-- Campo País -->
+          <div class="campo-filtro">
+            <label>
+              <i class="fa fa-globe text-warning mr-2"></i>País
+            </label>
+            <select class="form-control" [(ngModel)]="filtros.pais">
+              <option value="">Todos los países</option>
+              <option *ngFor="let pais of paises" [value]="pais">{{pais}}</option>
+            </select>
+          </div>
+          
+          <!-- Campo Mínimo Compras -->
+          <div class="campo-filtro">
+            <label>
+              <i class="fa fa-shopping-cart text-warning mr-2"></i>Mín. Compras
+            </label>
+            <input type="number" class="form-control" [(ngModel)]="filtros.min_compras" placeholder="Ej: 2" min="1">
+          </div>
+          
+          <!-- Campo Límite -->
+          <div class="campo-filtro">
+            <label>
+              <i class="fa fa-list text-warning mr-2"></i>Límite
+            </label>
+            <select class="form-control" [(ngModel)]="filtros.limite">
+              <option value="25">25 clientes</option>
+              <option value="50">50 clientes</option>
+              <option value="100">100 clientes</option>
+              <option value="200">200 clientes</option>
+            </select>
+          </div>
+          
+          <!-- Área de Botones -->
+          <div class="botones-area">
+            <div class="grupo-acciones">
+              
+              <!-- Botón Generar -->
+              <button class="btn-uniforme btn-primary-custom" 
+                      (click)="generar_reporte()" 
+                      [disabled]="load_data"
+                      [class.btn-cargando]="load_data">
+                <i class="fa fa-search"></i>
+                <span *ngIf="!load_data">Generar</span>
+                <span *ngIf="load_data">Generando...</span>
+              </button>
+              
+              <!-- Botón Excel -->
+              <button class="btn-uniforme btn-success-custom" 
+                      (click)="exportar_excel()" 
+                      [disabled]="!hayDatos || load_data">
+                <i class="fa fa-file-excel"></i>
+                Excel
+              </button>
+              
+              <!-- Botón PDF -->
+              <button class="btn-uniforme btn-danger-custom" 
+                      (click)="generar_pdf()" 
+                      [disabled]="!hayDatos || load_data">
+                <i class="fa fa-file-pdf"></i>
+                PDF
+              </button>
+              
+              <!-- Botón Limpiar -->
+              <button class="btn-uniforme btn-secondary-custom" 
+                      (click)="limpiar_filtros()" 
+                      [disabled]="load_data">
+                <i class="fa fa-refresh"></i>
+                Limpiar
+              </button>
+              
+            </div>
+          </div>
+          
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Moderno -->
+    <div *ngIf="load_data" class="loading-container">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Generando reporte de clientes...</div>
+      <small class="text-muted mt-2">Analizando comportamiento de compras</small>
+    </div>
+
+    <!-- Métricas del Reporte -->
+    <div class="metricas-grid" *ngIf="!load_data && hayDatos">
+      
+      <div class="metrica-card primary">
+        <div class="metrica-icon primary">
+          <i class="fa fa-users fa-2x"></i>
+        </div>
+        <div class="metrica-valor">{{ convertir_a_numero(resumenSeguro.total_clientes_activos) }}</div>
+        <div class="metrica-label">Clientes Activos</div>
+        <div class="metrica-sublabel">de {{ convertir_a_numero(resumenSeguro.total_clientes) }} registrados</div>
+      </div>
+
+      <div class="metrica-card success">
+        <div class="metrica-icon success">
+          <i class="fa fa-dollar-sign fa-2x"></i>
+        </div>
+        <div class="metrica-valor">${{ convertir_a_numero(resumenSeguro.total_facturado) | number:'1.0-0' }}</div>
+        <div class="metrica-label">Total Facturado</div>
+        <div class="metrica-sublabel">en el período</div>
+      </div>
+
+      <div class="metrica-card info">
+        <div class="metrica-icon info">
+          <i class="fa fa-chart-line fa-2x"></i>
+        </div>
+        <div class="metrica-valor">${{ convertir_a_numero(resumenSeguro.promedio_facturado_por_cliente) | number:'1.2-2' }}</div>
+        <div class="metrica-label">Promedio por Cliente</div>
+        <div class="metrica-sublabel">valor promedio de compra</div>
+      </div>
+
+      <div class="metrica-card warning">
+        <div class="metrica-icon warning">
+          <i class="fa fa-crown fa-2x"></i>
+        </div>
+        <div class="metrica-valor text-truncate" style="font-size: 1.4rem;">{{ resumenSeguro.cliente_top || 'N/A' }}</div>
+        <div class="metrica-label">Cliente Top</div>
+        <div class="metrica-sublabel">mayor facturación</div>
+      </div>
+    </div>
+
+    <!-- Tabla de Resultados -->
+    <div class="tabla-card" *ngIf="!load_data && hayDatos">
+      <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+          <h6 class="mb-0">
+            <i class="fa fa-table mr-2"></i>Comportamiento de Clientes ({{ clientesSeguras.length }} registros)
+          </h6>
+          <div class="d-flex align-items-center mt-2 mt-md-0">
+            <span class="text-muted mr-2">Mostrar:</span>
+            <select class="form-control form-control-sm" [(ngModel)]="pageSize" (change)="page = 1" style="width: auto;">
+              <option [value]="10">10</option>
+              <option [value]="15">15</option>
+              <option [value]="25">25</option>
+              <option [value]="50">50</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Contacto</th>
+              <th>Ubicación</th>
+              <th class="text-center">Compras</th>
+              <th class="text-right">Total Gastado</th>
+              <th class="text-right">Promedio</th>
+              <th class="text-center">Última Compra</th>
+              <th class="text-center">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let cliente of clientesSeguras | slice: (page-1) * pageSize : page * pageSize">
+              <td>
+                <div class="d-flex align-items-center">
+                  <div class="mr-2">
+                    <i class="fa fa-user-circle text-warning fa-lg"></i>
+                  </div>
+                  <div>
+                    <strong>{{ cliente.cliente }}</strong>
+                    <br>
+                    <small class="text-muted">{{ obtener_dni_seguro(cliente) }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div>
+                  <small>{{ cliente.email }}</small>
+                  <br>
+                  <small class="text-muted">{{ obtener_telefono_seguro(cliente) }}</small>
+                </div>
+              </td>
+              <td>
+                <span class="badge badge-secondary">{{ cliente.pais }}</span>
+              </td>
+              <td class="text-center">
+                <div>
+                  <span class="badge badge-lg badge-primary">{{ convertir_a_numero(cliente.total_compras) }}</span>
+                  <br>
+                  <small class="text-muted">{{ convertir_a_numero(cliente.total_productos_comprados) }} productos</small>
+                </div>
+              </td>
+              <td class="text-right">
+                <strong [class]="'text-' + (convertir_a_numero(cliente.total_gastado) >= 500 ? 'success' : 'secondary')">
+                  {{ formatear_moneda(convertir_a_numero(cliente.total_gastado)) }}
+                </strong>
+              </td>
+              <td class="text-right font-weight-medium">
+                {{ formatear_moneda(convertir_a_numero(cliente.promedio_compra)) }}
+              </td>
+              <td class="text-center">
+                <div>
+                  <div class="font-weight-medium">{{ formatear_fecha(cliente.ultima_compra) }}</div>
+                  <small class="text-muted">{{ formatear_tiempo_desde_compra(cliente) }}</small>
+                </div>
+              </td>
+              <td class="text-center">
+                <span class="badge" [ngClass]="get_badge_actividad_tiempo(cliente)">
+                  {{ get_texto_actividad_tiempo(cliente) }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación Mejorada -->
+      <div class="pagination-container" *ngIf="clientesSeguras.length > pageSize">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+          <div class="mb-2 mb-md-0">
+            <small class="text-muted">
+              Mostrando {{ (page-1) * pageSize + 1 }} a {{ page * pageSize > clientesSeguras.length ? clientesSeguras.length : page * pageSize }} 
+              de {{ clientesSeguras.length }} clientes
+            </small>
+          </div>
+          <div class="d-flex align-items-center">
+            <span class="text-muted mr-2">Página:</span>
+            <select class="form-control form-control-sm mr-3" [(ngModel)]="page" style="width: auto;">
+              <option *ngFor="let p of [].constructor(totalPaginas); let i = index" [value]="i + 1">
+                {{ i + 1 }} de {{ totalPaginas }}
+              </option>
+            </select>
+            <nav aria-label="Paginación del reporte">
+              <ul class="pagination mb-0">
+                <li class="page-item" [class.disabled]="page === 1">
+                  <button class="page-link" (click)="cambiarPagina(page - 1)" [disabled]="page === 1">
+                    <i class="fa fa-chevron-left"></i>
+                  </button>
+                </li>
+                <li class="page-item" [class.active]="page === p" 
+                    *ngFor="let p of obtenerPaginasVisibles()" 
+                    [class.disabled]="p === '...'">
+                  <button class="page-link" (click)="p !== '...' && cambiarPagina(+p)" 
+                          [disabled]="p === '...'" 
+                          [class.border-0]="p === '...'">
+                    {{ p }}
+                  </button>
+                </li>
+                <li class="page-item" [class.disabled]="page === totalPaginas">
+                  <button class="page-link" (click)="cambiarPagina(page + 1)" [disabled]="page === totalPaginas">
+                    <i class="fa fa-chevron-right"></i>
+                  </button>
+                </li>
+              </ul>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Estado Vacío -->
+    <div class="empty-state" *ngIf="!load_data && !hayDatos">
+      <div class="empty-icon">
+        <i class="fa fa-users fa-4x"></i>
+      </div>
+      <h5 class="empty-title">No hay clientes con compras en este período</h5>
+      <p class="empty-subtitle">
+        No se encontraron clientes con actividad de compra entre {{ formatear_fecha(filtros.fecha_inicio) }} y {{ formatear_fecha(filtros.fecha_fin) }}
+      </p>
+      <div class="mt-3">
+        <button class="btn btn-primary mr-2" (click)="limpiar_filtros()"
+                style="background: #007bff !important; color: white !important; border: 2px solid #007bff !important;">
+          <i class="fa fa-refresh mr-2" style="color: white !important;"></i>
+          <span style="color: white !important;">Restablecer Filtros</span>
+        </button>
+        
+        <button class="btn btn-outline-secondary" (click)="ajustar_filtros_sugeridos()"
+                style="border: 2px solid #6c757d !important; color: #6c757d !important;">
+          <i class="fa fa-lightbulb mr-2"></i>
+          Ajustar Filtros
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

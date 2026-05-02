@@ -1,0 +1,263 @@
+<app-nav></app-nav>
+
+<main class="cs-page-wrapper">
+    <nav class="bg-secondary mb-3" aria-label="breadcrumb">
+        <div class="container">
+            <ol class="breadcrumb breadcrumb-alt mb-0">
+                <li>
+                    <a [routerLink]="['/inicio']">
+                        <i class="fas fa-home"></i>
+                    </a>
+                    <i class="fas fa-greater-than text-muted mx-3"></i>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Mis Direcciones</li>
+            </ol>
+        </div>
+    </nav>
+    
+    <section class="container pt-3 pt-lg-4 pb-5 pb-lg-6">
+        <div class="row pb-2 pb-lg-0">
+            <aside class="col-xl-3 col-lg-4 pb-3 mb-4 mb-lg-0">
+                <app-siderbar></app-siderbar>
+            </aside>
+          
+            <div class="col-lg-8 ml-auto">
+                <div class="d-flex align-items-center justify-content-between mb-4 pb-1 pb-sm-3">
+                    <h1 class="h2 mb-0">Mis Direcciones</h1>
+                </div>
+
+                <!-- Formulario de Nueva Dirección -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Agregar Nueva Dirección</h5>
+                    </div>
+
+                    <!-- <div class="form-group mb-3">
+                        <div class="input-group">
+                            <input
+                                #searchInput
+                                class="form-control form-control-lg"
+                                type="text"
+                                placeholder="Buscar una dirección..."
+                                (keydown.enter)="$event.preventDefault()"
+                            >
+                            <div class="input-group-append">
+                                <span class="input-group-text">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    Google Map
+                    <div class="map-container mb-4">
+                        <google-map 
+                        height="400px" 
+                        width="100%" 
+                        [zoom]="zoom" 
+                        [center]="center" 
+                        (mapClick)="onMapClick($event)">
+                        <map-marker 
+                            [position]="markerPosition" 
+                            [options]="markerOptions"
+                            (mapDragend)="onMarkerDragEnd($event)">
+                        </map-marker>
+                        </google-map>
+                    </div> -->
+
+                    <div class="card-body">
+                        <form #registroForm="ngForm" (ngSubmit)="registrar(registroForm)">
+                            <div class="row">
+                                <div class="col-sm-6 form-group">
+                                    <label for="destinatario">Destinatario *</label>
+                                    <input 
+                                        type="text" 
+                                        required 
+                                        class="form-control" 
+                                        name="destinatario" 
+                                        [(ngModel)]="direccion.destinatario" 
+                                        placeholder="Nombre completo del destinatario">
+                                </div>
+                                
+                                <div class="col-sm-6 form-group">
+                                    <label for="telefono">Teléfono *</label>
+                                    <input 
+                                        type="tel" 
+                                        required 
+                                        class="form-control" 
+                                        name="telefono" 
+                                        [(ngModel)]="direccion.telefono" 
+                                        placeholder="Número telefónico">
+                                </div>
+
+                                <div class="col-sm-6 form-group">
+                                    <label for="pais">País *</label>
+                                    <select 
+                                        class="form-control" 
+                                        name="pais" 
+                                        [(ngModel)]="direccion.pais" 
+                                        required>
+                                        <option value="">Seleccionar país</option>
+                                        <option *ngFor="let pais of paises" [value]="pais.name.common">
+                                            {{pais.name.common}}
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div class="col-sm-6 form-group">
+                                    <label for="provincia">Provincia/Estado *</label>
+                                    <input 
+                                        type="text" 
+                                        class="form-control" 
+                                        name="provincia" 
+                                        [(ngModel)]="direccion.provincia" 
+                                        placeholder="Provincia o estado"
+                                        required>
+                                </div>
+
+                                <div class="col-sm-6 form-group">
+                                    <label for="ciudad">Ciudad *</label>
+                                    <input 
+                                        type="text" 
+                                        class="form-control" 
+                                        name="ciudad" 
+                                        [(ngModel)]="direccion.ciudad" 
+                                        placeholder="Ciudad"
+                                        required>
+                                </div>
+
+                                <div class="col-sm-6 form-group">
+                                    <label for="codigopostal">Código Postal *</label>
+                                    <input 
+                                        type="text" 
+                                        class="form-control" 
+                                        name="codigopostal" 
+                                        [(ngModel)]="direccion.codigopostal" 
+                                        placeholder="Código postal"
+                                        required>
+                                </div>
+
+                                <div class="col-sm-12 form-group">
+                                    <label for="direcciontexto">Dirección Completa *</label>
+                                    <textarea 
+                                        class="form-control" 
+                                        name="direcciontexto" 
+                                        [(ngModel)]="direccion.direcciontexto" 
+                                        placeholder="Calle, número, referencias adicionales..."
+                                        rows="3"
+                                        required></textarea>
+                                </div>
+
+                                <div class="col-sm-12 form-group">
+                                    <div class="form-check">
+                                        <input 
+                                            class="form-check-input" 
+                                            type="checkbox" 
+                                            id="principal" 
+                                            name="principal" 
+                                            [(ngModel)]="direccion.principal">
+                                        <label class="form-check-label" for="principal">
+                                            Establecer como dirección principal
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button 
+                                type="submit" 
+                                class="btn btn-primary"
+                                [disabled]="load_btn">
+                                <span *ngIf="load_btn" class="spinner-border spinner-border-sm me-2"></span>
+                                {{load_btn ? 'Guardando...' : 'Crear Dirección'}}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Lista de Direcciones -->
+                <div class="row">
+                    <div class="col-12">
+                        <!-- Loader -->
+                        <div class="row" *ngIf="load_data">
+                            <div class="col-12 text-center">
+                                <div class="spinner-border" role="status">
+                                    <span class="sr-only">Cargando...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- No direcciones message -->
+                        <div class="row" *ngIf="!load_data && noDirecciones">
+                            <div class="col-12 text-center">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    No tienes direcciones registradas
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Direcciones list -->
+                        <div class="row" *ngIf="!load_data && !noDirecciones">
+                            <div class="col-12">
+                                <h4>Direcciones Registradas</h4>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3" *ngFor="let direccion of direccionesPaginadas">
+                                        <div class="card" [class.border-primary]="direccion.principal == 1">
+                                            <div class="card-body">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="card-title mb-0">{{direccion.destinatario}}</h6>
+                                                    <span *ngIf="direccion.principal == 1" class="badge bg-primary">Principal</span>
+                                                </div>
+                                                
+                                                <p class="card-text mb-1">
+                                                    <i class="fas fa-map-marker-alt text-muted me-2"></i>
+                                                    {{direccion.direcciontexto}}
+                                                </p>
+                                                
+                                                <p class="card-text mb-1">
+                                                    <i class="fas fa-globe text-muted me-2"></i>
+                                                    {{direccion.ciudad}}, {{direccion.provincia}}, {{direccion.pais}}
+                                                </p>
+                                                
+                                                <p class="card-text mb-1">
+                                                    <i class="fas fa-mail-bulk text-muted me-2"></i>
+                                                    CP: {{direccion.codigopostal}}
+                                                </p>
+                                                
+                                                <p class="card-text mb-3">
+                                                    <i class="fas fa-phone text-muted me-2"></i>
+                                                    {{direccion.telefono}}
+                                                </p>
+                                                
+                                                <button 
+                                                    *ngIf="direccion.principal != 1"
+                                                    class="btn btn-outline-primary btn-sm"
+                                                    (click)="establecer_principal(direccion.direccionid)">
+                                                    <i class="fas fa-star me-1"></i>
+                                                    Establecer como principal
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Paginación -->
+                                <div class="d-flex justify-content-center mt-4" *ngIf="direcciones.length > pageSize">
+                                    <ngb-pagination 
+                                        [(page)]="page" 
+                                        [pageSize]="pageSize" 
+                                        [collectionSize]="direcciones.length"
+                                        [maxSize]="5"
+                                        [rotate]="true">
+                                    </ngb-pagination>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<app-footer></app-footer>

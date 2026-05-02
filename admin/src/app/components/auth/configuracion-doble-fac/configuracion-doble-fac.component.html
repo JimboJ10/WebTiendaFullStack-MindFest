@@ -1,0 +1,374 @@
+<app-sidebar></app-sidebar>
+
+<!-- Seguir el patrón exacto de finanzas -->
+<div class="border-bottom pt-5 mt-2 mb-5">
+  <div class="container-fluid">
+    <h1 class="mt-2 mt-md-4 mb-3 pt-5">
+      <i class="fas fa-shield-alt text-success"></i> Autenticación de Dos Factores (2FA)
+    </h1>
+    <div class="d-flex flex-wrap flex-md-nowrap justify-content-between">
+      <p class="text-muted">Protege tu cuenta con una capa adicional de seguridad</p>
+      <button 
+        class="btn btn-outline-secondary"
+        (click)="volver_al_dashboard()">
+        <i class="fas fa-arrow-left"></i> Volver al Dashboard
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid">
+  <!-- ======================== INFORMACIÓN DEL USUARIO ======================== -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <div class="d-flex align-items-center">
+        <div class="user-avatar-2fa me-3">
+          {{ usuario.nombres?.charAt(0) }}{{ usuario.apellidos?.charAt(0) }}
+        </div>
+        <div>
+          <h6 class="mb-1">{{ obtener_nombre_completo() }}</h6>
+          <p class="text-muted mb-0">{{ usuario.email }}</p>
+          <span class="badge bg-primary">{{ usuario.rol }}</span>
+        </div>
+        <div class="ms-auto">
+          <span 
+            class="badge badge-lg"
+            [class]="estado_2fa_actual ? 'bg-success' : 'bg-warning'">
+            <i [class]="estado_2fa_actual ? 'fas fa-shield-check' : 'fas fa-shield-exclamation'"></i>
+            {{ estado_2fa_actual ? '2FA Activado' : '2FA Desactivado' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== CONTENIDO PRINCIPAL ======================== -->
+  <div class="row">
+    <div class="col-lg-10 mx-auto">
+      
+      <!-- PASO 1: INTRODUCCIÓN Y BENEFICIOS -->
+      <div *ngIf="paso_actual === 1" class="configuration-step">
+        <div class="card shadow-sm">
+          <div class="card-header bg-gradient-primary">
+            <h5 class="mb-0 text-white">
+              <i class="fas fa-info-circle me-2"></i>
+              ¿Qué es la Autenticación de Dos Factores?
+            </h5>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-6">
+                <h6 class="text-primary mb-3">Beneficios del 2FA:</h6>
+                <ul class="benefits-list">
+                  <li>
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <div>
+                      <strong>Seguridad adicional:</strong> Protección extra aunque roben tu contraseña
+                    </div>
+                  </li>
+                  <li>
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <div>
+                      <strong>Acceso seguro:</strong> Solo tú puedes acceder a tu cuenta
+                    </div>
+                  </li>
+                  <li>
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <div>
+                      <strong>Prevención de ataques:</strong> Bloquea intentos de acceso no autorizados
+                    </div>
+                  </li>
+                  <li>
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <div>
+                      <strong>Cumplimiento:</strong> Cumple con estándares de seguridad empresarial
+                    </div>
+                  </li>
+                </ul>
+              </div>
+              <div class="col-md-6">
+                <div class="security-illustration">
+                  <i class="fas fa-mobile-alt fa-4x text-primary mb-3"></i>
+                  <h6>Aplicaciones Recomendadas:</h6>
+                  <div class="app-suggestions">
+                    <span class="badge bg-light text-dark me-2 mb-2">
+                      <i class="fab fa-google me-1"></i>Google Authenticator
+                    </span>
+                    <span class="badge bg-light text-dark me-2 mb-2">
+                      <i class="fas fa-shield-alt me-1"></i>Microsoft Authenticator
+                    </span>
+                    <span class="badge bg-light text-dark me-2 mb-2">
+                      <i class="fas fa-key me-1"></i>Authy
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="text-center mt-4">
+              <button 
+                class="btn btn-primary btn-lg px-5"
+                (click)="iniciar_configuracion_2fa()"
+                [disabled]="loading">
+                <i class="fas fa-rocket me-2"></i>
+                <span *ngIf="!loading">Comenzar Configuración</span>
+                <span *ngIf="loading">
+                  <i class="fas fa-spinner fa-spin me-2"></i>Configurando...
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASO 2: ESCANEO DE QR -->
+      <div *ngIf="paso_actual === 2" class="configuration-step">
+        <div class="card shadow-sm">
+          <div class="card-header bg-gradient-success">
+            <h5 class="mb-0 text-white">
+              <i class="fas fa-qrcode me-2"></i>
+              Paso 1: Escanea el Código QR
+            </h5>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-6 text-center">
+                <div class="qr-container" *ngIf="qr_code">
+                  <img [src]="qr_code" alt="Código QR 2FA" class="qr-image">
+                </div>
+                <div *ngIf="!qr_code" class="qr-loading">
+                  <i class="fas fa-spinner fa-spin fa-3x text-primary mb-3"></i>
+                  <p>Generando código QR...</p>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="instructions">
+                  <h6 class="text-primary mb-3">Instrucciones:</h6>
+                  <ol class="instruction-list">
+                    <li>Abre tu app de autenticación en tu dispositivo móvil</li>
+                    <li>Busca la opción "Agregar cuenta" o "Escanear QR"</li>
+                    <li>Escanea este código QR con la cámara</li>
+                    <li>La app generará un código de 6 dígitos</li>
+                  </ol>
+                  
+                  <!-- Clave secreta manual -->
+                  <div class="secret-key-section mt-4">
+                    <h6 class="text-secondary">¿No puedes escanear?</h6>
+                    <p class="small text-muted mb-2">Ingresa esta clave manualmente:</p>
+                    <div class="input-group">
+                      <input 
+                        type="text" 
+                        class="form-control text-center"
+                        [type]="mostrar_secret ? 'text' : 'password'"
+                        [value]="secret_key"
+                        readonly>
+                      <button 
+                        class="btn btn-outline-secondary"
+                        type="button"
+                        (click)="toggle_mostrar_secret()">
+                        <i [class]="mostrar_secret ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+                      </button>
+                      <button 
+                        class="btn btn-outline-primary"
+                        type="button"
+                        (click)="copiar_secret()">
+                        <i class="fas fa-copy"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Formulario de verificación -->
+            <div class="verification-form mt-4">
+              <h6 class="text-primary mb-3 text-center">Ingresa el código de verificación:</h6>
+              <div class="row justify-content-center">
+                <div class="col-md-4">
+                  <input 
+                    type="text" 
+                    class="form-control form-control-lg verification-input"
+                    placeholder="000000"
+                    maxlength="6"
+                    [(ngModel)]="codigo_verificacion"
+                    (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()">
+                </div>
+              </div>
+              <div class="text-center">
+                <button 
+                  class="btn btn-success btn-lg mt-3 px-5"
+                  (click)="verificar_codigo_2fa()"
+                  [disabled]="loading || codigo_verificacion.length !== 6">
+                  <i class="fas fa-check me-2"></i>
+                  <span *ngIf="!loading">Verificar Código</span>
+                  <span *ngIf="loading">
+                    <i class="fas fa-spinner fa-spin me-2"></i>Verificando...
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASO 3: VERIFICACIÓN EXITOSA -->
+      <div *ngIf="paso_actual === 3" class="configuration-step">
+        <div class="card shadow-sm">
+          <div class="card-header bg-gradient-success">
+            <h5 class="mb-0 text-white">
+              <i class="fas fa-check-circle me-2"></i>
+              ¡Verificación Exitosa!
+            </h5>
+          </div>
+          <div class="card-body text-center">
+            <div class="success-animation mb-4">
+              <i class="fas fa-check-circle fa-5x text-success mb-3 animate-check"></i>
+              <h4 class="text-success">¡Perfecto!</h4>
+              <p class="text-muted">El código fue verificado correctamente. Activando 2FA...</p>
+            </div>
+            
+            <div class="loading-progress">
+              <div class="progress mb-3" style="height: 8px;">
+                <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" 
+                     style="width: 100%"></div>
+              </div>
+              <p class="small text-muted">Configurando tu autenticación de dos factores...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASO 4: CONFIGURACIÓN COMPLETADA -->
+      <div *ngIf="paso_actual === 4" class="configuration-step">
+        <div class="card shadow-sm">
+          <div class="card-header" [class]="estado_2fa_actual ? 'bg-gradient-success' : 'bg-gradient-warning'">
+            <h5 class="mb-0" [class]="estado_2fa_actual ? 'text-white' : 'text-dark'">
+              <i [class]="estado_2fa_actual ? 'fas fa-shield-check' : 'fas fa-shield-exclamation'" class="me-2"></i>
+              {{ estado_2fa_actual ? '2FA Activado' : 'Configurar 2FA' }}
+            </h5>
+          </div>
+          <div class="card-body">
+            
+            <!-- Estado activado -->
+            <div *ngIf="estado_2fa_actual" class="text-center">
+              <div class="success-state mb-4">
+                <i class="fas fa-shield-check fa-5x text-success mb-3"></i>
+                <h4 class="text-success">¡2FA Activado Correctamente!</h4>
+                <p class="text-muted">Tu cuenta ahora está protegida con autenticación de dos factores.</p>
+              </div>
+              
+              <div class="row mb-4">
+                <div class="col-md-4">
+                  <div class="info-card">
+                    <i class="fas fa-mobile-alt fa-2x text-primary mb-2"></i>
+                    <h6>App Configurada</h6>
+                    <p class="small text-muted">Tu aplicación ya está sincronizada</p>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="info-card">
+                    <i class="fas fa-lock fa-2x text-success mb-2"></i>
+                    <h6>Cuenta Segura</h6>
+                    <p class="small text-muted">Protección adicional activada</p>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="info-card">
+                    <i class="fas fa-clock fa-2x text-info mb-2"></i>
+                    <h6>Códigos Temporales</h6>
+                    <p class="small text-muted">Cambian cada 30 segundos</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="d-flex justify-content-center gap-3">
+                <button 
+                  class="btn btn-primary me-3"
+                  (click)="volver_al_dashboard()">
+                  <i class="fas fa-home me-2"></i>
+                  Volver al Dashboard
+                </button>
+                <button 
+                  class="btn btn-outline-danger"
+                  (click)="desactivar_2fa()"
+                  [disabled]="loading">
+                  <i class="fas fa-shield-slash me-2"></i>
+                  <span *ngIf="!loading">Desactivar 2FA</span>
+                  <span *ngIf="loading">
+                    <i class="fas fa-spinner fa-spin me-2"></i>Desactivando...
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Estado desactivado -->
+            <div *ngIf="!estado_2fa_actual" class="text-center">
+              <div class="warning-state mb-4">
+                <i class="fas fa-shield-exclamation fa-5x text-warning mb-3"></i>
+                <h4 class="text-warning">2FA No Configurado</h4>
+                <p class="text-muted">Tu cuenta no tiene autenticación de dos factores activada.</p>
+              </div>
+              
+              <button 
+                class="btn btn-primary btn-lg px-5"
+                (click)="iniciar_configuracion_2fa()">
+                <i class="fas fa-shield-alt me-2"></i>
+                Configurar 2FA Ahora
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ======================== INFORMACIÓN ADICIONAL ======================== -->
+  <div class="row mt-5">
+    <div class="col-12">
+      <div class="card shadow-sm bg-light">
+        <div class="card-body">
+          <h6 class="text-primary mb-3">
+            <i class="fas fa-question-circle me-2"></i>
+            Preguntas Frecuentes
+          </h6>
+          <div class="row">
+            <div class="col-md-6">
+              <div class="faq-item mb-3">
+                <strong>¿Qué pasa si pierdo mi teléfono?</strong>
+                <p class="small text-muted mb-0">Contacta al administrador del sistema para restablecer tu 2FA.</p>
+              </div>
+              <div class="faq-item">
+                <strong>¿Puedo usar múltiples dispositivos?</strong>
+                <p class="small text-muted mb-0">Sí, puedes configurar la misma cuenta en varios dispositivos.</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="faq-item mb-3">
+                <strong>¿Es obligatorio usar 2FA?</strong>
+                <p class="small text-muted mb-0">Es altamente recomendado para proteger tu cuenta y datos sensibles.</p>
+              </div>
+              <div class="faq-item">
+                <strong>¿Los códigos expiran?</strong>
+                <p class="small text-muted mb-0">Sí, cada código es válido por 30 segundos aproximadamente.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Loading mejorado -->
+<div *ngIf="loading" class="text-center py-5">
+  <div class="container-fluid">
+    <div class="d-flex flex-column align-items-center">
+      <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+        <span class="sr-only">Cargando...</span>
+      </div>
+      <h4 class="text-muted">Cargando configuración 2FA</h4>
+      <p class="text-muted mb-0">Verificando estado actual...</p>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,492 @@
+/* =============== VARIABLES CSS =============== */
+:root {
+  --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  --warning-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+  --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  --card-hover-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+  --border-radius: 15px;
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* =============== LAYOUT PRINCIPAL =============== */
+.reportes-container {
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  min-height: 100vh;
+  padding: 2rem 0;
+}
+
+.page-header {
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
+  margin-bottom: 2rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.page-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--primary-gradient);
+}
+
+.page-header .header-content {
+  padding: 2rem;
+  background: white;
+}
+
+.page-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #2d3748;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.page-subtitle {
+  color: #718096;
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+
+/* =============== SELECTOR DE PERÍODO =============== */
+.period-selector {
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
+  border: none;
+  margin-bottom: 2rem;
+  overflow: hidden;
+}
+
+.period-selector .card-body {
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #f8f9ff 0%, #fff 100%);
+}
+
+.period-select {
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  font-weight: 500;
+  transition: var(--transition);
+  background: white;
+}
+
+.period-select:focus {
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  outline: none;
+}
+
+.period-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #718096;
+  font-weight: 500;
+}
+
+/* =============== MÉTRICAS DASHBOARD =============== */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.metric-card {
+  background: white;
+  border-radius: var(--border-radius);
+  padding: 2rem;
+  box-shadow: var(--card-shadow);
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+  border: none;
+}
+
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--primary-gradient);
+}
+
+.metric-card.success::before {
+  background: var(--success-gradient);
+}
+
+.metric-card.info::before {
+  background: var(--info-gradient);
+}
+
+.metric-card.warning::before {
+  background: var(--warning-gradient);
+}
+
+.metric-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--card-hover-shadow);
+}
+
+.metric-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+  background: linear-gradient(135deg, #f8f9ff 0%, #e2e8f0 100%);
+}
+
+.metric-icon.success {
+  background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+  color: #059669;
+}
+
+.metric-icon.info {
+  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  color: #0284c7;
+}
+
+.metric-icon.warning {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #d97706;
+}
+
+.metric-icon.primary {
+  background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+  color: #4f46e5;
+}
+
+.metric-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #1a202c;
+  margin-bottom: 0.5rem;
+  line-height: 1;
+}
+
+.metric-label {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #4a5568;
+  margin-bottom: 0.25rem;
+}
+
+.metric-subtitle {
+  font-size: 0.875rem;
+  color: #718096;
+  font-weight: 500;
+}
+
+/* =============== REPORTES GRID - CORREGIDO =============== */
+.reports-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  gap: 2rem;
+  width: 100%;
+}
+
+.report-module {
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
+  transition: var(--transition);
+  overflow: hidden;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 400px;
+}
+
+.report-module:hover {
+  transform: translateY(-8px);
+  box-shadow: var(--card-hover-shadow);
+}
+
+.report-header {
+  padding: 1.5rem;
+  position: relative;
+  color: white;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.report-header.success {
+  background: var(--success-gradient);
+}
+
+.report-header.info {
+  background: var(--info-gradient);
+}
+
+.report-header.warning {
+  background: var(--warning-gradient);
+  color: #1a202c;
+}
+
+.report-header.primary {
+  background: var(--primary-gradient);
+}
+
+.report-icon {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  opacity: 0.3;
+  font-size: 3rem;
+}
+
+.report-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.report-body {
+  padding: 1.5rem;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.report-description {
+  color: #718096;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+  flex-grow: 1;
+}
+
+/* =============== BOTONES - CORREGIDO =============== */
+.report-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: auto;
+}
+
+.report-btn {
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  font-weight: 600;
+  transition: var(--transition);
+  border: 2px solid;
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: left;
+  background: white;
+  width: 100%;
+  cursor: pointer;
+  text-decoration: none;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.report-btn:hover {
+  transform: translateX(5px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  text-decoration: none;
+}
+
+.report-btn.success {
+  border-color: #10b981;
+  color: #10b981;
+}
+
+.report-btn.success:hover {
+  background: #10b981;
+  color: white;
+}
+
+.report-btn.info {
+  border-color: #0ea5e9;
+  color: #0ea5e9;
+}
+
+.report-btn.info:hover {
+  background: #0ea5e9;
+  color: white;
+}
+
+.report-btn.warning {
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+
+.report-btn.warning:hover {
+  background: #f59e0b;
+  color: white;
+}
+
+.report-btn.primary {
+  border-color: #6366f1;
+  color: #6366f1;
+}
+
+.report-btn.primary:hover {
+  background: #6366f1;
+  color: white;
+}
+
+/* =============== LOADING STATE =============== */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
+}
+
+.loading-spinner {
+  width: 3rem;
+  height: 3rem;
+  border: 4px solid #e2e8f0;
+  border-top: 4px solid #667eea;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.loading-text {
+  margin-top: 1rem;
+  color: #718096;
+  font-weight: 500;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* =============== RESPONSIVE DESIGN - CORREGIDO =============== */
+@media (max-width: 1200px) {
+  .reports-grid {
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  }
+}
+
+@media (max-width: 992px) {
+  .reports-grid {
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .page-title {
+    font-size: 2rem;
+  }
+  
+  .metrics-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .reports-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  
+  .metric-card,
+  .report-module {
+    padding: 1.5rem;
+  }
+  
+  .period-info {
+    text-align: center;
+    margin-top: 1rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .page-header .header-content {
+    padding: 1.5rem;
+  }
+  
+  .metric-value {
+    font-size: 2rem;
+  }
+  
+  .report-actions {
+    gap: 0.5rem;
+  }
+  
+  .report-btn {
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+  }
+  
+  .reports-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =============== ANIMACIONES =============== */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.6s ease-out;
+}
+
+.stagger-1 { animation-delay: 0.1s; }
+.stagger-2 { animation-delay: 0.2s; }
+.stagger-3 { animation-delay: 0.3s; }
+.stagger-4 { animation-delay: 0.4s; }
+
+/* =============== UTILIDADES =============== */
+.gradient-text {
+  background: var(--primary-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 700;
+}
+
+.glass-effect {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* =============== FORZAR VISIBILIDAD DE BOTONES =============== */
+button {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.report-actions button {
+  width: 100% !important;
+  margin-bottom: 0.75rem !important;
+}

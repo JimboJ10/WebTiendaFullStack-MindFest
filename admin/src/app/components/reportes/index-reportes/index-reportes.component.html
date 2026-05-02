@@ -1,0 +1,234 @@
+<app-sidebar></app-sidebar>
+
+<div class="container-fluid">
+  
+  <!-- Header -->
+  <div class="border-bottom pt-5 mt-2 mb-5">
+    <h1 class="mt-2 mt-md-4 mb-3 pt-5">
+      <i class="fa fa-chart-line text-primary"></i> Reportes y Análisis
+    </h1>
+    <div class="d-flex flex-wrap flex-md-nowrap justify-content-between">
+      <p class="text-muted">Centro de control para análisis de datos y métricas del sistema</p>
+    </div>
+  </div>
+
+  <!-- Selector de período -->
+  <div class="card mb-4" style="border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+    <div class="card-body">
+      <div class="row align-items-center">
+        <div class="col-md-4">
+          <label class="font-weight-bold">
+            <i class="fa fa-filter text-primary mr-2"></i>Período de análisis:
+          </label>
+          <select class="form-control" [(ngModel)]="periodo_seleccionado" (change)="cambiar_periodo()" 
+                  style="border-radius: 10px; border: 2px solid #e2e8f0;">
+            <option value="7">📅 Últimos 7 días</option>
+            <option value="30">📊 Últimos 30 días</option>
+            <option value="90">📈 Últimos 90 días</option>
+            <option value="365">🗓️ Último año</option>
+          </select>
+        </div>
+        <div class="col-md-8 text-md-right">
+          <span class="text-muted">
+            <i class="fa fa-info-circle text-primary mr-2"></i>
+            Datos de los últimos <strong>{{ periodo_seleccionado }} días</strong>
+            <span class="ml-2 badge badge-primary">Actualizado</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard de métricas moderno -->
+  <div class="row mb-4" *ngIf="!load_dashboard && dashboard">
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card text-white" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+        <div class="card-body text-center py-4">
+          <div class="d-flex align-items-center justify-content-center mb-3" style="height: 60px;">
+            <i class="fa fa-shopping-cart fa-3x" style="opacity: 0.9;"></i>
+          </div>
+          <h2 class="font-weight-bold mb-2">{{ dashboard.ventas?.total_ventas || 0 }}</h2>
+          <h6 class="mb-1">Total de Ventas</h6>
+          <small><i class="fa fa-dollar-sign mr-1"></i>${{ (dashboard.ventas?.total_facturado || 0) | number:'1.2-2' }}</small>
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card text-white" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+        <div class="card-body text-center py-4">
+          <div class="d-flex align-items-center justify-content-center mb-3" style="height: 60px;">
+            <i class="fa fa-cube fa-3x" style="opacity: 0.9;"></i>
+          </div>
+          <h2 class="font-weight-bold mb-2">{{ dashboard.productos?.total_productos || 0 }}</h2>
+          <h6 class="mb-1">Productos</h6>
+          <small><i class="fa fa-exclamation-triangle mr-1"></i>{{ dashboard.productos?.productos_stock_bajo || 0 }} stock bajo</small>
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+        <div class="card-body text-center py-4">
+          <div class="d-flex align-items-center justify-content-center mb-3" style="height: 60px;">
+            <i class="fa fa-users fa-3x" style="opacity: 0.9;"></i>
+          </div>
+          <h2 class="font-weight-bold mb-2">{{ dashboard.clientes?.total_clientes || 0 }}</h2>
+          <h6 class="mb-1">Clientes</h6>
+          <small><i class="fa fa-user-check mr-1"></i>{{ dashboard.clientes?.clientes_activos || 0 }} activos</small>
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card text-white" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+        <div class="card-body text-center py-4">
+          <div class="d-flex align-items-center justify-content-center mb-3" style="height: 60px;">
+            <i class="fa fa-clipboard-list fa-3x" style="opacity: 0.9; color: #333;"></i>
+          </div>
+          <h2 class="font-weight-bold mb-2" style="color: #333;">{{ dashboard.ordenes?.total_ordenes || 0 }}</h2>
+          <h6 class="mb-1" style="color: #333;">Órdenes Compra</h6>
+          <small style="color: #333;"><i class="fa fa-clock mr-1"></i>{{ dashboard.ordenes?.ordenes_pendientes || 0 }} pendientes</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="load_dashboard" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+      <span class="sr-only">Cargando...</span>
+    </div>
+    <p class="mt-3 text-muted">Cargando métricas del dashboard...</p>
+  </div>
+
+  <!-- Módulos de reportes con botones garantizados -->
+  <div class="row">
+    <!-- Reportes de Ventas -->
+    <div class="col-lg-6 mb-4">
+      <div class="card h-100" style="border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden;">
+        <div class="card-header text-white position-relative" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 1.5rem;">
+          <i class="fa fa-chart-line position-absolute" style="top: 1rem; right: 1rem; font-size: 3rem; opacity: 0.3;"></i>
+          <h5 class="mb-0 position-relative" style="z-index: 1;">
+            <i class="fa fa-shopping-cart mr-2"></i> Reportes de Ventas
+          </h5>
+        </div>
+        <div class="card-body d-flex flex-column" style="padding: 1.5rem;">
+          <p class="card-text text-muted mb-4" style="flex-grow: 1;">
+            Análisis completo de ventas por período, productos y clientes. Incluye métricas de rendimiento comercial, 
+            tendencias de mercado y análisis de conversión.
+          </p>
+          <div class="d-flex flex-column" style="gap: 0.75rem;">
+            <button class="btn btn-outline-success d-flex align-items-center" 
+                    (click)="navegar_a('/panel/reportes/ventas-periodo')"
+                    style="border-radius: 10px; padding: 0.75rem 1rem; border-width: 2px; font-weight: 600;">
+              <i class="fa fa-calendar-alt mr-2"></i>
+              <span>Ventas por Período</span>
+            </button>
+            <button class="btn btn-outline-success d-flex align-items-center" 
+                    (click)="navegar_a('/panel/reportes/ventas-producto')"
+                    style="border-radius: 10px; padding: 0.75rem 1rem; border-width: 2px; font-weight: 600;">
+              <i class="fa fa-cube mr-2"></i>
+              <span>Ventas por Producto</span>
+            </button>
+            <button class="btn btn-outline-success d-flex align-items-center" 
+                    (click)="navegar_a('/panel/reportes/ventas-cliente')"
+                    style="border-radius: 10px; padding: 0.75rem 1rem; border-width: 2px; font-weight: 600;">
+              <i class="fa fa-star mr-2"></i>
+              <span>Top Clientes</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reportes de Inventario -->
+    <div class="col-lg-6 mb-4">
+      <div class="card h-100" style="border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden;">
+        <div class="card-header text-white position-relative" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); padding: 1.5rem;">
+          <i class="fa fa-boxes position-absolute" style="top: 1rem; right: 1rem; font-size: 3rem; opacity: 0.3;"></i>
+          <h5 class="mb-0 position-relative" style="z-index: 1;">
+            <i class="fa fa-warehouse mr-2"></i> Reportes de Inventario
+          </h5>
+        </div>
+        <div class="card-body d-flex flex-column" style="padding: 1.5rem;">
+          <p class="card-text text-muted mb-4" style="flex-grow: 1;">
+            Control de stock, movimientos de inventario y análisis de productos. Gestión eficiente del almacén 
+            con métricas de rotación y optimización.
+          </p>
+          <div class="d-flex flex-column" style="gap: 0.75rem;">
+            <button class="btn btn-outline-info d-flex align-items-center" 
+                    (click)="navegar_a('/panel/reportes/stock-actual')"
+                    style="border-radius: 10px; padding: 0.75rem 1rem; border-width: 2px; font-weight: 600;">
+              <i class="fa fa-clipboard-list mr-2"></i>
+              <span>Stock Actual</span>
+            </button>
+            <button class="btn btn-outline-info d-flex align-items-center" 
+                    (click)="navegar_a('/panel/reportes/movimientos-inventario')"
+                    style="border-radius: 10px; padding: 0.75rem 1rem; border-width: 2px; font-weight: 600;">
+              <i class="fa fa-exchange-alt mr-2"></i>
+              <span>Movimientos de Inventario</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reportes Financieros -->
+    <div class="col-lg-6 mb-4">
+      <div class="card h-100" style="border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden;">
+        <div class="card-header position-relative" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); padding: 1.5rem; color: #333;">
+          <i class="fa fa-credit-card position-absolute" style="top: 1rem; right: 1rem; font-size: 3rem; opacity: 0.3;"></i>
+          <h5 class="mb-0 position-relative" style="z-index: 1;">
+            <i class="fa fa-chart-pie mr-2"></i> Reportes Financieros
+          </h5>
+        </div>
+        <div class="card-body d-flex flex-column" style="padding: 1.5rem;">
+          <p class="card-text text-muted mb-4" style="flex-grow: 1;">
+            Control financiero integral con seguimiento de transacciones PayPal, análisis de flujo de caja 
+            y gestión de cuentas por pagar.
+          </p>
+          <div class="d-flex flex-column" style="gap: 0.75rem;">
+            <button class="btn btn-outline-warning d-flex align-items-center" 
+                    (click)="navegar_a('/panel/reportes/estado-pagos')"
+                    style="border-radius: 10px; padding: 0.75rem 1rem; border-width: 2px; font-weight: 600;">
+              <i class="fa fa-credit-card mr-2"></i>
+              <span>Estado Pagos PayPal</span>
+            </button>
+            <button class="btn btn-outline-warning d-flex align-items-center" 
+                    (click)="navegar_a('/panel/reportes/cuentas-pagar')"
+                    style="border-radius: 10px; padding: 0.75rem 1rem; border-width: 2px; font-weight: 600;">
+              <i class="fa fa-file-invoice-dollar mr-2"></i>
+              <span>Cuentas por Pagar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reportes Administrativos -->
+    <div class="col-lg-6 mb-4">
+      <div class="card h-100" style="border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden;">
+        <div class="card-header text-white position-relative" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 1.5rem;">
+          <i class="fa fa-users-cog position-absolute" style="top: 1rem; right: 1rem; font-size: 3rem; opacity: 0.3;"></i>
+          <h5 class="mb-0 position-relative" style="z-index: 1;">
+            <i class="fa fa-shield-alt mr-2"></i> Reportes Administrativos
+          </h5>
+        </div>
+        <div class="card-body d-flex flex-column" style="padding: 1.5rem;">
+          <p class="card-text text-muted mb-4" style="flex-grow: 1;">
+            Supervisión completa de actividades del sistema, auditoría de usuarios y análisis de seguridad 
+            con métricas administrativas avanzadas.
+          </p>
+          <div class="d-flex flex-column" style="gap: 0.75rem;">
+            <button class="btn btn-outline-primary d-flex align-items-center" 
+                    (click)="navegar_a('/panel/reportes/actividad-usuarios')"
+                    style="border-radius: 10px; padding: 0.75rem 1rem; border-width: 2px; font-weight: 600;">
+              <i class="fa fa-user-clock mr-2"></i>
+              <span>Actividad de Usuarios</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

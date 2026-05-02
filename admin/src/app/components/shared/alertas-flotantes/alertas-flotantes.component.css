@@ -1,0 +1,347 @@
+.alertas-flotantes-container {
+  position: fixed;
+  top: 85px;
+  right: 20px;
+  z-index: 1040;
+}
+
+/* ✅ BOTÓN PRINCIPAL CON AZUL CORPORATIVO */
+.alerta-boton-principal {
+  width: 60px;
+  height: 60px;
+  /* ✅ CAMBIAR: De morado a azul corporativo */
+  background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 100%) !important;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(30, 64, 175, 0.3); /* ✅ SOMBRA AZUL */
+  transition: all 0.3s ease;
+  position: relative;
+  color: white;
+  font-size: 24px;
+}
+
+.alerta-boton-principal:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 25px rgba(30, 64, 175, 0.4); /* ✅ SOMBRA AZUL EN HOVER */
+}
+
+.alerta-boton-principal.tiene-alertas {
+  animation: pulso-alerta 2s infinite;
+  /* ✅ MANTENER: Color rojo para alertas */
+  background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%) !important;
+  box-shadow: 0 4px 20px rgba(255, 107, 107, 0.3);
+}
+
+.alerta-boton-principal.tiene-alertas:hover {
+  box-shadow: 0 6px 25px rgba(255, 107, 107, 0.4);
+}
+
+@keyframes pulso-alerta {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+/* Contador de alertas */
+.alerta-contador {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: bold;
+  border: 2px solid white;
+  animation: parpadeo 1.5s infinite;
+}
+
+@keyframes parpadeo {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0.7; }
+}
+
+/* Panel de alertas */
+.alertas-panel {
+  position: absolute;
+  top: 70px;
+  right: 0;
+  width: 380px;
+  max-height: 450px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  border: 1px solid #e9ecef;
+  transform: translateY(-20px);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.alertas-panel.show {
+  transform: translateY(0);
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ✅ HEADER DEL PANEL CON AZUL CORPORATIVO */
+.alertas-header {
+  padding: 15px 20px;
+  /* ✅ CAMBIAR: Header con azul corporativo */
+  background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 100%) !important;
+  border-bottom: 1px solid rgba(255,255,255,0.2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.alertas-header h6 {
+  /* ✅ CAMBIAR: Texto blanco para contraste */
+  color: white !important;
+  font-weight: 600;
+}
+
+.alertas-header .badge-secondary {
+  background-color: rgba(255,255,255,0.2) !important;
+  color: white !important;
+}
+
+.alertas-header .btn-outline-secondary {
+  border-color: rgba(255,255,255,0.5) !important;
+  color: white !important;
+}
+
+.alertas-header .btn-outline-secondary:hover {
+  background-color: rgba(255,255,255,0.2) !important;
+  border-color: white !important;
+}
+
+/* Lista de alertas */
+.alertas-lista {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.alerta-vacia {
+  padding: 40px 20px;
+  text-align: center;
+  color: #6c757d;
+}
+
+.alerta-vacia i {
+  font-size: 48px;
+  margin-bottom: 15px;
+}
+
+/* Item de alerta */
+.alerta-item {
+  padding: 15px 20px;
+  border-bottom: 1px solid #f8f9fa;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.alerta-item:hover {
+  background-color: #f8f9fa;
+}
+
+.alerta-item.no-leida {
+  background-color: #fff3cd;
+  border-left: 4px solid #ffc107;
+}
+
+.alerta-item.no-leida:before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  background: #ffc107;
+  border-radius: 50%;
+  animation: pulso-punto 2s infinite;
+}
+
+@keyframes pulso-punto {
+  0% { opacity: 1; transform: translateY(-50%) scale(1); }
+  50% { opacity: 0.5; transform: translateY(-50%) scale(1.2); }
+  100% { opacity: 1; transform: translateY(-50%) scale(1); }
+}
+
+/* Icono de alerta */
+.alerta-icono {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f9fa;
+  font-size: 18px;
+}
+
+/* Contenido de alerta */
+.alerta-contenido {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.alerta-titulo {
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.alerta-mensaje {
+  color: #6c757d;
+  font-size: 14px;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.alerta-fecha {
+  font-size: 12px;
+}
+
+/* Acciones de alerta */
+.alerta-acciones {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Footer del panel */
+.alertas-footer {
+  padding: 10px 20px;
+  background: #f8f9fa;
+  border-top: 1px solid #dee2e6;
+  text-align: center;
+}
+
+/* Overlay */
+.alertas-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.1);
+  z-index: -1;
+}
+
+/* ✅ ALTERNATIVA: Posición izquierda si aún hay conflictos */
+.alertas-flotantes-container.posicion-izquierda {
+  left: 20px;
+  right: auto;
+}
+
+.alertas-flotantes-container.posicion-izquierda .alertas-panel {
+  left: 0;
+  right: auto;
+}
+
+/* ✅ RESPONSIVE MEJORADO */
+@media (max-width: 1200px) {
+  .alertas-flotantes-container {
+    top: 90px;
+    right: 15px;
+  }
+}
+
+@media (max-width: 992px) {
+  .alertas-flotantes-container {
+    top: 70px;
+    right: 15px;
+  }
+  
+  .alertas-panel {
+    width: 350px;
+  }
+}
+
+@media (max-width: 768px) {
+  .alertas-flotantes-container {
+    top: 70px;
+    right: 10px;
+  }
+  
+  .alertas-panel {
+    width: calc(100vw - 20px);
+    right: -10px;
+    max-height: 400px;
+  }
+  
+  .alertas-lista {
+    max-height: 250px;
+  }
+  
+  .alerta-boton-principal {
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 576px) {
+  .alertas-flotantes-container {
+    top: 65px;
+    right: 8px;
+  }
+  
+  .alertas-panel {
+    width: calc(100vw - 16px);
+    right: -8px;
+    max-height: 350px;
+  }
+  
+  .alertas-lista {
+    max-height: 200px;
+  }
+}
+
+/* ✅ NUEVA OPCIÓN: Posición en esquina inferior derecha */
+.alertas-flotantes-container.posicion-inferior {
+  top: auto;
+  bottom: 20px;
+  right: 20px;
+}
+
+.alertas-flotantes-container.posicion-inferior .alertas-panel {
+  top: auto;
+  bottom: 70px;
+}
+
+/* Scrollbar personalizada */
+.alertas-lista::-webkit-scrollbar {
+  width: 6px;
+}
+
+.alertas-lista::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+.alertas-lista::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.alertas-lista::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}

@@ -1,0 +1,130 @@
+<div class="container-fluid vh-100 d-flex align-items-center justify-content-center bg-light">
+  <div class="row w-100">
+    <div class="col-lg-6 col-md-8 col-sm-10 mx-auto">
+      
+      <!-- Card principal más compacta -->
+      <div class="card shadow-lg border-0 modern-card">
+        
+        <!-- Header más compacto -->
+        <div class="card-header bg-gradient-primary text-white text-center compact-header">
+          <i class="fas fa-shield-alt fa-2x mb-2"></i>
+          <h4 class="mb-1">Verificación 2FA</h4>
+          <p class="mb-0 small opacity-75">Ingresa el código de tu app de autenticación</p>
+        </div>
+        
+        <div class="card-body compact-body">
+          
+          <!-- Información del usuario más compacta -->
+          <div class="text-center mb-3">
+            <div class="user-icon-small mx-auto mb-2">
+              <i class="fas fa-user-circle fa-2x text-muted"></i>
+            </div>
+            <h6 class="text-muted mb-1">{{ email }}</h6>
+            <p class="small text-muted mb-0">Código de 6 dígitos</p>
+          </div>
+
+          <!-- Formulario de verificación compacto -->
+          <form (ngSubmit)="verificar_codigo_2fa()" #twoFactorForm="ngForm">
+            
+            <!-- Input del código más compacto -->
+            <div class="form-group mb-3">
+              <input 
+                type="text" 
+                id="codigo_2fa"
+                name="codigo_2fa"
+                class="form-control form-control-lg text-center codigo-input-compact"
+                [(ngModel)]="codigo_2fa"
+                (input)="on_codigo_change()"
+                (keypress)="solo_numeros($event)"
+                placeholder="000000"
+                maxlength="6"
+                autocomplete="off"
+                [disabled]="loading"
+                required>
+              
+              <!-- Progress bar más sutil -->
+              <div class="codigo-progress-compact mt-2">
+                <div class="progress">
+                  <div 
+                    class="progress-bar bg-success" 
+                    [style.width.%]="(codigo_2fa.length / 6) * 100">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Botón de verificación -->
+            <div class="d-grid mb-3">
+              <button 
+                type="submit" 
+                class="btn btn-primary btn-lg compact-btn"
+                [disabled]="loading || codigo_2fa.length !== 6">
+                <span *ngIf="!loading">
+                  <i class="fas fa-check me-2"></i>
+                  Verificar Código
+                </span>
+                <span *ngIf="loading">
+                  <i class="fas fa-spinner fa-spin me-2"></i>
+                  Verificando...
+                </span>
+              </button>
+            </div>
+
+          </form>
+
+          <!-- Información adicional COMPACTA -->
+          <div class="compact-info">
+            
+            <!-- Contador de intentos más pequeño -->
+            <div class="alert alert-info compact-alert mb-2" *ngIf="intentos_fallidos > 0">
+              <i class="fas fa-exclamation-triangle me-1"></i>
+              <strong>Intentos:</strong> {{ intentos_fallidos }}/{{ max_intentos }}
+              <span class="ms-2 small">{{ max_intentos - intentos_fallidos }} restantes</span>
+            </div>
+
+            <!-- Temporizador más pequeño -->
+            <div class="alert alert-warning compact-alert mb-3">
+              <i class="fas fa-clock me-1"></i>
+              <strong>Tiempo:</strong> {{ obtener_tiempo_formato() }}
+              <span class="ms-2 small">El código expira pronto</span>
+            </div>
+
+            <!-- Ayuda horizontal compacta -->
+            <div class="help-compact">
+              <div class="row text-center">
+                <div class="col-6">
+                  <div class="help-item-compact">
+                    <i class="fas fa-mobile-alt text-primary mb-1"></i>
+                    <p class="small mb-0"><strong>Google Auth</strong><br>Microsoft Auth</p>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="help-item-compact">
+                    <i class="fas fa-sync-alt text-success mb-1"></i>
+                    <p class="small mb-0"><strong>Actualiza</strong><br>Cada 30s</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Footer más compacto -->
+        <div class="card-footer bg-light text-center compact-footer">
+          <button 
+            type="button" 
+            class="btn btn-outline-secondary btn-sm"
+            (click)="volver_al_login()"
+            [disabled]="loading">
+            <i class="fas fa-arrow-left me-1"></i>
+            Volver al Login
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>

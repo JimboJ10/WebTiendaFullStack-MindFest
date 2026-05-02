@@ -1,0 +1,304 @@
+<app-sidebar></app-sidebar>
+
+<div class="reporte-container">
+  <div class="container-fluid">
+    
+    <!-- Header Moderno -->
+    <div class="page-header">
+      <div class="header-content">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h1 class="mt-2 mt-md-4 mb-3 pt-5 page-title">
+              <i class="fa fa-credit-card mr-3"></i>Reporte de Estado de Pagos PayPal
+            </h1>
+            <p class="page-subtitle">Control y seguimiento de todas las transacciones de pago</p>
+          </div>
+          <div class="col-md-4 text-md-right">
+            <button class="btn btn-secondary" (click)="regresar()"
+                    style="background: #6c757d !important; color: white !important; border: 2px solid #6c757d !important;">
+              <i class="fa fa-arrow-left mr-2"></i>Regresar a Reportes
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros Modernos -->
+    <div class="filtros-card">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="fa fa-filter mr-2"></i>Configuración del Reporte
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="row align-items-end filtros-responsive">
+          <div class="col-lg-3 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-calendar-alt text-warning mr-2"></i>Fecha de Corte
+            </label>
+            <input type="date" class="form-control" [(ngModel)]="fecha_corte" name="fecha_corte">
+          </div>
+          <div class="col-lg-2 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-credit-card text-warning mr-2"></i>Estado Pago
+            </label>
+            <select class="form-control" [(ngModel)]="filtro_estado_pago" name="filtro_estado_pago" (change)="aplicar_filtros()">
+              <option value="todos">Todos</option>
+              <option *ngFor="let estado of estados_pago" [value]="estado">{{ estado }}</option>
+            </select>
+          </div>
+          <div class="col-lg-2 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-shopping-cart text-warning mr-2"></i>Estado Venta
+            </label>
+            <select class="form-control" [(ngModel)]="filtro_estado_venta" name="filtro_estado_venta" (change)="aplicar_filtros()">
+              <option value="todos">Todos</option>
+              <option *ngFor="let estado of estados_venta" [value]="estado">{{ estado }}</option>
+            </select>
+          </div>
+          <div class="col-lg-3 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-search text-warning mr-2"></i>Buscar
+            </label>
+            <input type="text" class="form-control" [(ngModel)]="filtro_busqueda" name="filtro_busqueda" 
+                   (input)="aplicar_filtros()" placeholder="Cliente, email, venta...">
+          </div>
+          <div class="col-lg-2 mb-3">
+            <button class="btn btn-success" (click)="limpiar_filtros()"
+                    style="background: #28a745 !important; color: white !important; border: 2px solid #28a745 !important;">
+              <i class="fa fa-times mr-2" style="color: white !important;"></i>
+              <span style="color: white !important;">Limpiar</span>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Botones de acción debajo de los filtros -->
+        <div class="row mt-3">
+            <div class="col-12 d-flex flex-wrap justify-content-start">
+                <button class="btn btn-primary mr-2 mb-2" (click)="generar_reporte()" [disabled]="load_data"
+                        style="background: #007bff !important; color: white !important; border: 2px solid #007bff !important;">
+                <i class="fa fa-sync mr-2" style="color: white !important;"></i>
+                <span style="color: white !important;">Generar Reporte</span>
+                </button>
+                <button class="btn btn-success mr-2 mb-2" (click)="exportar_csv()" [disabled]="transacciones_filtradas.length === 0"
+                        style="background: #28a745 !important; color: white !important; border: 2px solid #28a745 !important;">
+                <i class="fa fa-file-excel mr-2" style="color: white !important;"></i>
+                <span style="color: white !important;">Exportar Excel</span>
+                </button>
+                <button class="btn btn-danger mr-2 mb-2" (click)="generar_pdf()" [disabled]="transacciones_filtradas.length === 0"
+                        style="background: #dc3545 !important; color: white !important; border: 2px solid #dc3545 !important;">
+                <i class="fa fa-file-pdf mr-2" style="color: white !important;"></i>
+                <span style="color: white !important;">Generar PDF</span>
+                </button>
+            </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Moderno -->
+    <div *ngIf="load_data" class="loading-container">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Generando reporte de estado de pagos...</div>
+      <small class="text-muted mt-2">Analizando transacciones PayPal</small>
+    </div>
+
+    <!-- Métricas del Reporte -->
+    <div class="metricas-grid" *ngIf="!load_data">
+      
+      <div class="metrica-card primary">
+        <div class="metrica-icon primary">
+          <i class="fa fa-list fa-2x"></i>
+        </div>
+        <div class="metrica-valor">{{ resumen.total_transacciones }}</div>
+        <div class="metrica-label">Total Transacciones</div>
+      </div>
+
+      <div class="metrica-card success">
+        <div class="metrica-icon success">
+          <i class="fa fa-check-circle fa-2x"></i>
+        </div>
+        <div class="metrica-valor">{{ resumen.pagos_exitosos }}</div>
+        <div class="metrica-label">Pagos Exitosos</div>
+        <div class="metrica-sublabel">{{ calcular_porcentaje_exitoso() | number:'1.1-1' }}% del total</div>
+      </div>
+
+      <div class="metrica-card danger">
+        <div class="metrica-icon danger">
+          <i class="fa fa-times-circle fa-2x"></i>
+        </div>
+        <div class="metrica-valor">{{ resumen.pagos_fallidos }}</div>
+        <div class="metrica-label">Pagos Fallidos</div>
+        <div class="metrica-sublabel">{{ calcular_porcentaje_fallido() | number:'1.1-1' }}% del total</div>
+      </div>
+
+      <div class="metrica-card info">
+        <div class="metrica-icon info">
+          <i class="fa fa-dollar-sign fa-2x"></i>
+        </div>
+        <div class="metrica-valor">{{ formatear_moneda(resumen.total_cobrado) }}</div>
+        <div class="metrica-label">Total Cobrado</div>
+        <div class="metrica-sublabel" *ngIf="resumen.total_perdido > 0">
+          Perdido: {{ formatear_moneda(resumen.total_perdido) }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Métricas adicionales -->
+    <div class="row mb-4" *ngIf="!load_data">
+      <div class="col-md-4 mb-3">
+        <div class="metrica-card success">
+          <div class="metrica-icon success">
+            <i class="fa fa-truck fa-2x"></i>
+          </div>
+          <div class="metrica-valor">{{ resumen.entregas_completadas }}</div>
+          <div class="metrica-label">Entregas Completadas</div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <div class="metrica-card warning">
+          <div class="metrica-icon warning">
+            <i class="fa fa-clock fa-2x"></i>
+          </div>
+          <div class="metrica-valor">{{ resumen.en_proceso }}</div>
+          <div class="metrica-label">En Proceso</div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <div class="metrica-card danger">
+          <div class="metrica-icon danger">
+            <i class="fa fa-ban fa-2x"></i>
+          </div>
+          <div class="metrica-valor">{{ resumen.ventas_canceladas }}</div>
+          <div class="metrica-label">Ventas Canceladas</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de Resultados -->
+    <div class="tabla-card" *ngIf="!load_data">
+      <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+          <h6 class="mb-0">
+            <i class="fa fa-table mr-2"></i>Transacciones Encontradas ({{ transacciones_filtradas.length }})
+          </h6>
+          <div class="d-flex align-items-center mt-2 mt-md-0">
+            <span class="text-muted mr-2">Mostrar:</span>
+            <select class="form-control form-control-sm" [(ngModel)]="pageSize" style="width: auto;">
+              <option value="10">10 por página</option>
+              <option value="25">25 por página</option>
+              <option value="50">50 por página</option>
+              <option value="100">100 por página</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <div class="table-responsive" *ngIf="transacciones_filtradas.length > 0">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Venta</th>
+              <th>Cliente</th>
+              <th>Fecha</th>
+              <th>Total</th>
+              <th>Estado Pago</th>
+              <th>Estado Venta</th>
+              <th>Método</th>
+              <th>Días</th>
+              <th>Contacto</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let transaccion of transacciones_filtradas | slice: (page-1) * pageSize : page * pageSize">
+              <td>
+                <div>
+                  <strong>{{ transaccion.nventa }}</strong>
+                  <br>
+                  <small class="text-muted">ID: {{ transaccion.ventaid }}</small>
+                </div>
+              </td>
+              <td>
+                <div>
+                  <strong class="text-truncate d-block" style="max-width: 150px;" [title]="transaccion.cliente">
+                    {{ transaccion.cliente }}
+                  </strong>
+                  <small class="text-muted">{{ transaccion.email }}</small>
+                  <br>
+                  <small class="text-muted" *ngIf="transaccion.pais">
+                    <i class="fa fa-globe"></i> {{ transaccion.pais }}
+                  </small>
+                </div>
+              </td>
+              <td>
+                <small>{{ formatear_fecha(transaccion.fecha) }}</small>
+              </td>
+              <td>
+                <span class="font-weight-bold">{{ formatear_moneda(transaccion.total_venta) }}</span>
+              </td>
+              <td>
+                <span [class]="'badge ' + get_badge_estado_pago(transaccion.estado_pago)">
+                  {{ transaccion.estado_pago }}
+                </span>
+              </td>
+              <td>
+                <span [class]="'badge ' + get_badge_estado_venta(transaccion.estado_venta)">
+                  {{ transaccion.estado_venta }}
+                </span>
+              </td>
+              <td>
+                <small>{{ transaccion.metodo_pago }}</small>
+              </td>
+              <td>
+                <span [class]="get_color_riesgo(transaccion.dias_transcurridos)">
+                  {{ transaccion.dias_transcurridos }}
+                </span>
+                <small class="text-muted d-block">días</small>
+              </td>
+              <td>
+                <small class="text-muted">{{ obtener_telefono_seguro(transaccion) }}</small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mensaje si no hay datos -->
+      <div class="text-center py-5" *ngIf="transacciones_filtradas.length === 0">
+        <div class="empty-icon">
+          <i class="fa fa-inbox fa-4x"></i>
+        </div>
+        <h5 class="empty-title">No se encontraron transacciones</h5>
+        <p class="empty-subtitle">
+          Intente ajustar los filtros o cambiar la fecha de corte
+        </p>
+        <button class="btn btn-primary" (click)="limpiar_filtros()"
+                style="background: #007bff !important; color: white !important; border: 2px solid #007bff !important;">
+          <i class="fa fa-refresh mr-2" style="color: white !important;"></i>
+          <span style="color: white !important;">Limpiar Filtros</span>
+        </button>
+      </div>
+
+      <!-- Paginación -->
+      <div class="pagination-container" *ngIf="transacciones_filtradas.length > pageSize">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+          <div class="mb-2 mb-md-0">
+            <small class="text-muted">
+              Mostrando {{ (page-1) * pageSize + 1 }} - {{ Math.min(page * pageSize, transacciones_filtradas.length) }} de {{ transacciones_filtradas.length }} transacciones
+            </small>
+          </div>
+          <nav>
+            <ngb-pagination 
+              [(page)]="page" 
+              [pageSize]="pageSize" 
+              [collectionSize]="transacciones_filtradas.length"
+              [maxSize]="5"
+              [rotate]="true"
+              [boundaryLinks]="true"
+              size="sm">
+            </ngb-pagination>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

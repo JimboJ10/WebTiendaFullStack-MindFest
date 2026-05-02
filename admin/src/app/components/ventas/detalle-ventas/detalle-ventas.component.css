@@ -1,0 +1,253 @@
+/* Estilos existentes... */
+.table td, .table th {
+text-align: center; /* Centra el texto en las celdas */
+vertical-align: middle; /* Centra el contenido verticalmente en las celdas */
+}
+
+.employee-container {
+width: 80%;
+margin: 0 auto;
+}
+
+table {
+width: 100%;
+margin-bottom: 30px;
+}
+
+table th, table td {
+text-align: left;
+padding: 8px;
+}
+
+.employee-form-container {
+margin-top: 20px;
+}
+
+.employee-form-container h2 {
+margin-bottom: 15px;
+}
+
+.employee-form .form-group {
+margin-bottom: 15px;
+}
+
+.employee-form label {
+font-weight: bold;
+}
+
+.employee-form .form-control {
+padding: 10px;
+width: 100%;
+box-sizing: border-box;
+}
+
+.employee-form button {
+margin-right: 10px;
+}
+
+/* ======================== BOTONES DE EXPORTACIÓN DETALLE VENTAS ======================== */
+
+/* Contenedor de botones de exportación */
+.export-buttons-container {
+  padding: 15px 20px;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+}
+
+/* Botones de exportación */
+.btn-export-excel,
+.btn-export-pdf {
+  border: none;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 140px;
+  justify-content: center;
+  margin-right: 10px;
+}
+
+.btn-export-excel {
+  background: linear-gradient(135deg, #28a745, #20c997);
+  color: white;
+  box-shadow: 0 3px 10px rgba(40, 167, 69, 0.3);
+}
+
+.btn-export-excel:hover:not(:disabled) {
+  background: linear-gradient(135deg, #218838, #1e7e34);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+}
+
+.btn-export-pdf {
+  background: linear-gradient(135deg, #dc3545, #c82333);
+  color: white;
+  box-shadow: 0 3px 10px rgba(220, 53, 69, 0.3);
+}
+
+.btn-export-pdf:hover:not(:disabled) {
+  background: linear-gradient(135deg, #c82333, #a71e2a);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, #6c757d, #5a6268);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 140px;
+  justify-content: center;
+}
+
+.btn-secondary:hover {
+  background: linear-gradient(135deg, #5a6268, #495057);
+  transform: translateY(-2px);
+  color: white;
+}
+
+/* Botones deshabilitados */
+.btn-export-excel:disabled,
+.btn-export-pdf:disabled {
+  background: linear-gradient(135deg, #6c757d, #5a6268);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Información adicional */
+.export-info {
+  padding: 8px;
+  background: rgba(0,123,255,0.05);
+  border-radius: 6px;
+  border-left: 3px solid #007bff;
+}
+
+/* Gap para botones */
+.d-flex.gap-2 > * + * {
+  margin-left: 0.5rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .d-flex.gap-2 {
+    justify-content: center;
+  }
+  
+  .btn-export-excel,
+  .btn-export-pdf,
+  .btn-secondary {
+    width: 100%;
+    margin-bottom: 10px;
+    margin-right: 0;
+  }
+}
+
+/* Efectos de carga */
+@keyframes pulseGlow {
+  0% {
+    opacity: 1;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+  }
+  50% {
+    opacity: 0.8;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+  }
+  100% {
+    opacity: 1;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+  }
+}
+
+.btn-export-excel:disabled,
+.btn-export-pdf:disabled {
+  animation: pulseGlow 1.5s infinite;
+}
+
+/* Contenedor general para las secciones de importar y exportar */
+.import-export-container {
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+margin-bottom: 20px;
+padding: 10px 20px;
+border: 1px solid #ddd;
+border-radius: 8px;
+background-color: #f9f9f9;
+}
+
+/* Estilo para cada sección individual */
+.import-section,
+.export-section {
+width: 45%;
+padding: 10px;
+border: 1px solid #ccc;
+border-radius: 8px;
+background-color: #fff;
+box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.import-section {
+    width: 50%;
+}
+
+/* Títulos de las secciones */
+.import-section h3,
+.export-section h3 {
+font-size: 1.2rem;
+font-weight: bold;
+margin-bottom: 10px;
+color: #333;
+}
+
+/* Botones */
+.import-section button,
+.export-section button {
+background-color: #007bff;
+color: white;
+border: none;
+padding: 10px 15px;
+font-size: 0.9rem;
+border-radius: 5px;
+cursor: pointer;
+}
+
+.import-section button:hover,
+.export-section button:hover {
+background-color: #0056b3;
+}
+
+.import-section input[type="file"] {
+margin-top: 10px;
+}
+
+button:disabled {
+background-color: #cccccc;
+cursor: not-allowed;
+}
+
+.export-section .btn-export-excel {
+    background-color: green;
+    color: white;
+    margin-right: 10px;
+}
+  
+.export-section .btn-export-pdf {
+    background-color: red;
+    color: white;
+}

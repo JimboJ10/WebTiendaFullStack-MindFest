@@ -1,0 +1,86 @@
+<!-- Botón flotante de alertas -->
+<div class="alertas-flotantes-container posicion-inferior" *ngIf="mostrar_alertas">
+  <!-- Botón principal -->
+  <div class="alerta-boton-principal" 
+       [class.tiene-alertas]="conteo_no_leidas > 0"
+       (click)="toggle_panel()"
+       title="Alertas del sistema">
+    <i class="fas fa-bell"></i>
+    <span class="badge badge-danger alerta-contador" 
+          *ngIf="conteo_no_leidas > 0">{{ conteo_no_leidas > 99 ? '99+' : conteo_no_leidas }}</span>
+  </div>
+
+  <!-- Panel de alertas -->
+  <div class="alertas-panel" 
+       [class.show]="mostrar_panel" 
+       *ngIf="mostrar_panel">
+    
+    <!-- Header del panel -->
+    <div class="alertas-header">
+      <h6 class="mb-0">
+        <i class="fas fa-bell mr-2"></i>
+        Alertas del Sistema
+        <span class="badge badge-secondary ml-2">{{ alertas.length }}</span>
+      </h6>
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cerrar_panel()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Lista de alertas -->
+    <div class="alertas-lista">
+      <div *ngIf="alertas.length === 0" class="alerta-vacia">
+        <i class="fas fa-check-circle text-success"></i>
+        <p class="mb-0">No hay alertas pendientes</p>
+      </div>
+
+      <div *ngFor="let alerta of alertas" 
+           class="alerta-item" 
+           [class.no-leida]="!alerta.leida"
+           (click)="marcar_leida(alerta)">
+        
+        <div class="alerta-icono">
+          <i [class]="obtener_icono_alerta(alerta.tipo)"></i>
+        </div>
+        
+        <div class="alerta-contenido">
+          <div class="alerta-titulo">
+            {{ alerta.titulo }}
+            <span [class]="'badge ml-2 ' + obtener_color_badge(alerta.tipo)">
+              {{ alerta.tipo.replace('_', ' ') | titlecase }}
+            </span>
+          </div>
+          <div class="alerta-mensaje">{{ alerta.mensaje }}</div>
+          <div class="alerta-fecha">
+            <small class="text-muted">
+              <i class="fas fa-clock mr-1"></i>
+              {{ alerta.fecha | date:'dd/MM/yyyy HH:mm' }}
+            </small>
+          </div>
+        </div>
+
+        <!-- Acciones -->
+        <div class="alerta-acciones" *ngIf="alerta.tipo === 'stock_bajo'">
+          <button type="button" 
+                  class="btn btn-sm btn-outline-primary"
+                  (click)="ir_a_producto(alerta)"
+                  title="Ver producto">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer del panel -->
+    <div class="alertas-footer" *ngIf="conteo_no_leidas > 0">
+      <small class="text-muted">
+        {{ conteo_no_leidas }} alerta{{ conteo_no_leidas !== 1 ? 's' : '' }} sin leer
+      </small>
+    </div>
+  </div>
+
+  <!-- Overlay para cerrar panel -->
+  <div class="alertas-overlay" 
+       *ngIf="mostrar_panel" 
+       (click)="cerrar_panel()"></div>
+</div>

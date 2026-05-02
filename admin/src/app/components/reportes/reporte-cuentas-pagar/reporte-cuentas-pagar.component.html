@@ -1,0 +1,296 @@
+<app-sidebar></app-sidebar>
+
+<div class="reporte-container">
+  <div class="container-fluid">
+    
+    <!-- Header Moderno -->
+    <div class="page-header">
+      <div class="header-content">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h1 class="mt-2 mt-md-4 mb-3 pt-5 page-title">
+              <i class="fa fa-file-invoice mr-3"></i>Reporte de Cuentas por Pagar
+            </h1>
+            <p class="page-subtitle">Control de órdenes de compra pendientes de pago a proveedores</p>
+          </div>
+          <div class="col-md-4 text-md-right">
+            <button class="btn btn-secondary" (click)="regresar()"
+                    style="background: #6c757d !important; color: white !important; border: 2px solid #6c757d !important;">
+              <i class="fa fa-arrow-left mr-2"></i>Regresar a Reportes
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros Modernos -->
+    <div class="filtros-card">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="fa fa-filter mr-2"></i>Filtros y Controles
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="row align-items-end">
+          <div class="col-md-3 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-calendar-alt text-warning mr-2"></i>Fecha de Corte
+            </label>
+            <input type="date" class="form-control" [(ngModel)]="fecha_corte" name="fecha_corte">
+          </div>
+          <div class="col-md-2 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-flag text-warning mr-2"></i>Estado
+            </label>
+            <select class="form-control" [(ngModel)]="filtro_estado" name="filtro_estado" (change)="aplicar_filtros()">
+              <option value="todos">Todos</option>
+              <option *ngFor="let estado of estados" [value]="estado">{{ estado }}</option>
+            </select>
+          </div>
+          <div class="col-md-2 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-truck text-warning mr-2"></i>Proveedor
+            </label>
+            <select class="form-control" [(ngModel)]="filtro_proveedor" name="filtro_proveedor" (change)="aplicar_filtros()">
+              <option value="todos">Todos</option>
+              <option *ngFor="let proveedor of proveedores" [value]="proveedor">{{ proveedor }}</option>
+            </select>
+          </div>
+          <div class="col-md-3 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-search text-warning mr-2"></i>Buscar
+            </label>
+            <input type="text" class="form-control" [(ngModel)]="filtro_busqueda" name="filtro_busqueda" 
+                   (input)="aplicar_filtros()" placeholder="Orden, proveedor, email...">
+          </div>
+          <div class="col-md-2 mb-3">
+            <button class="btn btn-primary" (click)="generar_reporte()" [disabled]="load_data"
+                    style="background: #007bff !important; color: white !important; border: 2px solid #007bff !important;">
+              <i class="fa fa-search mr-2" style="color: white !important;"></i>
+              <span style="color: white !important;">Generar</span>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Botones adicionales -->
+        <div class="row mt-3">
+          <div class="col-12 d-flex flex-wrap justify-content-start">
+            <button class="btn btn-secondary mr-2 mb-2" (click)="limpiar_filtros()"
+                    style="background: #6c757d !important; color: white !important; border: 2px solid #6c757d !important;">
+              <i class="fa fa-times mr-2" style="color: white !important;"></i>
+              <span style="color: white !important;">Limpiar Filtros</span>
+            </button>
+            <button class="btn btn-success mr-2 mb-2" (click)="exportar_excel()" [disabled]="ordenes_filtradas.length === 0"
+                    style="background: #28a745 !important; color: white !important; border: 2px solid #28a745 !important;">
+              <i class="fa fa-file-excel mr-2" style="color: white !important;"></i>
+              <span style="color: white !important;">Exportar Excel</span>
+            </button>
+            <button class="btn btn-danger mr-2 mb-2" (click)="generar_pdf()" [disabled]="ordenes_filtradas.length === 0"
+                    style="background: #dc3545 !important; color: white !important; border: 2px solid #dc3545 !important;">
+              <i class="fa fa-file-pdf mr-2" style="color: white !important;"></i>
+              <span style="color: white !important;">Generar PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Métricas del Reporte -->
+    <div class="row mb-4" *ngIf="!load_data">
+      <div class="col-md-2 mb-3">
+        <div class="metrica-card primary">
+          <div class="metrica-icon primary">
+            <i class="fa fa-list fa-2x"></i>
+          </div>
+          <div class="metrica-valor">{{ resumen.total_ordenes }}</div>
+          <div class="metrica-label">Total Órdenes</div>
+        </div>
+      </div>
+      <div class="col-md-2 mb-3">
+        <div class="metrica-card danger">
+          <div class="metrica-icon danger">
+            <i class="fa fa-dollar-sign fa-2x"></i>
+          </div>
+          <div class="metrica-valor">{{ formatear_moneda(resumen.total_por_pagar) }}</div>
+          <div class="metrica-label">Total por Pagar</div>
+        </div>
+      </div>
+      <div class="col-md-2 mb-3">
+        <div class="metrica-card success">
+          <div class="metrica-icon success">
+            <i class="fa fa-clock fa-2x"></i>
+          </div>
+          <div class="metrica-valor">{{ formatear_moneda(resumen.antiguedad_0_30) }}</div>
+          <div class="metrica-label">0-30 días</div>
+          <div class="metrica-sublabel">{{ calcular_porcentaje_antiguedad(resumen.antiguedad_0_30) | number:'1.1-1' }}%</div>
+        </div>
+      </div>
+      <div class="col-md-2 mb-3">
+        <div class="metrica-card warning">
+          <div class="metrica-icon warning">
+            <i class="fa fa-exclamation-triangle fa-2x"></i>
+          </div>
+          <div class="metrica-valor">{{ formatear_moneda(resumen.antiguedad_31_60) }}</div>
+          <div class="metrica-label">31-60 días</div>
+          <div class="metrica-sublabel">{{ calcular_porcentaje_antiguedad(resumen.antiguedad_31_60) | number:'1.1-1' }}%</div>
+        </div>
+      </div>
+      <div class="col-md-2 mb-3">
+        <div class="metrica-card danger">
+          <div class="metrica-icon danger">
+            <i class="fa fa-exclamation-circle fa-2x"></i>
+          </div>
+          <div class="metrica-valor">{{ formatear_moneda(resumen.antiguedad_61_90) }}</div>
+          <div class="metrica-label">61-90 días</div>
+          <div class="metrica-sublabel">{{ calcular_porcentaje_antiguedad(resumen.antiguedad_61_90) | number:'1.1-1' }}%</div>
+        </div>
+      </div>
+      <div class="col-md-2 mb-3">
+        <div class="metrica-card" style="background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);">
+          <div class="metrica-icon" style="background: linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%); color: #374151;">
+            <i class="fa fa-ban fa-2x"></i>
+          </div>
+          <div class="metrica-valor">{{ formatear_moneda(resumen.antiguedad_mas_90) }}</div>
+          <div class="metrica-label">+90 días</div>
+          <div class="metrica-sublabel">{{ calcular_porcentaje_antiguedad(resumen.antiguedad_mas_90) | number:'1.1-1' }}%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Moderno -->
+    <div *ngIf="load_data" class="loading-container">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Generando reporte de cuentas por pagar...</div>
+      <small class="text-muted mt-2">Analizando órdenes de compra</small>
+    </div>
+
+    <!-- Tabla de Resultados -->
+    <div class="tabla-card" *ngIf="!load_data">
+      <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+          <h6 class="mb-0">
+            <i class="fa fa-table mr-2"></i>Órdenes por Pagar ({{ ordenes_filtradas.length }})
+          </h6>
+          <div class="d-flex align-items-center mt-2 mt-md-0">
+            <span class="text-muted mr-3">
+              Mostrando {{ (page-1) * pageSize + 1 }} - 
+              {{ Math.min(page * pageSize, ordenes_filtradas.length) }} 
+              de {{ ordenes_filtradas.length }}
+            </span>
+            <select class="form-control form-control-sm" [(ngModel)]="pageSize" style="width: auto;">
+              <option value="10">10 por página</option>
+              <option value="25">25 por página</option>
+              <option value="50">50 por página</option>
+              <option value="100">100 por página</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <div class="table-responsive" *ngIf="ordenes_filtradas.length > 0">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Orden</th>
+              <th>Proveedor</th>
+              <th>Fecha Orden</th>
+              <th>Total</th>
+              <th>Saldo Pendiente</th>
+              <th>Estado</th>
+              <th>Antigüedad</th>
+              <th>Contacto</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let orden of ordenes_filtradas | slice: (page-1) * pageSize : page * pageSize">
+              <td>
+                <div>
+                  <strong>{{ orden.numero_orden }}</strong>
+                  <br>
+                  <small class="text-muted">ID: {{ orden.ordencompraid }}</small>
+                </div>
+              </td>
+              <td>
+                <div>
+                  <strong>{{ orden.proveedor }}</strong>
+                  <br>
+                  <small class="text-muted">{{ orden.email }}</small>
+                </div>
+              </td>
+              <td>
+                <small>{{ formatear_fecha(orden.fecha_orden) }}</small>
+                <div *ngIf="orden.fecha_entrega_esperada" class="small text-muted">
+                  Esperada: {{ formatear_fecha(orden.fecha_entrega_esperada) }}
+                </div>
+              </td>
+              <td>
+                <span class="font-weight-bold">{{ formatear_moneda(orden.total_orden) }}</span>
+              </td>
+              <td>
+                <span class="font-weight-bold text-danger">
+                  {{ formatear_moneda(orden.saldo_pendiente) }}
+                </span>
+                <div class="progress mt-1" style="height: 4px;">
+                  <div class="progress-bar bg-danger" 
+                       [style.width.%]="(orden.saldo_pendiente / orden.total_orden) * 100">
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span [class]="'badge ' + get_badge_estado(orden.estado)">
+                  {{ orden.estado }}
+                </span>
+              </td>
+              <td>
+                <span [class]="get_color_urgencia(orden.dias_desde_orden)">
+                  {{ orden.dias_desde_orden }} días
+                </span>
+                <br>
+                <span [class]="'badge ' + get_badge_antiguedad(orden.rango_antiguedad)">
+                  {{ orden.rango_antiguedad }}
+                </span>
+              </td>
+              <td>
+                <small class="text-muted">{{ obtener_telefono_seguro(orden) }}</small>
+              </td>
+              <td>
+                <button class="btn btn-sm btn-outline-primary" 
+                        (click)="ver_orden(orden.ordencompraid)"
+                        title="Ver orden">
+                  <i class="fa fa-eye"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mensaje si no hay datos -->
+      <div class="text-center py-5" *ngIf="ordenes_filtradas.length === 0">
+        <div class="empty-icon">
+          <i class="fa fa-inbox fa-4x"></i>
+        </div>
+        <h5 class="empty-title">No se encontraron órdenes por pagar</h5>
+        <p class="empty-subtitle">
+          Intente ajustar los filtros o cambiar la fecha de corte
+        </p>
+      </div>
+
+      <!-- Paginación -->
+      <div class="pagination-container" *ngIf="ordenes_filtradas.length > pageSize">
+        <nav>
+          <ngb-pagination 
+            [(page)]="page" 
+            [pageSize]="pageSize" 
+            [collectionSize]="ordenes_filtradas.length"
+            [maxSize]="5"
+            [rotate]="true"
+            [boundaryLinks]="true"
+            size="sm">
+          </ngb-pagination>
+        </nav>
+      </div>
+    </div>
+  </div>
+</div>

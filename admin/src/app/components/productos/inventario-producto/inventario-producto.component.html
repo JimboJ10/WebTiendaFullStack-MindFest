@@ -1,0 +1,304 @@
+<app-sidebar></app-sidebar>
+
+<!-- Page title-->
+<div class="border-bottom pt-5 mt-2 mb-5">
+    <h1 class="mt-2 mt-md-4 mb-3 pt-5">
+        <i class="fas fa-boxes mr-2"></i>
+        Inventario del Producto
+    </h1>
+    <div class="d-flex flex-wrap flex-md-nowrap justify-content-between">
+      <p class="text-muted">
+          <strong>{{ producto.titulo || 'Cargando...' }}</strong>
+      </p>
+      <p class="font-size-sm font-weight-medium pl-md-4">
+        <a class="text-nowrap" [routerLink]="['/panel/productos']">
+            <i class="fas fa-arrow-left mr-1"></i>
+            Regresar
+        </a>
+      </p>
+    </div>
+</div>
+
+<!-- ======================== SECCIÓN DE EXPORTACIONES ======================== -->
+<div class="import-export-container mb-4" *ngIf="!loadingData">
+  <!-- Sección de Estadísticas -->
+  <div class="stats-section">
+    <h3><i class="fas fa-chart-bar"></i> Estadísticas del Inventario</h3>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <span class="stat-number">{{ obtenerTotalProveedores() }}</span>
+        <span class="stat-label">Total Registros</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number text-success">{{ obtenerProveedoresActivos() }}</span>
+        <span class="stat-label">Proveedores Activos</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number text-info">{{ obtenerStockTotal() }}</span>
+        <span class="stat-label">Stock Total</span>
+      </div>
+      <!-- <div class="stat-item">
+        <span class="stat-number text-warning">{{ obtenerDistribucionPromedio() }}%</span>
+        <span class="stat-label">Distribución Promedio</span>
+      </div> -->
+    </div>
+  </div>
+
+  <!-- Sección de Exportaciones -->
+  <div class="export-section">
+    <h3><i class="fas fa-download"></i> Exportar Inventario</h3>
+    
+    <!-- Exportar datos del inventario -->
+    <div class="export-group mb-3">
+      <label class="export-label">Exportar inventario completo:</label>
+      <div class="export-buttons">
+        <button 
+          class="btn btn-export-excel"
+          (click)="exportarExcel()"
+          [disabled]="exportandoExcel || inventarios.length === 0">
+          <i class="fas fa-file-excel" *ngIf="!exportandoExcel"></i>
+          <i class="fas fa-spinner fa-spin" *ngIf="exportandoExcel"></i>
+          {{ exportandoExcel ? 'Generando...' : 'Excel Completo' }}
+        </button>
+        <button 
+          class="btn btn-export-pdf"
+          (click)="exportarPDF()"
+          [disabled]="exportandoPDF || inventarios.length === 0">
+          <i class="fas fa-file-pdf" *ngIf="!exportandoPDF"></i>
+          <i class="fas fa-spinner fa-spin" *ngIf="exportandoPDF"></i>
+          {{ exportandoPDF ? 'Generando...' : 'PDF Reporte' }}
+        </button>
+      </div>
+    </div>
+    
+    <!-- Información adicional -->
+    <div class="export-info">
+      <small class="text-muted">
+        <i class="fas fa-info-circle"></i>
+        El Excel incluye 4 hojas: Inventario, Estadísticas, Resumen por Proveedor y Contactos
+      </small>
+    </div>
+  </div>
+</div>
+
+<!-- Loading spinner -->
+<div *ngIf="loadingData" class="text-center my-5">
+    <div class="spinner-border" role="status">
+        <span class="sr-only">Cargando...</span>
+    </div>
+    <p class="mt-2 text-muted">Cargando inventario y proveedores...</p>
+</div>
+
+<div *ngIf="!loadingData">
+    <!-- Formulario para agregar inventario -->
+    <div class="card box-shadow-sm mb-4">
+        <div class="card-header">
+            <h5 style="margin-bottom: 0px;">
+                <i class="fas fa-plus-circle mr-2"></i>
+                Agregar Stock
+            </h5>
+        </div>
+        <div class="card-body">
+            <form #inventarioForm="ngForm" (ngSubmit)="registro_inventario(inventarioForm)">
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label for="cantidad">
+                            <i class="fas fa-sort-numeric-up mr-1"></i>
+                            Cantidad *
+                        </label>
+                        <input type="number" 
+                               class="form-control" 
+                               placeholder="Ingrese la cantidad" 
+                               required 
+                               name="cantidad" 
+                               [(ngModel)]="inventario.cantidad"
+                               min="1"
+                               step="1">
+                    </div>
+                    
+                    <div class="col-md-4 form-group">
+                        <label for="proveedor">
+                            <i class="fas fa-truck mr-1"></i>
+                            Proveedor *
+                        </label>
+                        <select class="form-control custom-select" 
+                                required 
+                                name="proveedor" 
+                                [(ngModel)]="inventario.proveedor">
+                            <option value="" disabled>Seleccionar proveedor</option>
+                            <option *ngFor="let prov of proveedores" [value]="prov.proveedorid">
+                                {{ prov.nombre }}
+                                <span *ngIf="prov.ciudad"> - {{ prov.ciudad }}</span>
+                            </option>
+                        </select>
+                        <small class="form-text text-muted" *ngIf="loadingProveedores">
+                            Cargando proveedores...
+                        </small>
+                    </div>
+                    
+                    <div class="col-md-4 form-group d-flex align-items-end">
+                        <button class="btn btn-primary w-100" type="submit" [disabled]="!inventarioForm.valid">
+                            <i class="fas fa-plus mr-1"></i>
+                            Agregar Stock
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Tabla de inventario -->
+    <div class="card box-shadow-sm">
+        <div class="card-header">
+            <h5 style="margin-bottom: 0px;">
+                <i class="fas fa-list mr-2"></i>
+                Registro de Inventario
+            </h5>
+        </div>
+        
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="tabla-inventario" class="table table-hover">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th><i class="fas fa-hashtag mr-1"></i> #</th>
+                            <th><i class="fas fa-box mr-1"></i> Producto</th>
+                            <th><i class="fas fa-sort-numeric-up mr-1"></i> Cantidad</th>
+                            <th><i class="fas fa-truck mr-1"></i> Proveedor</th>
+                            <th><i class="fas fa-phone mr-1"></i> Contacto</th>
+                            <!-- <th><i class="fas fa-chart-pie mr-1"></i> % Stock</th> -->
+                            <th><i class="fas fa-circle mr-1"></i> Estado</th>
+                            <th class="opcion-column"><i class="fas fa-cogs mr-1"></i> Opciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Mensaje cuando no hay registros -->
+                        <tr *ngIf="inventarios.length === 0">
+                            <td colspan="8" class="text-center py-4">
+                                <div class="text-muted">
+                                    <i class="fas fa-box-open fa-2x mb-3"></i>
+                                    <p class="mb-0">No hay registros de inventario para este producto</p>
+                                    <small>Agregue stock usando el formulario de arriba</small>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Registros de inventario -->
+                        <tr *ngFor="let item of inventarios; let i = index">
+                            <td><strong>{{ i + 1 }}</strong></td>
+                            <td>
+                                <strong>{{ item.nombreproducto }}</strong>
+                                <br>
+                                <small class="text-muted">ID: {{ item.productoid }}</small>
+                            </td>
+                            <td>
+                                <span class="badge badge-primary badge-lg">
+                                    {{ item.cantidad }}
+                                </span>
+                            </td>
+                            <td>
+                                <strong>{{ item.proveedor }}</strong>
+                                <br>
+                                <small class="text-muted" *ngIf="item.contacto">
+                                    <i class="fas fa-user mr-1"></i>{{ item.contacto }}
+                                </small>
+                            </td>
+                            <td>
+                                <div *ngIf="item.telefono || item.email">
+                                    <small *ngIf="item.telefono">
+                                        <i class="fas fa-phone mr-1"></i>{{ item.telefono }}
+                                    </small>
+                                    <br *ngIf="item.telefono && item.email">
+                                    <small *ngIf="item.email">
+                                        <i class="fas fa-envelope mr-1"></i>{{ item.email }}
+                                    </small>
+                                </div>
+                                <small class="text-muted" *ngIf="!item.telefono && !item.email">
+                                    No disponible
+                                </small>
+                            </td>
+                            <!-- <td>
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar" 
+                                         [style.width]="item.porcentaje_stock + '%'"
+                                         [ngClass]="{
+                                           'bg-success': item.porcentaje_stock >= 50,
+                                           'bg-warning': item.porcentaje_stock >= 20 && item.porcentaje_stock < 50,
+                                           'bg-danger': item.porcentaje_stock < 20
+                                         }">
+                                        {{ item.porcentaje_stock }}%
+                                    </div>
+                                </div>
+                            </td> -->
+                            <td>
+                                <span class="badge" 
+                                      [ngClass]="item.estado_proveedor === 'Activo' ? 'badge-success' : 'badge-danger'">
+                                    <i class="fas fa-circle mr-1"></i>
+                                    {{ item.estado_proveedor }}
+                                </span>
+                            </td>
+                            <td class="opcion-column">
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" 
+                                            type="button" 
+                                            data-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <div class="dropdown-menu">
+                                        <!-- SOLUCIÓN: Cambiar <a> por <button> -->
+                                        <button class="dropdown-item text-danger" 
+                                                type="button"
+                                                (click)="eliminar(item.inventarioid, item.proveedor, item.cantidad)">
+                                            <i class="fas fa-trash mr-2"></i>
+                                            Eliminar
+                                        </button>
+                                        
+                                        <!--  ALTERNATIVA: Si prefieres mantener <a>, usar preventDefault -->
+                                        <!--
+                                        <a class="dropdown-item text-danger" 
+                                           href="javascript:void(0)" 
+                                           (click)="eliminar(item.inventarioid, item.proveedor, item.cantidad)">
+                                            <i class="fas fa-trash mr-2"></i>
+                                            Eliminar
+                                        </a>
+                                        -->
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- RESUMEN DEL INVENTARIO CORREGIDO -->
+        <div class="card-footer" *ngIf="inventarios.length > 0">
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <h5 class="mb-0">{{ obtenerTotalProveedores() }}</h5>
+                        <small class="text-muted">Proveedores</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <h5 class="mb-0">{{ obtenerStockTotal() }}</h5>
+                        <small class="text-muted">Stock Total</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <h5 class="mb-0">{{ obtenerProveedoresActivos() }}</h5>
+                        <small class="text-muted">Proveedores Activos</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <!-- <div class="text-center">
+                        <h5 class="mb-0">{{ obtenerDistribucionPromedio() }}%</h5>
+                        <small class="text-muted">Distribución Promedio</small>
+                    </div> -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

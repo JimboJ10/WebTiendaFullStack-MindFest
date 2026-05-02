@@ -1,0 +1,270 @@
+<app-sidebar></app-sidebar>
+
+<div class="reporte-container">
+  <div class="container-fluid">
+    
+    <!-- Header Moderno -->
+    <div class="page-header">
+      <div class="header-content">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h1 class="mt-2 mt-md-4 mb-3 pt-5 page-title">
+              <i class="fa fa-chart-bar mr-3"></i>Reporte de Ventas por Producto
+            </h1>
+            <p class="page-subtitle">Análisis de rendimiento y ventas por producto en período específico</p>
+          </div>
+          <div class="col-md-4 text-md-right">
+            <button class="btn btn-secondary" (click)="regresar()"
+                    style="background: #6c757d !important; color: white !important; border: 2px solid #6c757d !important;">
+              <i class="fa fa-arrow-left mr-2"></i>Regresar a Reportes
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros Modernos -->
+    <div class="filtros-card">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="fa fa-filter mr-2"></i>Configuración del Reporte
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="row align-items-end filtros-responsive">
+          <div class="col-lg-3 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-calendar-alt text-info mr-2"></i>Fecha Inicio
+            </label>
+            <input type="date" class="form-control" [(ngModel)]="filtros.fecha_inicio" [max]="filtros.fecha_fin">
+          </div>
+          <div class="col-lg-3 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-calendar-check text-info mr-2"></i>Fecha Fin
+            </label>
+            <input type="date" class="form-control" [(ngModel)]="filtros.fecha_fin" [min]="filtros.fecha_inicio">
+          </div>
+          <div class="col-lg-3 mb-3">
+            <label class="font-weight-bold text-dark">
+              <i class="fa fa-cube text-info mr-2"></i>Producto Específico
+            </label>
+            <select class="form-control" [(ngModel)]="filtros.productoid">
+              <option value="">Todos los productos</option>
+              <option *ngFor="let producto of productos" [value]="producto.productoid">
+                {{ producto.titulo }}
+              </option>
+            </select>
+          </div>
+          <div class="col-lg-3 mb-3">
+            <div class="d-flex flex-wrap">
+              <button class="btn btn-primary mr-2 mb-2" (click)="generar_reporte()" [disabled]="load_data"
+                      style="background: #007bff !important; color: white !important; border: 2px solid #007bff !important;">
+                <i class="fa fa-search mr-2" style="color: white !important;"></i>
+                <span *ngIf="!load_data" style="color: white !important;">Generar</span>
+                <span *ngIf="load_data" style="color: white !important;">Generando...</span>
+              </button>
+              
+              <button class="btn btn-success mr-2 mb-2" (click)="exportar_excel()" [disabled]="!hayDatos || load_data"
+                      style="background: #28a745 !important; color: white !important; border: 2px solid #28a745 !important;">
+                <i class="fa fa-file-excel mr-2" style="color: white !important;"></i>
+                <span style="color: white !important;">Excel</span>
+              </button>
+              
+              <button class="btn btn-danger mr-2 mb-2" (click)="generar_pdf()" [disabled]="!hayDatos || load_data"
+                      style="background: #dc3545 !important; color: white !important; border: 2px solid #dc3545 !important;">
+                <i class="fa fa-file-pdf mr-2" style="color: white !important;"></i>
+                <span style="color: white !important;">PDF</span>
+              </button>
+              
+              <button class="btn btn-secondary mb-2" (click)="limpiar_filtros()" [disabled]="load_data"
+                      style="background: #6c757d !important; color: white !important; border: 2px solid #6c757d !important;">
+                <i class="fa fa-refresh mr-2" style="color: white !important;"></i>
+                <span style="color: white !important;">Limpiar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Moderno -->
+    <div *ngIf="load_data" class="loading-container">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Generando reporte de productos...</div>
+      <small class="text-muted mt-2">Analizando datos de ventas</small>
+    </div>
+
+    <!-- Métricas del Reporte -->
+    <div class="metricas-grid" *ngIf="!load_data && hayDatos">
+      
+      <div class="metrica-card primary">
+        <div class="metrica-icon primary">
+          <i class="fa fa-cube fa-2x"></i>
+        </div>
+        <div class="metrica-valor">{{ convertir_a_numero(resumenSeguro.total_productos_vendidos) }}</div>
+        <div class="metrica-label">Productos con Ventas</div>
+      </div>
+
+      <div class="metrica-card success">
+        <div class="metrica-icon success">
+          <i class="fa fa-boxes fa-2x"></i>
+        </div>
+        <div class="metrica-valor">{{ convertir_a_numero(resumenSeguro.total_unidades_vendidas) }}</div>
+        <div class="metrica-label">Unidades Vendidas</div>
+      </div>
+
+      <div class="metrica-card info">
+        <div class="metrica-icon info">
+          <i class="fa fa-dollar-sign fa-2x"></i>
+        </div>
+        <div class="metrica-valor">${{ convertir_a_numero(resumenSeguro.total_ingresos) | number:'1.0-0' }}</div>
+        <div class="metrica-label">Total Ingresos</div>
+      </div>
+
+      <div class="metrica-card warning">
+        <div class="metrica-icon warning">
+          <i class="fa fa-trophy fa-2x"></i>
+        </div>
+        <div class="metrica-valor text-truncate" style="font-size: 1.5rem;">{{ resumenSeguro.producto_mas_vendido || 'N/A' }}</div>
+        <div class="metrica-label">Producto Top</div>
+      </div>
+    </div>
+
+    <!-- Tabla de Resultados -->
+    <div class="tabla-card" *ngIf="!load_data && hayDatos">
+      <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+          <h6 class="mb-0">
+            <i class="fa fa-table mr-2"></i>Rendimiento de Productos ({{ productosSeguras.length }} registros)
+          </h6>
+          <div class="d-flex align-items-center mt-2 mt-md-0">
+            <span class="text-muted mr-2">Mostrar:</span>
+            <select class="form-control form-control-sm" [(ngModel)]="pageSize" (change)="page = 1" style="width: auto;">
+              <option [value]="10">10</option>
+              <option [value]="15">15</option>
+              <option [value]="25">25</option>
+              <option [value]="50">50</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th class="text-center">Unidades Vendidas</th>
+              <th class="text-center">N° Ventas</th>
+              <th class="text-right">Precio Promedio</th>
+              <th class="text-right">Total Ingresos</th>
+              <th class="text-center">Rendimiento</th>
+              <th class="text-center">Stock Actual</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let producto of productosSeguras | slice: (page-1) * pageSize : page * pageSize">
+              <td>
+                <div class="d-flex align-items-center">
+                  <div class="mr-2">
+                    <i class="fa fa-cube text-info"></i>
+                  </div>
+                  <div>
+                    <strong>{{ producto.titulo }}</strong>
+                    <br>
+                    <small class="text-muted">ID: {{ producto.productoid }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="badge badge-secondary">{{ producto.categoria || 'Sin categoría' }}</span>
+              </td>
+              <td class="text-center">
+                <span class="badge badge-lg badge-primary">{{ convertir_a_numero(producto.unidades_vendidas) }}</span>
+              </td>
+              <td class="text-center">
+                <span class="badge badge-info">{{ convertir_a_numero(producto.numero_ventas) }}</span>
+              </td>
+              <td class="text-right font-weight-medium">
+                ${{ convertir_a_numero(producto.precio_promedio) | number:'1.2-2' }}
+              </td>
+              <td class="text-right">
+                <strong class="text-success">${{ convertir_a_numero(producto.total_ingresos) | number:'1.2-2' }}</strong>
+              </td>
+              <td class="text-center">
+                <span class="badge" [ngClass]="get_badge_rendimiento(convertir_a_numero(producto.unidades_vendidas))">
+                  {{ get_texto_rendimiento(convertir_a_numero(producto.unidades_vendidas)) }}
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="badge" [ngClass]="get_badge_stock(convertir_a_numero(producto.stock_actual))">
+                  {{ convertir_a_numero(producto.stock_actual) }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación Mejorada -->
+      <div class="pagination-container" *ngIf="productosSeguras.length > pageSize">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+            <div class="mb-2 mb-md-0">
+            <small class="text-muted">
+                Mostrando {{ (page-1) * pageSize + 1 }} a {{ page * pageSize > productosSeguras.length ? productosSeguras.length : page * pageSize }} 
+                de {{ productosSeguras.length }} productos
+            </small>
+            </div>
+            <div class="d-flex align-items-center">
+            <span class="text-muted mr-2">Página:</span>
+            <select class="form-control form-control-sm mr-3" [(ngModel)]="page" style="width: auto;">
+                <option *ngFor="let p of [].constructor(totalPaginas); let i = index" [value]="i + 1">
+                {{ i + 1 }} de {{ totalPaginas }}
+                </option>
+            </select>
+            <nav aria-label="Paginación del reporte">
+                <ul class="pagination mb-0">
+                <li class="page-item" [class.disabled]="page === 1">
+                    <button class="page-link" (click)="cambiarPagina(page - 1)" [disabled]="page === 1">
+                    <i class="fa fa-chevron-left"></i>
+                    </button>
+                </li>
+                <li class="page-item" [class.active]="page === p" 
+                    *ngFor="let p of obtenerPaginasVisibles()" 
+                    [class.disabled]="p === '...'">
+                    <button class="page-link" (click)="p !== '...' && cambiarPagina(+p)" 
+                            [disabled]="p === '...'" 
+                            [class.border-0]="p === '...'">
+                    {{ p }}
+                    </button>
+                </li>
+                <li class="page-item" [class.disabled]="page === totalPaginas">
+                    <button class="page-link" (click)="cambiarPagina(page + 1)" [disabled]="page === totalPaginas">
+                    <i class="fa fa-chevron-right"></i>
+                    </button>
+                </li>
+                </ul>
+            </nav>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <!-- Estado Vacío -->
+    <div class="empty-state" *ngIf="!load_data && !hayDatos">
+      <div class="empty-icon">
+        <i class="fa fa-chart-bar fa-4x"></i>
+      </div>
+      <h5 class="empty-title">No hay ventas de productos en este período</h5>
+      <p class="empty-subtitle">
+        No se encontraron ventas de productos entre {{ formatear_fecha(filtros.fecha_inicio) }} y {{ formatear_fecha(filtros.fecha_fin) }}
+      </p>
+      <button class="btn btn-primary" (click)="limpiar_filtros()"
+              style="background: #007bff !important; color: white !important; border: 2px solid #007bff !important;">
+        <i class="fa fa-refresh mr-2" style="color: white !important;"></i>
+        <span style="color: white !important;">Restablecer Filtros</span>
+      </button>
+    </div>
+  </div>
+</div>

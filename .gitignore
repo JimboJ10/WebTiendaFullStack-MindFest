@@ -1,0 +1,27 @@
+# Dependencias y builds
+**/node_modules/
+**/dist/
+**/coverage/
+**/out-tsc/
+**/.angular/cache/
+
+# Logs y archivos temporales
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# Variables de entorno
+**/.env
+**/.env.*
+!**/.env.example
+
+# Archivos sensibles o generados del backend
+backend/uploads/exports/*.csv
+backend/uploads/exports/*.xlsx
+backend/uploads/exports/*.pdf
+
+# Sistema operativo y editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

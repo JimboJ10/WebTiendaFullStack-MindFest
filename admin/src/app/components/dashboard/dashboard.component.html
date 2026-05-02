@@ -1,0 +1,596 @@
+<app-sidebar></app-sidebar>
+
+<!-- ======================== HEADER CON CONTROLES ======================== -->
+<div class="border-bottom pt-5 mt-2 mb-5">
+  <div class="d-flex justify-content-between align-items-center">
+    <div>
+      <h1 class="mt-2 mt-md-4 mb-3 pt-5">
+        <i class="fas fa-tachometer-alt text-primary me-3"></i>
+        Dashboard de MindFest
+      </h1>
+      <p class="text-muted mb-0">Panel de control y métricas en tiempo real</p>
+    </div>
+    
+    <!-- Controles del Dashboard -->
+    <div class="d-flex gap-2">
+      <!-- Auto-refresh toggle -->
+      <button 
+        class="btn btn-outline-info btn-sm" 
+        (click)="toggle_auto_refresh()"
+        [title]="auto_refresh ? 'Desactivar auto-actualización' : 'Activar auto-actualización'">
+        <i class="fas" [class.fa-pause]="auto_refresh" [class.fa-play]="!auto_refresh"></i>
+        <span class="d-none d-md-inline ms-1">
+          {{ auto_refresh ? 'Auto-refresh ON' : 'Auto-refresh OFF' }}
+        </span>
+      </button>
+      
+      <!-- Actualizar manual -->
+      <button 
+        class="btn btn-outline-primary btn-sm" 
+        (click)="actualizar_dashboard()"
+        title="Actualizar datos">
+        <i class="fas fa-sync-alt"></i>
+        <span class="d-none d-md-inline ms-1">Actualizar</span>
+      </button>
+    </div>
+  </div>
+  
+  <!-- Selector de año mejorado -->
+  <div class="card shadow-sm mb-4 mt-4">
+    <div class="card-body">
+      <div class="row align-items-center">
+        <div class="col-auto">
+          <i class="fas fa-calendar-alt fa-2x text-primary"></i>
+        </div>
+        <div class="col">
+          <div class="form-group mb-0">
+            <label for="yearSelect" class="form-label text-muted mb-1">
+              <small class="text-uppercase fw-bold">Análisis por Año</small>
+            </label>
+            <select 
+              id="yearSelect" 
+              class="form-select form-select-lg border-0 bg-light"
+              [(ngModel)]="selectedYear" 
+              (change)="onYearChange(selectedYear)">
+              <option disabled>Seleccione un año</option>
+              <option *ngFor="let year of availableYears" [value]="year">
+                {{ year }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== MÉTRICAS PRINCIPALES ======================== -->
+
+<!-- Resumen del día actual -->
+<div class="row mb-4" *ngIf="!loading_resumen && resumen_hoy.hoy">
+  <div class="col-12">
+    <div class="alert alert-info border-0 shadow-sm">
+      <div class="d-flex align-items-center">
+        <i class="fas fa-calendar-day fa-2x text-info resumen-icon-spacing"></i>
+        <div>
+          <h5 class="alert-heading mb-2">Resumen de Hoy</h5>
+          <p class="mb-0 ">
+            <strong>{{ resumen_hoy.hoy.ventas_hoy || 0 }}</strong> ventas por 
+            <strong>{{ formatear_moneda(resumen_hoy.hoy.ingresos_hoy || 0) }}</strong>
+            <span 
+              *ngIf="porcentaje_cambio_ventas_hoy !== 0"
+              [class]="obtener_color_cambio(porcentaje_cambio_ventas_hoy)"
+              class="ms-2">
+              <i [class]="obtener_icono_cambio(porcentaje_cambio_ventas_hoy)"></i>
+              {{ porcentaje_cambio_ventas_hoy | number:'1.1-1' }}% vs ayer
+            </span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Métricas anuales (tu código existente mejorado) -->
+<div class="row mb-4">
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body text-center">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <i class="fas fa-chart-line fa-2x text-success"></i>
+          <small class="text-muted">{{ selectedYear }}</small>
+        </div>
+        <h5 class="card-title text-muted small text-uppercase">Ganancia Total</h5>
+        <h3 class="card-text text-success fw-bold mb-0">
+          {{ formatear_moneda(total_ganancia) }}
+        </h3>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body text-center">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <i class="fas fa-calendar-alt fa-2x text-primary"></i>
+          <small class="text-muted">Este mes</small>
+        </div>
+        <h5 class="card-title text-muted small text-uppercase">Ganancia del Mes</h5>
+        <h3 class="card-text text-primary fw-bold mb-0">
+          {{ formatear_moneda(total_mes) }}
+        </h3>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body text-center">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <i class="fas fa-shopping-cart fa-2x text-info"></i>
+          <small class="text-muted">Total</small>
+        </div>
+        <h5 class="card-title text-muted small text-uppercase">Número de Ventas</h5>
+        <h3 class="card-text text-info fw-bold mb-0">
+          {{ formatear_numero(count_ventas) }}
+        </h3>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body text-center">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <i class="fas fa-history fa-2x text-warning"></i>
+          <small class="text-muted">Mes anterior</small>
+        </div>
+        <h5 class="card-title text-muted small text-uppercase">Mes Anterior</h5>
+        <h3 class="card-text text-warning fw-bold mb-0">
+          {{ formatear_moneda(total_mes_anterior) }}
+        </h3>
+        <small 
+          *ngIf="total_mes && total_mes_anterior"
+          [class]="obtener_color_cambio(calcular_porcentaje_cambio(total_mes, total_mes_anterior))">
+          <i [class]="obtener_icono_cambio(calcular_porcentaje_cambio(total_mes, total_mes_anterior))"></i>
+          {{ calcular_porcentaje_cambio(total_mes, total_mes_anterior) | number:'1.1-1' }}%
+        </small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== MÉTRICAS ADICIONALES ======================== -->
+<div class="row mb-4" *ngIf="!loading_metricas && metricas_generales.productos">
+  <div class="col-lg-4 col-md-6 mb-3">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body text-center">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <i class="fas fa-box fa-2x text-purple"></i>
+          <span 
+            class="badge bg-warning"
+            *ngIf="metricas_generales.productos.productos_stock_bajo > 0">
+            {{ metricas_generales.productos.productos_stock_bajo }} con stock bajo
+          </span>
+        </div>
+        <h5 class="card-title text-muted small text-uppercase">Total Productos</h5>
+        <h3 class="card-text text-purple fw-bold mb-1">
+          {{ formatear_numero(metricas_generales.productos.total_productos) }}
+        </h3>
+        <small class="text-success">
+          {{ metricas_generales.productos.productos_con_stock || 0 }} con stock
+        </small>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-lg-4 col-md-6 mb-3">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body text-center">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <i class="fas fa-users fa-2x text-teal"></i>
+          <span 
+            class="badge bg-info"
+            *ngIf="metricas_generales.usuarios.nuevos_usuarios_mes > 0">
+            +{{ metricas_generales.usuarios.nuevos_usuarios_mes }} este mes
+          </span>
+        </div>
+        <h5 class="card-title text-muted small text-uppercase">Total Usuarios</h5>
+        <h3 class="card-text text-teal fw-bold mb-0">
+          {{ formatear_numero(metricas_generales.usuarios.total_usuarios) }}
+        </h3>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-lg-4 col-md-12 mb-3">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body text-center">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <i class="fas fa-chart-bar fa-2x text-orange"></i>
+          <small class="text-muted">Últimos 30 días</small>
+        </div>
+        <h5 class="card-title text-muted small text-uppercase">Ventas Recientes</h5>
+        <h3 class="card-text text-orange fw-bold mb-1">
+          {{ formatear_numero(metricas_generales.ventas.total_ventas) }}
+        </h3>
+        <small class="text-muted">
+          Promedio: {{ formatear_moneda(metricas_generales.ventas.promedio_venta) }}
+        </small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== GRÁFICO PRINCIPAL (tu código existente) ======================== -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white border-0 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="mb-1">
+              <i class="fas fa-chart-line text-primary me-2"></i>
+              Evolución de Ventas Mensuales
+            </h5>
+            <small class="text-muted">Análisis de ingresos por mes - {{ selectedYear }}</small>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary btn-sm" (click)="ir_a_ventas()">
+              <i class="fas fa-external-link-alt"></i>
+              Ver Ventas
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-12">
+            <div style="height: 400px; position: relative;">
+              <canvas id="myChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== GRÁFICOS ADICIONALES ======================== -->
+<div class="row mb-4">
+  <!-- Gráfico de Categorías -->
+  <div class="col-lg-6 mb-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white border-0 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-1">
+              <i class="fas fa-chart-pie text-success me-2"></i>
+              Ventas por Categoría
+            </h6>
+            <small class="text-muted">Distribución de ventas por categoría (último mes)</small>
+          </div>
+          <span class="badge bg-light text-dark">
+            {{ categorias_mas_vendidas.length }} categorías
+          </span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div *ngIf="!loading_graficos && categorias_mas_vendidas.length > 0" 
+            class="small-chart-container interactive-chart">
+          <canvas id="chartCategorias"></canvas>
+          <p class="chart-interactive-hint">
+            <i class="fas fa-info-circle me-1"></i>
+            Pasa el mouse sobre las secciones para ver detalles
+          </p>
+        </div>
+        <div *ngIf="loading_graficos" class="chart-loading">
+          <div class="spinner-border text-success" role="status">
+            <span class="visually-hidden">Cargando...</span>
+          </div>
+          <p>Cargando datos de categorías...</p>
+        </div>
+        <div *ngIf="!loading_graficos && categorias_mas_vendidas.length === 0" 
+            class="text-center text-muted py-5">
+          <i class="fas fa-chart-pie fa-3x mb-3 opacity-50"></i>
+          <p>No hay datos de categorías disponibles</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Gráfico de Productos Más Vendidos -->
+  <div class="col-lg-6 mb-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white border-0 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-1">
+              <i class="fas fa-chart-bar text-info me-2"></i>
+              Productos Más Vendidos
+            </h6>
+            <small class="text-muted">Top 6 productos con mayor número de ventas</small>
+          </div>
+          <div class="d-flex gap-2">
+            <span class="badge bg-light text-dark">
+              Top {{ productos_mas_vendidos.length > 6 ? 6 : productos_mas_vendidos.length }}
+            </span>
+            <button class="btn btn-outline-info btn-sm" (click)="ir_a_productos()">
+              <i class="fas fa-external-link-alt"></i>
+              Ver Todos
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div *ngIf="!loading_graficos && productos_mas_vendidos.length > 0" 
+            class="small-chart-container interactive-chart">
+          <canvas id="chartProductos"></canvas>
+          <p class="chart-interactive-hint">
+            <i class="fas fa-info-circle me-1"></i>
+            Pasa el mouse sobre las barras para ver el título completo y detalles
+          </p>
+        </div>
+        <div *ngIf="loading_graficos" class="chart-loading">
+          <div class="spinner-border text-info" role="status">
+            <span class="visually-hidden">Cargando...</span>
+          </div>
+          <p>Cargando productos más vendidos...</p>
+        </div>
+        <div *ngIf="!loading_graficos && productos_mas_vendidos.length === 0" 
+            class="text-center text-muted py-5">
+          <i class="fas fa-chart-bar fa-3x mb-3 opacity-50"></i>
+          <p>No hay productos vendidos aún</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== SECCIÓN DE ALERTAS Y ACTIVIDAD ======================== -->
+<div class="row mb-4">
+  <!-- Productos con Stock Bajo -->
+  <div class="col-lg-6 mb-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white border-0 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-1">
+              <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+              Alertas de Stock
+            </h6>
+            <small class="text-muted">Productos que requieren reposición</small>
+          </div>
+          <span 
+            *ngIf="tiene_alertas_stock" 
+            class="badge bg-warning">
+            {{ productos_stock_bajo.length }}
+          </span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div *ngIf="productos_stock_bajo.length > 0; else noStockAlerts" 
+             class="list-group list-group-flush">
+          <div 
+            *ngFor="let producto of productos_stock_bajo.slice(0, 5)" 
+            class="stock-alert-item">
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="d-flex align-items-center">
+                <img 
+                  [src]="url + '' + producto.portada" 
+                  class="stock-alert-img me-3" 
+                  [alt]="producto.titulo"
+                  (error)="onImageError($event)">
+                <div>
+                  <h6 class="stock-alert-title">{{ producto.titulo }}</h6>
+                  <small class="stock-alert-category">{{ producto.nombrecategoria }}</small>
+                </div>
+              </div>
+              <div class="text-end">
+                <span 
+                  class="badge top-product-stock-badge"
+                  [class]="'bg-' + obtener_nivel_stock(producto.stock).clase">
+                  {{ producto.stock }} unidades
+                </span>
+                <br>
+                <small class="text-muted">{{ formatear_moneda(producto.precio) }}</small>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="productos_stock_bajo.length > 5" class="text-center pt-2">
+            <button class="btn btn-outline-warning btn-sm" (click)="ir_a_productos()">
+              Ver {{ productos_stock_bajo.length - 5 }} más
+            </button>
+          </div>
+        </div>
+        <ng-template #noStockAlerts>
+          <div class="text-center text-muted py-5">
+            <i class="fas fa-check-circle fa-3x mb-3 text-success opacity-50"></i>
+            <p>Todos los productos tienen stock suficiente</p>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Actividad Reciente -->
+  <div class="col-lg-6 mb-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white border-0 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-1">
+              <i class="fas fa-clock text-primary me-2"></i>
+              Actividad Reciente
+            </h6>
+            <small class="text-muted">Últimas acciones en el sistema</small>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div *ngIf="actividad_reciente.length > 0; else noActivity" 
+             class="list-group list-group-flush">
+          <div 
+            *ngFor="let actividad of actividad_reciente.slice(0, 6)" 
+            class="list-group-item border-0 px-0 py-2">
+            <div class="d-flex align-items-start">
+              <i [class]="obtener_icono_actividad(actividad.tipo)" class="me-3 mt-1"></i>
+              <div class="flex-grow-1">
+                <p class="mb-1">{{ actividad.descripcion }}</p>
+                <small class="text-muted">
+                  <i class="fas fa-clock me-1"></i>
+                  {{ formatear_fecha(actividad.fecha_actividad) }}
+                </small>
+                <br>
+                <small class="text-info" *ngIf="actividad.usuario_info">
+                  {{ actividad.usuario_info }}
+                </small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ng-template #noActivity>
+          <div class="text-center text-muted py-5">
+            <i class="fas fa-history fa-3x mb-3 opacity-50"></i>
+            <p>No hay actividad reciente</p>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== TOP PRODUCTOS DETALLADO ======================== -->
+<div class="row mb-4" *ngIf="productos_mas_vendidos.length > 0">
+  <div class="col-12">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white border-0 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-1">
+              <i class="fas fa-trophy text-warning me-2"></i>
+              Top Productos Más Vendidos
+            </h6>
+            <small class="text-muted">Ranking detallado de productos por número de ventas</small>
+          </div>
+          <button class="btn btn-outline-primary btn-sm" (click)="ir_a_productos()">
+            <i class="fas fa-external-link-alt"></i>
+            Gestionar Productos
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div 
+            *ngFor="let producto of productos_mas_vendidos.slice(0, 8); let i = index" 
+            class="col-lg-3 col-md-4 col-sm-6 mb-3">
+            <div class="top-product-card">
+              <div class="top-product-image-container">
+                <img 
+                  [src]="url + '' + producto.portada" 
+                  class="top-product-image" 
+                  [alt]="producto.titulo"
+                  (error)="onImageError($event)">
+                <span class="product-rank-badge">
+                  #{{ i + 1 }}
+                </span>
+                <span class="product-sales-badge">
+                  {{ producto.nventas }} ventas
+                </span>
+              </div>
+              <div class="top-product-body">
+                <h6 class="top-product-title">{{ producto.titulo }}</h6>
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <p class="top-product-price mb-1">
+                      {{ formatear_moneda(producto.precio) }}
+                    </p>
+                    <small class="top-product-category">{{ producto.nombrecategoria }}</small>
+                  </div>
+                  <div class="text-end">
+                    <span 
+                      class="badge top-product-stock-badge"
+                      [class]="'bg-' + obtener_nivel_stock(producto.stock).clase">
+                      Stock: {{ producto.stock }}
+                    </span>
+                  </div>
+                </div>
+                <button 
+                  class="btn btn-outline-primary btn-sm w-100 top-product-edit-btn"
+                  (click)="ir_a_producto(producto.productoid)">
+                  <i class="fas fa-edit me-1"></i>
+                  Editar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== ACCESOS RÁPIDOS ======================== -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white border-0 py-3">
+        <h6 class="mb-0">
+          <i class="fas fa-rocket text-primary me-2"></i>
+          Accesos Rápidos
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <button class="btn btn-outline-primary w-100 h-100 py-3" (click)="ir_a_ventas()">
+              <i class="fas fa-shopping-cart fa-2x mb-2 d-block"></i>
+              <small>Gestionar Ventas</small>
+            </button>
+          </div>
+          <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <button class="btn btn-outline-success w-100 h-100 py-3" (click)="ir_a_productos()">
+              <i class="fas fa-box fa-2x mb-2 d-block"></i>
+              <small>Productos</small>
+            </button>
+          </div>
+          <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <button class="btn btn-outline-info w-100 h-100 py-3" (click)="ir_a_clientes()">
+              <i class="fas fa-users fa-2x mb-2 d-block"></i>
+              <small>Clientes</small>
+            </button>
+          </div>
+          <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <button class="btn btn-outline-warning w-100 h-100 py-3" (click)="ir_a_finanzas()">
+              <i class="fas fa-chart-pie fa-2x mb-2 d-block"></i>
+              <small>Finanzas</small>
+            </button>
+          </div>
+          <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <button class="btn btn-outline-danger w-100 h-100 py-3" (click)="ir_a_reportes()">
+              <i class="fas fa-file-alt fa-2x mb-2 d-block"></i>
+              <small>Reportes</small>
+            </button>
+          </div>
+          <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <button class="btn btn-outline-dark w-100 h-100 py-3" (click)="actualizar_dashboard()">
+              <i class="fas fa-sync-alt fa-2x mb-2 d-block"></i>
+              <small>Actualizar Todo</small>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== LOADING OVERLAY ======================== -->
+<div *ngIf="load_data" class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center" 
+     style="background: rgba(255,255,255,0.9); z-index: 9999;">
+  <div class="text-center">
+    <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+      <span class="visually-hidden">Cargando...</span>
+    </div>
+    <p class="text-muted">Cargando dashboard...</p>
+  </div>
+</div>

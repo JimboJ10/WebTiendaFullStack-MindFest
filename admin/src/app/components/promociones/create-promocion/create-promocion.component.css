@@ -1,0 +1,153 @@
+/* Estilos para el formulario de crear promoción */
+
+.card {
+    transition: all 0.3s ease;
+    border: 1px solid rgba(0,0,0,0.125);
+}
+
+.card:hover {
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+/* Vista previa de la promoción */
+.badge-lg {
+    font-size: 1.2em;
+    padding: 0.8em 1.2em;
+}
+
+/* Campos de formulario */
+.form-control:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+/* Badges para restricciones */
+.badge {
+    display: inline-flex;
+    align-items: center;
+}
+
+.badge button {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-size: 0.8em;
+}
+
+.badge button:hover {
+    opacity: 0.8;
+}
+
+/* Switches personalizados */
+.custom-switch .custom-control-label::before {
+    background-color: #6c757d;
+}
+
+.custom-switch .custom-control-input:checked ~ .custom-control-label::before {
+    background-color: #007bff;
+}
+
+/* Botones */
+.btn {
+    transition: all 0.2s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+/* Loading animation */
+.spinner-border-lg {
+    width: 3rem;
+    height: 3rem;
+}
+
+/* Input groups */
+.input-group-text {
+    background-color: #e9ecef;
+    border-color: #ced4da;
+}
+
+/* Code styling */
+code {
+    font-size: 0.9em;
+    padding: 0.4em 0.6em;
+}
+
+/* Vista previa responsive */
+@media (max-width: 768px) {
+    .badge-lg {
+        font-size: 1em;
+        padding: 0.6em 1em;
+    }
+    
+    .card-body {
+        padding: 1rem;
+    }
+    
+    .btn-block {
+        margin-bottom: 10px;
+    }
+}
+
+/* Animaciones para badges */
+.badge {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Validación visual */
+.form-control.ng-invalid.ng-touched {
+    border-color: #dc3545;
+}
+
+.form-control.ng-valid.ng-touched {
+    border-color: #28a745;
+}
+
+/* Tooltips personalizados */
+.text-muted {
+    font-size: 0.875rem;
+}
+
+/* Card headers */
+.card-header {
+    background-color: rgba(0, 123, 255, 0.05);
+    border-bottom: 1px solid rgba(0, 123, 255, 0.1);
+}
+
+.card-header h5, .card-header h6 {
+    color: #495057;
+}
+
+/* Inputs de número */
+input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Mejoras para selectores */
+select.form-control {
+    cursor: pointer;
+}
+
+select.form-control:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}

@@ -1,0 +1,112 @@
+.rating {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  margin-bottom: 15px;
+}
+
+.rating span {
+  font-size: 25px;
+  cursor: pointer;
+  color: #e4e5e9;
+  transition: color 0.2s;
+  margin-right: 5px;
+}
+
+.rating span:hover,
+.rating span:hover ~ span {
+  color: #ffc107;
+}
+
+.rating .selected,
+.rating span.selected ~ span {
+  color: #ffc107;
+}
+
+.rating:hover span.selected,
+.rating:hover span.selected ~ span {
+  color: #e4e5e9;
+}
+
+.rating:hover span:hover,
+.rating:hover span:hover ~ span {
+  color: #ffc107;
+}
+
+/* 🎯 Estilos para promociones */
+.badge {
+  font-size: 0.75rem;
+}
+
+.alert-success {
+  border-left: 4px solid #28a745;
+}
+
+.text-success {
+  color: #28a745 !important;
+}
+
+/* Estilos para las filas de totales */
+.table tbody tr:nth-child(even) {
+  background-color: transparent;
+}
+
+/* Destacar fila de promoción */
+.table tbody tr[style*="background-color: #e8f5e8"] {
+  border-left: 4px solid #28a745;
+}
+
+/* Destacar fila de total */
+.table tbody tr[style*="background-color: #f8f9fa"] {
+  font-size: 1.1rem;
+}
+
+/* Animación sutil para el badge de promoción */
+.badge-success {
+  animation: subtle-pulse 3s infinite;
+}
+
+@keyframes subtle-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .font-size-base {
+    font-size: 0.9rem !important;
+  }
+  
+  .badge {
+    font-size: 0.7rem;
+    padding: 0.25rem 0.5rem;
+  }
+  
+  .alert {
+    padding: 0.75rem;
+  }
+  
+  .alert h6 {
+    font-size: 0.9rem;
+  }
+}
+
+/* Mejorar la visibilidad de los totales en móvil */
+@media (max-width: 576px) {
+  .table-responsive {
+    font-size: 0.875rem;
+  }
+  
+  .table td, .table th {
+    padding: 0.5rem 0.25rem;
+  }
+  
+  .py-3 {
+    padding-top: 1rem !important;
+    padding-bottom: 1rem !important;
+  }
+}

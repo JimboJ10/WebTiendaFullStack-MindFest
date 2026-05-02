@@ -1,0 +1,320 @@
+<app-sidebar></app-sidebar>
+
+<!-- Page title -->
+<div class="border-bottom pt-5 mt-2 mb-5">
+    <h1 class="mt-2 mt-md-4 mb-3 pt-5">
+        <i class="fa fa-tags text-success"></i> Promociones y Cupones
+    </h1>
+    <div class="d-flex flex-wrap flex-md-nowrap justify-content-between">
+        <p class="text-muted">Gestión completa de promociones, descuentos y cupones</p>
+        <p class="font-size-sm font-weight-medium pl-md-4">
+            <a class="text-nowrap" [routerLink]="['/panel/promociones/registro']">
+                <i class="fa fa-plus"></i> Nueva Promoción
+                <i class="fa fa-angle-right font-size-base align-middle ml-1"></i>
+            </a>
+        </p>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card box-shadow-sm mb-4" *ngIf="mostrar_filtros">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 style="margin-bottom: 0px;">
+                <i class="fa fa-filter"></i> Filtros de Búsqueda
+            </h5>
+            <button class="btn btn-outline-secondary btn-sm" (click)="mostrar_filtros = !mostrar_filtros">
+                <i class="fa fa-eye-slash"></i> Ocultar
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-lg-3 col-md-6 mb-3">
+                <label class="form-label">Buscar por código o nombre</label>
+                <input type="text" class="form-control" 
+                       [(ngModel)]="filtros.busqueda" 
+                       placeholder="Código o nombre..."
+                       (keyup.enter)="filtrar()">
+            </div>
+            <div class="col-lg-2 col-md-6 mb-3">
+                <label class="form-label">Estado</label>
+                <select class="form-control" [(ngModel)]="filtros.activo">
+                    <option value="">Todos</option>
+                    <option value="true">Activas</option>
+                    <option value="false">Inactivas</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6 mb-3">
+                <label class="form-label">Tipo de Descuento</label>
+                <select class="form-control" [(ngModel)]="filtros.tipo_descuento">
+                    <option value="">Todos</option>
+                    <option value="porcentaje">Porcentaje</option>
+                    <option value="monto_fijo">Monto Fijo</option>
+                    <option value="envio_gratis">Envío Gratis</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6 mb-3">
+                <label class="form-label">Desde</label>
+                <input type="date" class="form-control" [(ngModel)]="filtros.desde">
+            </div>
+            <div class="col-lg-2 col-md-6 mb-3">
+                <label class="form-label">Hasta</label>
+                <input type="date" class="form-control" [(ngModel)]="filtros.hasta">
+            </div>
+            <div class="col-lg-1 col-md-6 mb-3 d-flex align-items-end">
+                <div class="btn-group-vertical w-100">
+                    <button class="btn btn-primary btn-sm mb-1" (click)="filtrar()">
+                        <i class="fa fa-search"></i>
+                    </button>
+                    <button class="btn btn-secondary btn-sm" (click)="limpiar_filtros()">
+                        <i class="fa fa-refresh"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mostrar filtros cuando están ocultos -->
+<div class="card box-shadow-sm mb-4" *ngIf="!mostrar_filtros">
+    <div class="card-body text-center">
+        <button class="btn btn-outline-primary btn-sm" (click)="mostrar_filtros = true">
+            <i class="fa fa-filter"></i> Mostrar Filtros
+        </button>
+    </div>
+</div>
+
+<!-- Acciones rápidas -->
+<div class="card box-shadow-sm mb-4">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 style="margin-bottom: 0px;">
+                <i class="fa fa-cogs"></i> Acciones Rápidas
+            </h5>
+            <div class="btn-group">
+                <button class="btn btn-success btn-sm" [routerLink]="['/panel/promociones/registro']">
+                    <i class="fa fa-plus"></i> Nueva Promoción
+                </button>
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-info btn-sm dropdown-toggle" data-toggle="dropdown">
+                        <i class="fa fa-download"></i> Exportar
+                    </button>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" (click)="exportar_excel()">
+                            <i class="fa fa-file-excel-o text-success"></i> Excel
+                        </a>
+                        <a class="dropdown-item" (click)="exportar_pdf()">
+                            <i class="fa fa-file-pdf-o text-danger"></i> PDF
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading -->
+<div *ngIf="load_data" class="text-center py-5">
+    <div class="spinner-border spinner-border-lg text-primary" role="status">
+        <span class="sr-only">Cargando promociones...</span>
+    </div>
+    <p class="text-muted mt-3">Cargando promociones...</p>
+</div>
+
+<!-- Tabla de promociones -->
+<div class="card box-shadow-sm" *ngIf="!load_data">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 style="margin-bottom: 0px;">
+                <i class="fa fa-list"></i> Lista de Promociones ({{ promociones_filtradas.length }})
+            </h5>
+            <div class="d-flex align-items-center">
+                <label class="mr-2">Mostrar:</label>
+                <select class="form-control form-control-sm" style="width: auto;" [(ngModel)]="registros_por_pagina" (change)="aplicar_filtros()">
+                    <option [value]="5">5</option>
+                    <option [value]="10">10</option>
+                    <option [value]="25">25</option>
+                    <option [value]="50">50</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Barra de búsqueda adicional -->
+    <div class="card-body border-bottom">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <input type="text" class="form-control" 
+                           [(ngModel)]="filtro_busqueda" 
+                           (keyup)="aplicar_filtros()"
+                           placeholder="Buscar en la tabla...">
+                    <div class="input-group-append">
+                        <span class="input-group-text">
+                            <i class="fa fa-search"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive" *ngIf="promociones_filtradas.length > 0">
+            <table class="table table-hover mb-0">
+                <thead class="thead-light">
+                    <tr>
+                        <th style="cursor: pointer;" (click)="cambiar_orden('codigo')">
+                            Código <i class="fa" [ngClass]="obtener_icono_orden('codigo')"></i>
+                        </th>
+                        <th style="cursor: pointer;" (click)="cambiar_orden('nombre')">
+                            Nombre <i class="fa" [ngClass]="obtener_icono_orden('nombre')"></i>
+                        </th>
+                        <th style="cursor: pointer;" (click)="cambiar_orden('tipo_descuento')">
+                            Tipo <i class="fa" [ngClass]="obtener_icono_orden('tipo_descuento')"></i>
+                        </th>
+                        <th style="cursor: pointer;" (click)="cambiar_orden('valor_descuento')">
+                            Descuento <i class="fa" [ngClass]="obtener_icono_orden('valor_descuento')"></i>
+                        </th>
+                        <th style="cursor: pointer;" (click)="cambiar_orden('fecha_inicio')">
+                            Vigencia <i class="fa" [ngClass]="obtener_icono_orden('fecha_inicio')"></i>
+                        </th>
+                        <th style="cursor: pointer;" (click)="cambiar_orden('usos')">
+                            Usos <i class="fa" [ngClass]="obtener_icono_orden('usos')"></i>
+                        </th>
+                        <th style="cursor: pointer;" (click)="cambiar_orden('estado')">
+                            Estado <i class="fa" [ngClass]="obtener_icono_orden('estado')"></i>
+                        </th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let promocion of obtener_promociones_paginadas()">
+                        <td>
+                            <code class="text-primary font-weight-bold">{{ promocion.codigo }}</code>
+                        </td>
+                        <td>
+                            <div>
+                                <strong>{{ promocion.nombre }}</strong>
+                                <br>
+                                <small class="text-muted">{{ truncar_texto(promocion.descripcion, 40) }}</small>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge badge-outline-primary">
+                                {{ getTipoDescuentoText(promocion.tipo_descuento) }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <strong class="text-success">{{ formatearValorDescuento(promocion) }}</strong>
+                            <div *ngIf="promocion.descuento_maximo" class="small text-muted">
+                                Máx: ${{ promocion.descuento_maximo }}
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <div class="small">
+                                <strong>Inicio:</strong> {{ formatear_fecha_simple(promocion.fecha_inicio) }}<br>
+                                <strong>Fin:</strong> {{ formatear_fecha_simple(promocion.fecha_fin) }}
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <div class="progress mb-1" style="height: 15px;">
+                                <div class="progress-bar" 
+                                     [style.width]="promocion.limite_usos ? (promocion.total_usos / promocion.limite_usos * 100) + '%' : '100%'"
+                                     [ngClass]="{
+                                       'bg-success': !promocion.limite_usos || (promocion.total_usos / promocion.limite_usos * 100) < 70,
+                                       'bg-warning': promocion.limite_usos && (promocion.total_usos / promocion.limite_usos * 100) >= 70 && (promocion.total_usos / promocion.limite_usos * 100) < 90,
+                                       'bg-danger': promocion.limite_usos && (promocion.total_usos / promocion.limite_usos * 100) >= 90
+                                     }">
+                                </div>
+                            </div>
+                            <small class="text-muted">
+                                {{ promocion.total_usos || 0 }}{{ promocion.limite_usos ? '/' + promocion.limite_usos : '' }}
+                            </small>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge" [ngClass]="getBadgeClass(promocion.estado_promocion)">
+                                {{ promocion.estado_promocion }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group">
+                                <button class="btn btn-outline-primary btn-sm" 
+                                        [routerLink]="['/panel/promociones', promocion.promocionid]"
+                                        title="Ver detalles">
+                                    <i class="fa fa-eye"></i>
+                                </button>
+                                <button class="btn btn-outline-warning btn-sm" 
+                                        [routerLink]="['/panel/promociones/editar', promocion.promocionid]"
+                                        title="Editar">
+                                    <i class="fa fa-edit"></i>
+                                </button>
+                                <button class="btn btn-outline-secondary btn-sm" 
+                                        (click)="cambiar_estado(promocion)"
+                                        [title]="promocion.activo ? 'Desactivar' : 'Activar'">
+                                    <i class="fa" [ngClass]="promocion.activo ? 'fa-pause' : 'fa-play'"></i>
+                                </button>
+                                <button class="btn btn-outline-danger btn-sm" 
+                                        (click)="eliminar_promocion(promocion)"
+                                        title="Eliminar">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Sin resultados -->
+        <div *ngIf="promociones_filtradas.length === 0" class="text-center py-5">
+            <i class="fa fa-tags fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">No se encontraron promociones</h5>
+            <p class="text-muted">
+                {{ promociones.length === 0 ? 'Crea tu primera promoción para comenzar' : 'Intenta ajustar los filtros de búsqueda' }}
+            </p>
+            <button class="btn btn-primary" [routerLink]="['/panel/promociones/registro']" *ngIf="promociones.length === 0">
+                <i class="fa fa-plus"></i> Crear Promoción
+            </button>
+            <button class="btn btn-secondary" (click)="limpiar_filtros()" *ngIf="promociones.length > 0">
+                <i class="fa fa-refresh"></i> Limpiar Filtros
+            </button>
+        </div>
+    </div>
+
+    <!-- Paginación -->
+    <div class="card-footer" *ngIf="total_paginas > 1">
+        <div class="d-flex justify-content-between align-items-center">
+            <small class="text-muted">
+                Mostrando {{ (pagina_actual - 1) * registros_por_pagina + 1 }} a 
+                {{ Math.min(pagina_actual * registros_por_pagina, promociones_filtradas.length) }} 
+                de {{ promociones_filtradas.length }} registros
+            </small>
+            
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item" [class.disabled]="pagina_actual === 1">
+                        <button class="page-link" (click)="cambiar_pagina(pagina_actual - 1)" [disabled]="pagina_actual === 1">
+                            <i class="fa fa-angle-left"></i>
+                        </button>
+                    </li>
+                    
+                    <li class="page-item" 
+                        *ngFor="let pagina of [].constructor(total_paginas); let i = index" 
+                        [class.active]="i + 1 === pagina_actual">
+                        <button class="page-link" (click)="cambiar_pagina(i + 1)">
+                            {{ i + 1 }}
+                        </button>
+                    </li>
+                    
+                    <li class="page-item" [class.disabled]="pagina_actual === total_paginas">
+                        <button class="page-link" (click)="cambiar_pagina(pagina_actual + 1)" [disabled]="pagina_actual === total_paginas">
+                            <i class="fa fa-angle-right"></i>
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
