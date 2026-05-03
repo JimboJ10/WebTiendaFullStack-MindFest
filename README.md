@@ -94,6 +94,4 @@ git push -u origin main
 - No subir exports sensibles de base de datos o reportes personales.
 - Mantener solo archivos necesarios para ejecutar y entender el proyecto.
 
-## Notas para reclutadores
-
 Este repositorio está organizado para mostrar de forma clara la lógica completa del sistema: backend, panel administrativo y tienda pública. La separación de carpetas facilita revisar el flujo entre autenticación, administración y experiencia de compra.
