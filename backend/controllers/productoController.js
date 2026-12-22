@@ -147,10 +147,14 @@ const actualizarProducto = async (req, res) => {
         if (req.cover) portada = await saveCover(req.cover);
         client = await pool.connect();
         await client.query('BEGIN');
-        const existing = await client.query('SELECT portada FROM producto WHERE productoid = $1 FOR UPDATE', [id]);
+        const existing = await client.query('SELECT portada,stock FROM producto WHERE productoid = $1 FOR UPDATE', [id]);
         if (!existing.rowCount) {
             await client.query('ROLLBACK');
             return res.status(404).json({ error: 'Producto no encontrado' });
+        }
+        if (req.body.stockInicial != null && Number(req.body.stockInicial) !== existing.rows[0].stock) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({ error: 'Las existencias cambiaron. Vuelve a cargar el producto.' });
         }
         await client.query(
             'UPDATE producto SET titulo=$2, precio=$3, stock=$4, categoriaid=$5, descripcion=$6, ' +
@@ -328,7 +332,7 @@ const eliminarInventarioProducto = async (req, res) => {
              FROM inventario i
              JOIN producto p ON i.productoid = p.productoid
              LEFT JOIN proveedor pr ON i.proveedorid = pr.proveedorid
-             WHERE i.inventarioid = $1`,
+             WHERE i.inventarioid = $1 FOR UPDATE OF i, p`,
             [inventarioId]
         );
 
@@ -342,15 +346,12 @@ const eliminarInventarioProducto = async (req, res) => {
         // Eliminar el registro de inventario
         await client.query('DELETE FROM inventario WHERE inventarioid = $1', [inventarioId]);
 
-        // Actualizar stock total del producto
-        await client.query(
-            `UPDATE producto SET stock = (
-                SELECT COALESCE(SUM(cantidad), 0) 
-                FROM inventario 
-                WHERE productoid = $1
-            ) WHERE productoid = $1`,
-            [productoid]
-        );
+        const changed = await client.query(
+            'UPDATE producto SET stock=stock-$2 WHERE productoid=$1 AND stock >= $2', [productoid, cantidad]);
+        if (!changed.rowCount) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({ error: 'No se puede retirar una entrada ya consumida' });
+        }
 
         await client.query('COMMIT');
 
@@ -382,7 +383,7 @@ const registrarInventarioProducto = async (req, res) => {
             return res.status(400).json({ error: 'Debe seleccionar un proveedor válido' });
         }
 
-        if (!cantidad || cantidad <= 0) {
+        if (!Number.isSafeInteger(Number(cantidad)) || cantidad <= 0) {
             return res.status(400).json({ error: 'La cantidad debe ser mayor a 0' });
         }
 
@@ -404,6 +405,7 @@ const registrarInventarioProducto = async (req, res) => {
             return res.status(400).json({ error: 'El proveedor seleccionado no está activo' });
         }
 
+        await client.query('SELECT productoid FROM producto WHERE productoid=$1 FOR UPDATE', [productoid]);
         // Verificar si ya existe inventario para este producto y proveedor
         const inventarioExistente = await client.query(
             'SELECT inventarioid, cantidad FROM inventario WHERE productoid = $1 AND proveedorid = $2',
@@ -411,12 +413,9 @@ const registrarInventarioProducto = async (req, res) => {
         );
 
         if (inventarioExistente.rows.length > 0) {
-            // Actualizar cantidad existente
-            const nuevaCantidad = parseInt(inventarioExistente.rows[0].cantidad) + parseInt(cantidad);
-            
             await client.query(
-                'UPDATE inventario SET cantidad = $1 WHERE productoid = $2 AND proveedorid = $3',
-                [nuevaCantidad, productoid, proveedor]
+                'UPDATE inventario SET cantidad = cantidad + $1 WHERE inventarioid=$2',
+                [cantidad, inventarioExistente.rows[0].inventarioid]
             );
         } else {
             // Insertar nuevo registro de inventario
@@ -426,15 +425,7 @@ const registrarInventarioProducto = async (req, res) => {
             );
         }
 
-        // Actualizar stock total del producto
-        await client.query(
-            `UPDATE producto SET stock = (
-                SELECT COALESCE(SUM(cantidad), 0) 
-                FROM inventario 
-                WHERE productoid = $1
-            ) WHERE productoid = $1`,
-            [productoid]
-        );
+        await client.query('UPDATE producto SET stock=stock+$2 WHERE productoid=$1', [productoid, cantidad]);
 
         // Obtener el stock actualizado
         const stockActualizado = await client.query(

@@ -37,7 +37,7 @@ WebTienda/
 1. Entra a `backend/`.
 2. Crea tu archivo `.env` a partir de `.env.example`.
 3. Instala dependencias con `npm ci`, incluidas las dependencias opcionales de Sharp para tu plataforma.
-4. Aplica la [migración de permisos y auditoría](#permisos-y-auditoría) en la base de la aplicación y configura la cuenta de la API.
+4. Aplica la [migración de permisos y auditoría](#permisos-y-auditoría), configura la cuenta de la API y ejecuta la [migración de ventas y pagos](#ventas-y-pagos-de-las-fases-7-a-9).
 5. Arranca el servidor con `npm start`.
 
 Variables esperadas en el backend:
@@ -132,6 +132,27 @@ El propietario puede consultar las dos bitácoras en el esquema `seguridad`. La 
 - La API admite hasta 600 solicitudes y 120 escrituras por minuto por IP. Se mantienen límites adicionales por operación. Socket.IO admite 60 aperturas por minuto por IP y 8 conexiones simultáneas por sesión. Las salas se asignan según la sesión y los clientes solo reciben notificaciones. Los límites se aplican por proceso. Si hay un proxy inverso, configura los límites también en el proxy y valida la IP de origen antes de delegar su identificación.
 - Helmet protege las respuestas de la API. Las páginas Angular requieren sus propias cabeceras en el servidor web que las publica. CORS admite los dos orígenes configurados. La política de recursos exige que las aplicaciones y sus imágenes pertenezcan al mismo sitio.
 - Las portadas admiten JPEG, PNG, GIF y WebP de hasta 4 MiB, 24 millones de píxeles en total y 150 cuadros. La API comprueba y recodifica las imágenes nuevas como WebP con nombre aleatorio. Al reemplazar o eliminar una portada, solo retira archivos generados por este flujo que ya no tengan referencias. Mantén `backend/uploads/productos` en un volumen persistente con copia de seguridad. Se conservan las portadas anteriores.
+
+### Ventas y pagos de las fases 7 a 9
+
+Desde `backend/`, después de `db/security.sql`, haz una copia con `pg_dump -Fc` y comprueba su restauración en una base aislada. Ejecuta `psql -X -v ON_ERROR_STOP=1 -h localhost -p 5432 -U propietario -d base_tienda -f db/checkout.sql` con el host, puerto y base correspondientes. La migración es transaccional. Si encuentra transacciones duplicadas, cantidades inválidas o líneas repetidas en un carrito, corrige los registros con el responsable de la base y repite la migración. Conserva el respaldo fuera del repositorio. Publica backend y tienda juntos.
+
+#### Configurar PayPal
+
+1. Usa una aplicación de [PayPal Sandbox](https://developer.paypal.com/dashboard/applications/sandbox). Define `PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_MERCHANT_ID` y `PAYPAL_WEBHOOK_ID` en el entorno de la API. El ID del comercio corresponde al vendedor. Solo el identificador público del cliente llega al SDK del navegador. Si faltan valores, la tienda conserva el carrito y desactiva el pago.
+2. Registra una URL HTTPS pública para `POST /pagos/paypal/webhook` en esa misma aplicación. Suscribe `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.REFUNDED` y `PAYMENT.CAPTURE.REVERSED`. La API valida la firma con PayPal y consulta la orden antes de liquidarla. El simulador de notificaciones del proveedor no permite verificar la firma por este método. Prueba con una compra Sandbox y verifica los eventos en su panel. Consulta la [guía de webhooks](https://developer.paypal.com/api/rest/webhooks/rest/).
+3. Comprueba el importe en USD, destinatario, inventario, factura, promoción y movimientos de caja. La tienda gestiona la dirección de entrega. Revisa esa política con el comercio antes de operar con dinero real. Para producción se exigen `NODE_ENV=production`, `PAYPAL_MODE=live` y las credenciales del entorno correspondiente.
+
+#### Operación y conciliación
+
+- Los precios salen del catálogo, las cantidades del carrito autenticado y las tarifas del servidor en `services/checkout.js`. Se mantienen las opciones de 0, 16 y 25 USD y la política fiscal anterior. El total mostrado debe coincidir con el del servidor. La orden se vuelve a validar y reserva al aprobarla, antes de la captura. Una orden sin reserva caduca a los 15 minutos.
+- Si la respuesta es incierta, conserva la reserva. El cliente puede comprobarla en el carrito. Solo se reintenta una captura aprobada dentro de la ventana de la orden con la misma [clave de idempotencia](https://developer.paypal.com/api/rest/reference/idempotency/). Una denegación confirmada devuelve el stock. La venta, sus detalles, el cupón, el asiento y la caja se confirman en una transacción. Las cuentas contables requeridas son 1102, 4101, 4103 y 5105.
+- El propietario debe revisar periódicamente `SELECT orden, estado, creado, ventaid, revision FROM pago_orden WHERE estado='reservada' OR revision ORDER BY creado`. Contrasta estos casos y los avisos de `pago_aviso` con el panel de PayPal. Si falta la comisión efectiva se registra una estimación según `comision_paypal` y se marca para revisión. Si una orden no se puede conciliar, investiga antes de liberar el inventario o repetir el pago.
+- Cancelar una venta antes del envío restaura una vez las existencias. **El reembolso en PayPal y el ajuste contable de la devolución son operaciones separadas y manuales.** Las devoluciones y reversiones detectadas quedan para revisión. Los importes históricos se conservan. `venta.subtotal` sigue representando el total final con envío. `producto.stock` registra unidades disponibles y las filas de inventario representan entradas por proveedor.
+
+#### Pruebas de integración
+
+Para probar con datos ficticios, restaura una copia en el PostgreSQL local aislado de puerto 55432, con nombre `qa789_AAAAMMDD_HHMMSS` y permisos de la API. Aplica la migración sobre esa copia. En una consola PowerShell temporal dentro de `backend/`, establece `$env:QA_CHECKOUT_DB` con el nombre de la copia y ejecuta `npm test`. El ensayo guarda datos de prueba en la copia y sustituye las llamadas a PayPal. Sin esa variable se omite la prueba de integración PostgreSQL.
 
 ### Verificación
 

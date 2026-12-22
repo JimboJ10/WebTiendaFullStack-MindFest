@@ -156,7 +156,10 @@
                 <div class="accordion-alt" id="payment-methods">
 
                   <!-- Card: PayPal -->
-                  <div class="card mb-3 px-4 py-3 border rounded box-shadow-sm" #paypal></div>
+                  <div *ngIf="avisoPago" class="alert alert-info" role="status">{{ avisoPago }}</div>
+                  <button type="button" *ngIf="pendiente" class="btn btn-primary mb-3"
+                          [disabled]="loading" (click)="confirmarPago(pendiente)">Comprobar pago</button>
+                  <div [hidden]="pendiente" #paypal></div>
                   
                 </div>
               </div>
@@ -207,7 +210,7 @@
                     <span class="h5 mb-0">${{total_pagar| number:'1.2-2'}}</span>
                   </div>
                 </div>
-                <app-aplicar-promocion 
+                <app-aplicar-promocion *ngIf="carrito_arr.length"
                   [carrito]="carrito_arr"
                   [totalCarrito]="subtotal"
                   [usuarioid]="usuarioid"

@@ -55,8 +55,8 @@ const obtener_metricas_generales = async (req, res) => {
         const ventasResult = await pool.query(`
             SELECT 
                 COUNT(*) as total_ventas,
-                COALESCE(SUM(subtotal + envioprecio), 0) as monto_total_ventas,
-                AVG(subtotal + envioprecio) as promedio_venta
+                COALESCE(SUM(subtotal), 0) as monto_total_ventas,
+                AVG(subtotal) as promedio_venta
             FROM venta 
             WHERE fecha >= CURRENT_DATE - INTERVAL '30 days'
         `);
@@ -113,7 +113,7 @@ const obtener_grafico_ventas = async (req, res) => {
                     SELECT 
                         TO_CHAR(fecha, 'YYYY-MM-DD') as fecha,
                         COUNT(*) as cantidad_ventas,
-                        COALESCE(SUM(subtotal + envioprecio), 0) as total_ventas
+                        COALESCE(SUM(subtotal), 0) as total_ventas
                     FROM venta 
                     WHERE fecha >= CURRENT_DATE - INTERVAL '7 days'
                     GROUP BY TO_CHAR(fecha, 'YYYY-MM-DD')
@@ -125,7 +125,7 @@ const obtener_grafico_ventas = async (req, res) => {
                     SELECT 
                         TO_CHAR(fecha, 'YYYY-"W"WW') as fecha,
                         COUNT(*) as cantidad_ventas,
-                        COALESCE(SUM(subtotal + envioprecio), 0) as total_ventas
+                        COALESCE(SUM(subtotal), 0) as total_ventas
                     FROM venta 
                     WHERE fecha >= CURRENT_DATE - INTERVAL '8 weeks'
                     GROUP BY TO_CHAR(fecha, 'YYYY-"W"WW')
@@ -137,7 +137,7 @@ const obtener_grafico_ventas = async (req, res) => {
                     SELECT 
                         TO_CHAR(fecha, 'YYYY-MM') as fecha,
                         COUNT(*) as cantidad_ventas,
-                        COALESCE(SUM(subtotal + envioprecio), 0) as total_ventas
+                        COALESCE(SUM(subtotal), 0) as total_ventas
                     FROM venta 
                     WHERE fecha >= CURRENT_DATE - INTERVAL '12 months'
                     GROUP BY TO_CHAR(fecha, 'YYYY-MM')
@@ -149,7 +149,7 @@ const obtener_grafico_ventas = async (req, res) => {
                     SELECT 
                         TO_CHAR(fecha, 'YYYY') as fecha,
                         COUNT(*) as cantidad_ventas,
-                        COALESCE(SUM(subtotal + envioprecio), 0) as total_ventas
+                        COALESCE(SUM(subtotal), 0) as total_ventas
                     FROM venta 
                     GROUP BY TO_CHAR(fecha, 'YYYY')
                     ORDER BY fecha
@@ -160,7 +160,7 @@ const obtener_grafico_ventas = async (req, res) => {
                     SELECT 
                         TO_CHAR(fecha, 'YYYY-MM') as fecha,
                         COUNT(*) as cantidad_ventas,
-                        COALESCE(SUM(subtotal + envioprecio), 0) as total_ventas
+                        COALESCE(SUM(subtotal), 0) as total_ventas
                     FROM venta 
                     WHERE fecha >= CURRENT_DATE - INTERVAL '6 months'
                     GROUP BY TO_CHAR(fecha, 'YYYY-MM')
@@ -246,7 +246,7 @@ const obtener_actividad_reciente = async (req, res) => {
             SELECT 
                 'venta' as tipo,
                 v.ventaid as id,
-                CONCAT('Nueva venta #', v.nventa, ' por $', v.subtotal + v.envioprecio) as descripcion,
+                CONCAT('Nueva venta #', v.nventa, ' por $', v.subtotal) as descripcion,
                 v.fecha as fecha_actividad,
                 u.nombres || ' ' || u.apellidos as usuario_info
             FROM venta v
@@ -310,8 +310,8 @@ const obtener_resumen_ventas_hoy = async (req, res) => {
         const query = `
             SELECT 
                 COUNT(*) as ventas_hoy,
-                COALESCE(SUM(subtotal + envioprecio), 0) as ingresos_hoy,
-                AVG(subtotal + envioprecio) as promedio_venta_hoy,
+                COALESCE(SUM(subtotal), 0) as ingresos_hoy,
+                AVG(subtotal) as promedio_venta_hoy,
                 COUNT(DISTINCT usuarioid) as clientes_compraron_hoy
             FROM venta 
             WHERE DATE(fecha) = CURRENT_DATE
@@ -323,7 +323,7 @@ const obtener_resumen_ventas_hoy = async (req, res) => {
         const queryAyer = `
             SELECT 
                 COUNT(*) as ventas_ayer,
-                COALESCE(SUM(subtotal + envioprecio), 0) as ingresos_ayer
+                COALESCE(SUM(subtotal), 0) as ingresos_ayer
             FROM venta 
             WHERE DATE(fecha) = CURRENT_DATE - INTERVAL '1 day'
         `;

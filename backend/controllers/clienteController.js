@@ -329,14 +329,14 @@ const obtenerDetallesCliente = async (req, res) => {
                 d.ciudad,
                 d.telefono,
                 -- 🎯 DATOS DE PROMOCIÓN
-                COALESCE(pu.monto_descuento, 0) as descuento_promocion,
+                COALESCE(v.descuento_total, pu.monto_descuento, 0) as descuento_promocion,
                 p_promo.codigo as codigo_promocion,
                 p_promo.nombre as nombre_promocion,
                 p_promo.tipo_descuento,
                 -- Datos del producto
                 p.productoid,
                 p.titulo,
-                p.precio,
+                dv.subtotal / NULLIF(dv.cantidad,0) AS precio,
                 p.stock,
                 p.descripcion,
                 p.contenido,

@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { ClienteService } from '../../services/cliente.service';
 import { GLOBAL } from '../../services/GLOBAL';
-import { GuestService } from '../../services/guest.service';
+import { firstValueFrom, timeout } from 'rxjs';
 import { Router } from '@angular/router';
 
 declare var iziToast: any;
@@ -32,16 +32,10 @@ export class CarritoComponent implements OnInit {
 
   constructor(
     private _clienteService: ClienteService,
-    private _guestService: GuestService,
     private _router: Router
   ) {
     this.url = GLOBAL.url;
 
-    this._guestService.get_envios().subscribe(
-      response => {
-        this.envios = response;
-      }
-    );
   }
 
   ngOnInit(): void {
@@ -94,64 +88,85 @@ export class CarritoComponent implements OnInit {
     }
   }
 
-  configurarPayPal() {
-    if (!paypal) {
-      console.error('PayPal SDK no está disponible.');
-      return;
-    }
+  avisoPago = '';
+  pendiente = '';
 
-    paypal.Buttons({
-      style: {
-        layout: 'horizontal',
-      },
-      createOrder: (data: any, actions: any) => {
-        if (!this.direccion_principal || !this.direccion_principal.direccionid) {
-          iziToast.error({
-            title: 'Error',
-            titleColor: '#FF0000',
-            color: '#FFF',
-            class: 'text-danger',
-            position: 'topRight',
-            message: 'Debe proporcionar una dirección de envío antes de proceder con el pago.',
-          });
-          return actions.reject();
-        }
-
-        if (this.carrito_arr.length === 0) {
-          iziToast.error({
-            title: 'Error',
-            titleColor: '#FF0000',
-            color: '#FFF',
-            class: 'text-danger',
-            position: 'topRight',
-            message: 'No hay productos en el carrito.',
-          });
-          return actions.reject();
-        }
-
-        const total = typeof this.total_pagar === 'number' ? this.total_pagar.toFixed(2) : '0.00';
-        return actions.order.create({
-          purchase_units: [{
-            description: 'Compra en MinduFest',
-            amount: {
-              currency_code: 'USD',
-              value: total,
-            },
-          }],
+  async configurarPayPal() {
+    try {
+      const config = await firstValueFrom(this._clienteService.configuracionPago());
+      this.envios = config.envios;
+      if (!config.clientId) {
+        this.avisoPago = 'El pago con PayPal no está disponible en este momento. Tu carrito seguirá guardado.';
+        return;
+      }
+      if (config.pending) {
+        this.pendiente = config.pending;
+        this.avisoPago = 'Tienes una compra pendiente de confirmación. Comprueba su estado antes de volver a pagar.';
+        return;
+      }
+      if (typeof paypal === 'undefined') {
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://www.paypal.com/sdk/js?currency=USD&intent=capture&client-id=' + encodeURIComponent(config.clientId);
+          script.onload = () => resolve();
+          script.onerror = () => reject();
+          document.head.appendChild(script);
         });
-      },
-      onApprove: async (data: any, actions: any) => {
-        this.loading = true;
-        const order = await actions.order.capture();
-        this.registrarVenta(order);
-      },
-      onError: (err: any) => {
-        console.error('PayPal error:');
-      },
-      onCancel: (data: any, actions: any) => {
+      }
+      await paypal.Buttons({
+        style: { layout: 'horizontal' },
+        createOrder: async () => {
+          this.avisoPago = '';
+          if (!this.direccionValida || !this.carrito_arr.length) {
+            this.avisoPago = 'Comprueba tu dirección de envío y los productos del carrito.';
+            throw new Error('Compra incompleta');
+          }
+          try {
+            const result = await firstValueFrom(this._clienteService.crearOrden({
+              direccionid: this.direccion_principal.direccionid,
+              envio_titulo: this.envio_titulo,
+              cupon: this.promocionAplicada?.codigo || '',
+              total_esperado: Math.round(this.total_pagar * 100)
+            }));
+            return result.id;
+          } catch (err: any) {
+            this.avisoPago = err.error?.error || 'No se pudo iniciar el pago. Revisa tu carrito.';
+            this.actualizarCarrito();
+            throw err;
+          }
+        },
+        onApprove: (data: any) => this.confirmarPago(data.orderID),
+        onError: () => {
+          this.loading = false;
+          this.avisoPago ||= 'No pudimos conectar con PayPal. Inténtalo más tarde.';
+        }
+      }).render(this.paypalElement.nativeElement);
+    } catch {
+      this.avisoPago = 'No se pudo cargar PayPal. Tu carrito seguirá guardado.';
+    }
+  }
 
-      },
-    }).render(this.paypalElement.nativeElement);
+  async confirmarPago(orderID: string) {
+    if (this.loading || !orderID) return;
+    this.loading = true;
+    try {
+      const venta = await firstValueFrom(this._clienteService.registrarVenta({ orderID }));
+      this.pendiente = '';
+      if (venta.nueva) {
+        try {
+          await firstValueFrom(this._clienteService.enviarCorreoCompra(venta.ventaid).pipe(timeout(8000)));
+        } catch {
+          iziToast.info({ message: 'Compra confirmada. No se pudo confirmar el envío del correo.' });
+        }
+      }
+      iziToast.success({ message: 'Compra confirmada. Consulta los detalles en tus pedidos.' });
+      this._router.navigate(['/cuenta/ordenes']);
+    } catch (err: any) {
+      this.avisoPago = err.error?.error || 'No se pudo confirmar el pago. Revisa tus pedidos antes de volver a pagar.';
+      this.pendiente = orderID;
+    } finally {
+      this.loading = false;
+    }
   }
 
   init_data(){
@@ -172,141 +187,6 @@ export class CarritoComponent implements OnInit {
     this.calcular_total();
   }
   
-
-  registrarVenta(order: any) {
-    const data = {
-      usuarioid: this.usuarioid,
-      carrito_arr: this.carrito_arr,
-      direccionid: this.direccion_principal.direccionid,
-      transaccion: order.id,
-      cupon: this.promocionAplicada?.codigo || '',
-      nota: '', // Información adicional
-      precio_envio: this.promocionAplicada?.promocion?.tipo_descuento === 'envio_gratis' ? 0 : this.precio_envio,
-      envio_titulo: this.envio_titulo,
-      promocion_aplicada: this.promocionAplicada?.promocion || null,
-      descuento_promocion: this.descuentoPromocion || 0
-    };
-  
-    this._clienteService.registrarVenta(data).subscribe(
-      response => {
-        if (response.ventaid) {
-          this._clienteService.enviarCorreoCompra(response.ventaid).subscribe(
-            res => {
-              setTimeout(() => {
-                this.loading = false;
-                iziToast.show({
-                  title: 'Éxito',
-                  titleColor: '#1DC74C',
-                  class: 'text-success',
-                  position: 'topRight',
-                  message: 'Compra realizada con éxito. Se ha enviado una factura a su correo.'
-                });
-                this._router.navigate(['/cuenta/ordenes']);
-              }, 1000);
-            },
-            err => {
-              this.loading = false;
-              console.error('Error al enviar el correo:');
-              iziToast.show({
-                title: 'Error',
-                titleColor: '#FF0000',
-                class: 'text-danger',
-                position: 'topRight',
-                message: 'Hubo un problema al enviar la factura por correo.'
-              });
-            }
-          );
-        } else {
-          this.loading = false;
-          iziToast.show({
-            title: 'Error',
-            titleColor: '#FF0000',
-            class: 'text-danger',
-            position: 'topRight',
-            message: 'Hubo un problema al registrar la venta.'
-          });
-        }
-      },
-      error => {
-        this.loading = false;
-        console.error('Error al registrar la venta:');
-        iziToast.show({
-          title: 'Error',
-          titleColor: '#FF0000',
-          class: 'text-danger',
-          position: 'topRight',
-          message: 'Hubo un problema al realizar la compra.'
-        });
-      }
-    );
-  }
-
-  realizarCompra() {
-    this.loading = true;
-    const data = {
-      usuarioid: this.usuarioid,
-      carrito_arr: this.carrito_arr,
-      direccionid: this.direccion_principal.direccionid,
-      transaccion: 'PAYPAL',
-      cupon: '',
-      nota: '',
-      precio_envio: this.precio_envio,
-      envio_titulo: this.envio_titulo
-    };
-
-    this._clienteService.registrarVenta(data).subscribe(
-      response => {
-        if (response.ventaid) {
-          this._clienteService.enviarCorreoCompra(response.ventaid).subscribe({
-            next: (res) => {
-                setTimeout(() => {
-                    this.loading = false;
-                    iziToast.show({
-                        title: 'Éxito',
-                        titleColor: '#1DC74C',
-                        class: 'text-success',
-                        position: 'topRight',
-                        message: 'Compra realizada con éxito. Se ha enviado una factura a su correo.'
-                    });
-                    this._router.navigate(['/cuenta/ordenes']);
-                }, 1000);
-            },
-            error: (err) => {
-                this.loading = false;
-                console.error('Error al enviar el correo:');
-                iziToast.show({
-                    title: 'Error',
-                    titleColor: '#FF0000',
-                    class: 'text-danger',
-                    position: 'topRight',
-                    message: `Error al enviar el correo: ${err.error?.details || 'Error desconocido'}`
-                });
-            }
-          });
-        } else {
-          this.loading = false;
-          iziToast.show({
-            title: 'Error',
-            titleColor: '#FF0000',
-            class: 'text-danger',
-            position: 'topRight',
-            message: 'Hubo un problema al registrar la venta.'
-          });
-        }
-      },
-      error => {
-        this.loading = false;
-        console.error('Error al registrar la venta:');
-        iziToast.show({
-          title: 'Error',
-          titleColor: '#FF0000',
-          class: 'text-danger',
-          position: 'topRight',
-          message: 'Hubo un problema al realizar la compra.'
-        });
-      }
-    );
-  }
 
   eliminar_item(id: any): void {
     this._clienteService.eliminarCarritoCliente(id).subscribe(

@@ -94,6 +94,14 @@ export class ClienteService {
     return this.http.get(`${this.apiUrl}/obtener_direccion_principal_cliente/${id}`, { headers });
   }
   
+  configuracionPago(): Observable<any> {
+    return this.http.get(this.apiUrl + '/pagos/configuracion');
+  }
+
+  crearOrden(data: any): Observable<any> {
+    return this.http.post(this.apiUrl + '/pagos/orden', data);
+  }
+
   registrarVenta(data: any): Observable<any> {
     const headers = this.getAuthHeaders();
     return this.http.post(`${this.apiUrl}/registrar_venta`, data, { headers });

@@ -56,7 +56,7 @@ export class UpdateProductoComponent implements OnInit {
     this._productoService.obtenerProducto(id, this.token).subscribe(
       response => {
         if (response) {
-          this.producto = response;
+          this.producto = { ...response, stockInicial: response.stock };
           this.producto.categoria = response.categoriaid.toString();
           this.imgSelect = `${this.url}obtener_portada/${response.portada.split('/').pop()}`;
 

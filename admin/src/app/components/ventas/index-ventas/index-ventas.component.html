@@ -58,7 +58,7 @@
                             Cambiar Estado
                         </button>
                         <div class="dropdown-menu">
-                            <button *ngFor="let estado of estados" 
+                            <button *ngFor="let estado of estados" [disabled]="!puedeCambiar(venta.estado, estado.nombre)"
                                     class="dropdown-item" 
                                     type="button"
                                     (click)="$event.preventDefault(); abrirModalNota(venta, estado)">
@@ -150,4 +150,4 @@
           [collectionSize]="ventas.length"
          > </ngb-pagination>
      </div>
-</div> 
+</div>

@@ -125,6 +125,15 @@ export class IndexVentasComponent implements OnInit {
     );
   }
 
+  puedeCambiar(actual: string, siguiente: string): boolean {
+    const opciones: Record<string,string[]> = {
+      Procesando: ['Confirmado','Enviado','Entregado','Cancelado'],
+      Confirmado: ['Enviado','Entregado','Cancelado'],
+      Enviado: ['Entregado']
+    };
+    return opciones[actual]?.includes(siguiente) ?? false;
+  }
+
   abrirModalNota(venta: any, estado: any) {
      // Debug
     this.ventaSeleccionada = venta;
@@ -168,7 +177,7 @@ export class IndexVentasComponent implements OnInit {
         response => {
             iziToast.success({
                 title: 'OK',
-                message: 'Estado actualizado correctamente',
+                message: response.stock_restaurado ? 'Stock restaurado. Revisa el reembolso en PayPal.' : 'Estado actualizado correctamente',
                 position: 'topRight'
             });
             this.cargarVentas();

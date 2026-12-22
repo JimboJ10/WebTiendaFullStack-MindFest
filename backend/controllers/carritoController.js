@@ -5,7 +5,10 @@ function notifyCart(req) {
 }
 
 const agregarCarritoCliente = async(req, res) => {
-    const { usuarioid, productoid, cantidad, precio } = req.body;
+    const { usuarioid, productoid } = req.body;
+    const cantidad = Number(req.body.cantidad);
+    if (!Number.isSafeInteger(cantidad) || cantidad < 1 || cantidad > 2147483647)
+        return res.status(400).json({ message: 'Cantidad inválida' });
 
     try {
 
@@ -26,9 +29,12 @@ const agregarCarritoCliente = async(req, res) => {
         }
 
 
-        await pool.query(
-            'INSERT INTO carrito (usuarioid, productoid, cantidad, precio) VALUES ($1, $2, $3, $4)', [usuarioid, productoid, cantidad, precio]
+        const added = await pool.query(
+            'INSERT INTO carrito (usuarioid, productoid, cantidad, precio) ' +
+            'SELECT $1, productoid, $3, precio FROM producto WHERE productoid=$2 AND stock >= $3 ' +
+            'ON CONFLICT (usuarioid, productoid) DO NOTHING', [usuarioid, productoid, cantidad]
         );
+        if (!added.rowCount) return res.status(409).json({ message: 'Sin disponibilidad o producto ya añadido' });
 
         notifyCart(req);
         res.status(201).json({ message: 'Producto agregado al carrito exitosamente' });
@@ -70,7 +76,7 @@ const obtenerCarritoCliente = async(req, res) => {
                 c.usuarioid, 
                 p.*, 
                 c.cantidad, 
-                c.precio AS precio_carrito, 
+                p.precio AS precio_carrito,
                 cat.nombrecategoria
              FROM carrito c
              JOIN producto p ON c.productoid = p.productoid
@@ -108,8 +114,9 @@ const incrementarCantidadCarrito = async(req, res) => {
     const { id } = req.params; // El id del producto en el carrito
     try {
         // Actualizamos la cantidad de un producto en el carrito
-        const result = await pool.query('UPDATE carrito SET cantidad = cantidad + 1 WHERE carritoid = $1 AND usuarioid = $2 RETURNING *', [id, req.user.id]);
-        if (result.rowCount) notifyCart(req);
+        const result = await pool.query('UPDATE carrito c SET cantidad = c.cantidad + 1 FROM producto p WHERE c.carritoid = $1 AND c.usuarioid = $2 AND p.productoid=c.productoid AND p.stock>c.cantidad RETURNING c.*', [id, req.user.id]);
+        if (!result.rowCount) return res.status(409).json({ error: 'Cantidad no disponible' });
+        notifyCart(req);
         res.json(result.rows[0]);
     } catch (error) {
         console.error('Error en carritoController');

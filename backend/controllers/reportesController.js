@@ -13,9 +13,9 @@ const reporteVentasPeriodo = async (req, res) => {
                 v.ventaid,
                 v.nventa,
                 v.fecha,
-                v.subtotal,
+                v.subtotal - COALESCE(v.envioprecio,0) AS subtotal,
                 v.envioprecio,
-                (v.subtotal + COALESCE(v.envioprecio, 0)) as total,
+                (v.subtotal) as total,
                 u.nombres || ' ' || u.apellidos as cliente,
                 u.email,
                 ev.nombre as estado,
@@ -50,11 +50,11 @@ const reporteVentasPeriodo = async (req, res) => {
         const resumenQuery = `
             SELECT 
                 COUNT(v.ventaid) as total_ventas,
-                COALESCE(SUM(v.subtotal + COALESCE(v.envioprecio, 0)), 0) as total_facturado,
-                COALESCE(AVG(v.subtotal + COALESCE(v.envioprecio, 0)), 0) as promedio_venta,
+                COALESCE(SUM(v.subtotal), 0) as total_facturado,
+                COALESCE(AVG(v.subtotal), 0) as promedio_venta,
                 COALESCE(SUM(dv.cantidad), 0) as total_productos_vendidos
             FROM venta v
-            LEFT JOIN detalleventa dv ON v.ventaid = dv.ventaid
+            LEFT JOIN (SELECT ventaid,SUM(cantidad) AS cantidad FROM detalleventa GROUP BY ventaid) dv ON v.ventaid=dv.ventaid
             ${whereClause}
         `;
         
@@ -156,15 +156,15 @@ const reporteVentasCliente = async (req, res) => {
                 COALESCE(u.telefono, '') as telefono,
                 COALESCE(u.dni, '') as dni,
                 COUNT(v.ventaid) as total_compras,
-                COALESCE(SUM(v.subtotal + COALESCE(v.envioprecio, 0)), 0) as total_gastado,
-                COALESCE(AVG(v.subtotal + COALESCE(v.envioprecio, 0)), 0) as promedio_compra,
+                COALESCE(SUM(v.subtotal), 0) as total_gastado,
+                COALESCE(AVG(v.subtotal), 0) as promedio_compra,
                 MAX(v.fecha) as ultima_compra,
                 MIN(v.fecha) as primera_compra,
                 COALESCE(SUM(dv.cantidad), 0) as total_productos_comprados,
                 COALESCE(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - MAX(v.fecha))) / 3600, 0) as horas_sin_comprar
             FROM usuario u
             INNER JOIN venta v ON u.usuarioid = v.usuarioid
-            LEFT JOIN detalleventa dv ON v.ventaid = dv.ventaid
+            LEFT JOIN (SELECT ventaid,SUM(cantidad) AS cantidad FROM detalleventa GROUP BY ventaid) dv ON v.ventaid=dv.ventaid
         `;
         
         const params = [];
@@ -615,15 +615,15 @@ const reporteEstadoPagos = async (req, res) => {
                 u.email,
                 u.telefono,
                 u.pais,
-                (v.subtotal + COALESCE(v.envioprecio, 0)) as total_venta,
+                (v.subtotal) as total_venta,
                 CASE 
                     WHEN v.transaccion IS NOT NULL AND v.transaccion != '' 
-                    THEN (v.subtotal + COALESCE(v.envioprecio, 0))
+                    THEN (v.subtotal)
                     ELSE 0
                 END as pagado,
                 CASE 
                     WHEN v.transaccion IS NULL OR v.transaccion = '' 
-                    THEN (v.subtotal + COALESCE(v.envioprecio, 0))
+                    THEN (v.subtotal)
                     ELSE 0
                 END as saldo_pendiente,
                 EXTRACT(DAYS FROM CURRENT_DATE - v.fecha) as dias_transcurridos,
@@ -649,7 +649,7 @@ const reporteEstadoPagos = async (req, res) => {
             JOIN usuario u ON v.usuarioid = u.usuarioid
             JOIN estado_venta ev ON v.estadoid = ev.estadoid
             WHERE v.fecha <= $1
-            AND (v.subtotal + COALESCE(v.envioprecio, 0)) > 0
+            AND (v.subtotal) > 0
             ORDER BY v.fecha DESC
         `;
         
@@ -665,9 +665,9 @@ const reporteEstadoPagos = async (req, res) => {
                 COUNT(CASE WHEN v.estadoid = 5 THEN 1 END) as ventas_canceladas,
                 COUNT(CASE WHEN v.estadoid IN (1,2,3) THEN 1 END) as en_proceso,
                 SUM(CASE WHEN v.transaccion IS NOT NULL AND v.transaccion != '' 
-                    THEN (v.subtotal + COALESCE(v.envioprecio, 0)) ELSE 0 END) as total_cobrado,
+                    THEN (v.subtotal) ELSE 0 END) as total_cobrado,
                 SUM(CASE WHEN v.transaccion IS NULL OR v.transaccion = '' 
-                    THEN (v.subtotal + COALESCE(v.envioprecio, 0)) ELSE 0 END) as total_perdido,
+                    THEN (v.subtotal) ELSE 0 END) as total_perdido,
                 COUNT(DISTINCT v.usuarioid) as clientes_afectados
             FROM venta v
             JOIN estado_venta ev ON v.estadoid = ev.estadoid
@@ -1007,8 +1007,8 @@ const dashboardReportes = async (req, res) => {
         const ventasQuery = `
             SELECT 
                 COUNT(*) as total_ventas,
-                COALESCE(SUM(subtotal + COALESCE(envioprecio, 0)), 0) as total_facturado,
-                COALESCE(AVG(subtotal + COALESCE(envioprecio, 0)), 0) as promedio_venta
+                COALESCE(SUM(subtotal), 0) as total_facturado,
+                COALESCE(AVG(subtotal), 0) as promedio_venta
             FROM venta 
             WHERE fecha >= $1
         `;

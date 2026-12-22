@@ -12,6 +12,8 @@ server.headersTimeout = 15000;
 app.set('io', protectedSocket(server));
 protectHttp(app);
 app.use(audit);
+// Única entrada servidor a servidor. La firma se valida contra PayPal.
+app.post('/pagos/paypal/webhook', express.json({ limit: '100kb' }), require('./controllers/checkoutController').webhook);
 app.use(browserSession);
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false }));
@@ -78,6 +80,7 @@ async function start() {
             OR has_table_privilege('seguridad.eventos', 'UPDATE, DELETE, TRUNCATE')
             OR has_table_privilege('seguridad.cambios', 'INSERT, UPDATE, DELETE, TRUNCATE')
             OR has_table_privilege('usuario', 'TRUNCATE')
+            OR NOT has_table_privilege('pago_orden', 'INSERT')
             OR pg_has_role('pg_read_all_data', 'MEMBER')
             OR pg_has_role('pg_write_all_data', 'MEMBER')
             OR NOT has_column_privilege('seguridad.eventos', 'metodo', 'INSERT') AS unsafe
@@ -87,6 +90,6 @@ async function start() {
 }
 
 start().catch(() => {
-    console.error('Comprueba la conexión, los permisos y la migración db/security.sql');
+    console.error('Comprueba la conexión, los permisos y las migraciones db/security.sql y db/checkout.sql');
     process.exit(1);
 });

@@ -61,6 +61,7 @@ export class ProductoService {
     formData.append('descripcion', producto.descripcion);
     formData.append('contenido', producto.contenido);
     
+    if (producto.stockInicial != null) formData.append('stockInicial', String(producto.stockInicial));
     if (file) {
       formData.append('portada', file);
     }

@@ -398,6 +398,7 @@ const recibirProductos = async (req, res) => {
         // Obtener información de la orden para el proveedor
         const ordenResult = await client.query(`
             SELECT proveedorid FROM orden_compra WHERE ordencompraid = $1
+                AND estado NOT IN ('Cancelada','Devuelta','Recibida Completa') FOR UPDATE
         `, [parseInt(id)]);
         
         if (ordenResult.rows.length === 0) {
@@ -411,7 +412,7 @@ const recibirProductos = async (req, res) => {
             const { detalleordencompraid, cantidad_recibida } = item;
             
             // Validar que los datos requeridos estén presentes
-            if (!detalleordencompraid || !cantidad_recibida || cantidad_recibida <= 0) {
+            if (!detalleordencompraid || !Number.isSafeInteger(Number(cantidad_recibida)) || cantidad_recibida <= 0) {
                 await client.query('ROLLBACK');
                 return res.status(400).json({ error: 'Datos de recepción inválidos' });
             }
@@ -424,8 +425,8 @@ const recibirProductos = async (req, res) => {
                 SELECT doc.*, p.productoid 
                 FROM detalle_orden_compra doc
                 JOIN producto p ON doc.productoid = p.productoid
-                WHERE doc.detalleordencompraid = $1
-            `, [detalleId]);
+                WHERE doc.detalleordencompraid = $1 AND doc.ordencompraid = $2 FOR UPDATE OF doc
+            `, [detalleId, id]);
             
             if (detalleResult.rows.length === 0) {
                 await client.query('ROLLBACK');

@@ -505,10 +505,10 @@ const listarPromocionesPublicas = async (req, res) => {
 };
 
 // Función interna para validar promoción
-const validarPromocionInternal = async (codigo, carrito, usuario_id) => {
+const validarPromocionInternal = async (codigo, carrito, usuario_id, db = pool) => {
     try {
         // Obtener promoción
-        const promocionResult = await pool.query(`
+        const promocionResult = await db.query(`
             SELECT * FROM promocion 
             WHERE codigo = $1 AND activo = true
         `, [codigo]);
@@ -532,7 +532,7 @@ const validarPromocionInternal = async (codigo, carrito, usuario_id) => {
         
         // Validar límite por usuario
         if (usuario_id && promocion.limite_por_usuario) {
-            const usosUsuarioResult = await pool.query(
+            const usosUsuarioResult = await db.query(
                 'SELECT COUNT(*) FROM promocion_uso WHERE promocionid = $1 AND usuarioid = $2',
                 [promocion.promocionid, usuario_id]
             );
@@ -543,13 +543,13 @@ const validarPromocionInternal = async (codigo, carrito, usuario_id) => {
         }
         
         // Validar restricciones de usuario específico
-        const usuariosResult = await pool.query(
+        const usuariosResult = await db.query(
             'SELECT COUNT(*) FROM promocion_usuario WHERE promocionid = $1',
             [promocion.promocionid]
         );
         
         if (parseInt(usuariosResult.rows[0].count) > 0 && usuario_id) {
-            const usuarioAutorizadoResult = await pool.query(
+            const usuarioAutorizadoResult = await db.query(
                 'SELECT COUNT(*) FROM promocion_usuario WHERE promocionid = $1 AND usuarioid = $2',
                 [promocion.promocionid, usuario_id]
             );
@@ -564,17 +564,17 @@ const validarPromocionInternal = async (codigo, carrito, usuario_id) => {
         let productosAplicables = [];
         
         for (const item of carrito) {
-            const subtotal = item.cantidad * item.precio;
+            const subtotal = item.cantidad * Math.round(Number(item.precio) * 100);
             totalCarrito += subtotal;
             
             // Verificar si el producto es aplicable
-            const esAplicable = await verificarProductoAplicable(promocion.promocionid, item.productoid);
+            const esAplicable = await verificarProductoAplicable(promocion.promocionid, item.productoid, db);
             if (esAplicable) {
                 productosAplicables.push({ ...item, subtotal });
             }
         }
         
-        if (totalCarrito < promocion.monto_minimo_compra) {
+        if (totalCarrito < Math.round(Number(promocion.monto_minimo_compra) * 100)) {
             return { 
                 valida: false, 
                 error: `El monto mínimo de compra para este código es $${promocion.monto_minimo_compra}` 
@@ -582,7 +582,7 @@ const validarPromocionInternal = async (codigo, carrito, usuario_id) => {
         }
         
         // Si hay restricciones de productos/categorías y no hay productos aplicables
-        const tieneRestricciones = await verificarTieneRestricciones(promocion.promocionid);
+        const tieneRestricciones = await verificarTieneRestricciones(promocion.promocionid, db);
         if (tieneRestricciones && productosAplicables.length === 0) {
             return { 
                 valida: false, 
@@ -595,22 +595,23 @@ const validarPromocionInternal = async (codigo, carrito, usuario_id) => {
             productosAplicables.reduce((sum, item) => sum + item.subtotal, 0) : 
             totalCarrito;
             
+        // Centavos enteros y porcentaje en centésimas para el resumen y el cobro.
+        const valor = Math.round(Number(promocion.valor_descuento) * 100);
         let descuento = 0;
-        
         if (promocion.tipo_descuento === 'porcentaje') {
-            descuento = baseCalculo * (promocion.valor_descuento / 100);
-            if (promocion.descuento_maximo && descuento > promocion.descuento_maximo) {
-                descuento = promocion.descuento_maximo;
-            }
+            descuento = Math.round(baseCalculo * valor / 10000);
+            if (promocion.descuento_maximo != null)
+                descuento = Math.min(descuento, Math.round(Number(promocion.descuento_maximo) * 100));
         } else if (promocion.tipo_descuento === 'monto_fijo') {
-            descuento = Math.min(promocion.valor_descuento, baseCalculo);
+            descuento = Math.min(valor, baseCalculo);
         }
-        
+        if (!Number.isSafeInteger(descuento) || descuento < 0 || descuento > baseCalculo)
+            return { valida: false, error: 'Descuento inválido' };
         return {
             valida: true,
             promocion,
-            descuento_calculado: descuento,
-            base_calculo: baseCalculo
+            descuento_calculado: descuento / 100,
+            base_calculo: baseCalculo / 100
         };
         
     } catch (err) {
@@ -620,9 +621,9 @@ const validarPromocionInternal = async (codigo, carrito, usuario_id) => {
 };
 
 // Función auxiliar para verificar si un producto es aplicable
-const verificarProductoAplicable = async (promocionid, productoid) => {
+const verificarProductoAplicable = async (promocionid, productoid, db) => {
     // Verificar si hay restricciones de productos
-    const productoDirectoResult = await pool.query(
+    const productoDirectoResult = await db.query(
         'SELECT COUNT(*) FROM promocion_producto WHERE promocionid = $1 AND productoid = $2',
         [promocionid, productoid]
     );
@@ -632,7 +633,7 @@ const verificarProductoAplicable = async (promocionid, productoid) => {
     }
     
     // Verificar restricciones de categoría
-    const categoriaResult = await pool.query(`
+    const categoriaResult = await db.query(`
         SELECT COUNT(*) FROM promocion_categoria pc
         JOIN producto p ON pc.categoriaid = p.categoriaid
         WHERE pc.promocionid = $1 AND p.productoid = $2
@@ -642,13 +643,13 @@ const verificarProductoAplicable = async (promocionid, productoid) => {
 };
 
 // Función auxiliar para verificar si la promoción tiene restricciones
-const verificarTieneRestricciones = async (promocionid) => {
-    const productosResult = await pool.query(
+const verificarTieneRestricciones = async (promocionid, db) => {
+    const productosResult = await db.query(
         'SELECT COUNT(*) FROM promocion_producto WHERE promocionid = $1',
         [promocionid]
     );
     
-    const categoriasResult = await pool.query(
+    const categoriasResult = await db.query(
         'SELECT COUNT(*) FROM promocion_categoria WHERE promocionid = $1',
         [promocionid]
     );
@@ -825,6 +826,8 @@ const aplicarPromocionAutomatica = async (req, res) => {
         if (mejorPromocion) {
             res.status(200).json({
                 aplicada: true,
+                promocion_aplicada: mejorPromocion.promocion,
+                descuento_calculado: mejorPromocion.descuento_calculado,
                 promocion: mejorPromocion.promocion,
                 descuento: mejorPromocion.descuento_calculado
             });
