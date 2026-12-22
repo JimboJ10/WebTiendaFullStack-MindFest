@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../../../../shared/frontend-security';
 import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -134,7 +135,7 @@ export class ShowEmpleadosComponent implements OnInit {
             <i class="fa fa-exclamation-triangle"></i>
             <strong>¿Estás seguro de dar de baja a este empleado?</strong><br>
             <small class="text-muted">
-              ${this.empleado.nombres} ${this.empleado.apellidos} - ${this.empleado.codigo_empleado}
+              ${escapeHtml(this.empleado.nombres)} ${escapeHtml(this.empleado.apellidos)} - ${escapeHtml(this.empleado.codigo_empleado)}
             </small>
           </div>
         </div>
@@ -262,21 +263,21 @@ export class ShowEmpleadosComponent implements OnInit {
         case 'salarios':
           return `
             <tr>
-              <td>${this.formatear_fecha(item.fecha_cambio)}</td>
-              <td>$${item.salario_anterior}</td>
-              <td class="text-success font-weight-bold">$${item.salario_nuevo}</td>
-              <td>${item.motivo || '-'}</td>
-              <td>${item.usuario_cambio || '-'}</td>
+              <td>${escapeHtml(this.formatear_fecha(item.fecha_cambio))}</td>
+              <td>$${escapeHtml(item.salario_anterior)}</td>
+              <td class="text-success font-weight-bold">$${escapeHtml(item.salario_nuevo)}</td>
+              <td>${escapeHtml(item.motivo || '-')}</td>
+              <td>${escapeHtml(item.usuario_cambio || '-')}</td>
             </tr>
           `;
         case 'cargos':
           return `
             <tr>
-              <td>${this.formatear_fecha(item.fecha_cambio)}</td>
-              <td>${item.cargo_anterior}</td>
-              <td class="text-primary font-weight-bold">${item.cargo_nuevo}</td>
-              <td>${item.departamento}</td>
-              <td>${item.usuario_cambio || '-'}</td>
+              <td>${escapeHtml(this.formatear_fecha(item.fecha_cambio))}</td>
+              <td>${escapeHtml(item.cargo_anterior)}</td>
+              <td class="text-primary font-weight-bold">${escapeHtml(item.cargo_nuevo)}</td>
+              <td>${escapeHtml(item.departamento)}</td>
+              <td>${escapeHtml(item.usuario_cambio || '-')}</td>
             </tr>
           `;
         default:
@@ -284,7 +285,7 @@ export class ShowEmpleadosComponent implements OnInit {
       }
     }).join('');
 
-    const cabeceras = columnas.map(col => `<th>${col}</th>`).join('');
+    const cabeceras = columnas.map(col => `<th>${escapeHtml(col)}</th>`).join('');
 
     Swal.fire({
       title: titulo,

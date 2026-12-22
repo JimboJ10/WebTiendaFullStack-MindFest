@@ -1,10 +1,8 @@
+import { escapeHtml } from '../../../../../../shared/frontend-security';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProductoService } from '../../../services/producto.service';
 import Swal from 'sweetalert2';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
 
 declare var iziToast: any;
 
@@ -235,9 +233,9 @@ export class InventarioProductoComponent implements OnInit{
       <div class="text-left">
         <p><strong>Se eliminará el siguiente registro de inventario:</strong></p>
         <ul class="list-unstyled mt-3">
-          <li><i class="fas fa-truck text-primary mr-2"></i><strong>Proveedor:</strong> ${proveedor}</li>
-          <li><i class="fas fa-boxes text-warning mr-2"></i><strong>Cantidad:</strong> ${cantidad} unidades</li>
-          <li><i class="fas fa-box text-info mr-2"></i><strong>Producto:</strong> ${this.producto.titulo}</li>
+          <li><i class="fas fa-truck text-primary mr-2"></i><strong>Proveedor:</strong> ${escapeHtml(proveedor)}</li>
+          <li><i class="fas fa-boxes text-warning mr-2"></i><strong>Cantidad:</strong> ${escapeHtml(cantidad)} unidades</li>
+          <li><i class="fas fa-box text-info mr-2"></i><strong>Producto:</strong> ${escapeHtml(this.producto.titulo)}</li>
         </ul>
         <div class="alert alert-warning mt-3">
           <i class="fas fa-exclamation-triangle mr-2"></i>
@@ -266,7 +264,7 @@ export class InventarioProductoComponent implements OnInit{
         })
         .catch(error => {
           console.error('❌ Error al eliminar:');
-          Swal.showValidationMessage(`Error: ${error.error?.error || 'No se pudo eliminar el registro'}`);
+          Swal.showValidationMessage(`Error: ${escapeHtml(error.error?.error || 'No se pudo eliminar el registro')}`);
         });
     },
     allowOutsideClick: () => !Swal.isLoading()
@@ -280,7 +278,7 @@ export class InventarioProductoComponent implements OnInit{
             <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
             <p>El registro de inventario ha sido eliminado correctamente.</p>
             <div class="alert alert-success">
-              <small><strong>Proveedor:</strong> ${proveedor} | <strong>Cantidad:</strong> ${cantidad} unidades</small>
+              <small><strong>Proveedor:</strong> ${escapeHtml(proveedor)} | <strong>Cantidad:</strong> ${escapeHtml(cantidad)} unidades</small>
             </div>
           </div>
         `,
@@ -336,7 +334,7 @@ export class InventarioProductoComponent implements OnInit{
     }
   }
 
-  exportarPDF(): void {
+  async exportarPDF(): Promise<void> {
     if (this.inventarios.length === 0) {
       iziToast.warning({
         title: 'Advertencia',
@@ -350,6 +348,9 @@ export class InventarioProductoComponent implements OnInit{
 
     try {
       // Crear nuevo documento PDF
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'), import('jspdf-autotable')
+      ]);
       const doc = new jsPDF('landscape');
       
       // Configurar título
@@ -465,7 +466,7 @@ export class InventarioProductoComponent implements OnInit{
   }
 
   // 📊 EXPORTAR A EXCEL
-  exportarExcel(): void {
+  async exportarExcel(): Promise<void> {
     if (this.inventarios.length === 0) {
       iziToast.warning({
         title: 'Advertencia',
@@ -494,6 +495,7 @@ export class InventarioProductoComponent implements OnInit{
       }));
 
       // Crear libro de trabajo
+      const XLSX = await import('xlsx');
       const libro = XLSX.utils.book_new();
       
       // Crear hoja de inventario

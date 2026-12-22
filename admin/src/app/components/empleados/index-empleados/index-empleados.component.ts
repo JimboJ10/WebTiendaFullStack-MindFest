@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../../../../shared/frontend-security';
 import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
@@ -172,7 +173,7 @@ export class IndexEmpleadosComponent implements OnInit {
             <i class="fa fa-exclamation-triangle"></i>
             <strong>¿Estás seguro de dar de baja a este empleado?</strong><br>
             <small class="text-muted">
-              ${empleado.nombres} ${empleado.apellidos} - ${empleado.codigo_empleado}
+              ${escapeHtml(empleado.nombres)} ${escapeHtml(empleado.apellidos)} - ${escapeHtml(empleado.codigo_empleado)}
             </small>
           </div>
         </div>
@@ -302,42 +303,42 @@ export class IndexEmpleadosComponent implements OnInit {
     const fechaSalida = empleado.fecha_salida ? this.formatear_fecha(empleado.fecha_salida) : 'N/A';
     
     Swal.fire({
-      title: `<i class="fa fa-user"></i> ${empleado.nombres} ${empleado.apellidos}`,
+      title: `<i class="fa fa-user"></i> ${escapeHtml(empleado.nombres)} ${escapeHtml(empleado.apellidos)}`,
       html: `
         <div class="text-left">
           <div class="row">
             <div class="col-6">
               <strong><i class="fa fa-id-card text-primary"></i> Código:</strong><br>
-              <span class="text-muted">${empleado.codigo_empleado}</span><br><br>
+              <span class="text-muted">${escapeHtml(empleado.codigo_empleado)}</span><br><br>
               
               <strong><i class="fa fa-envelope text-primary"></i> Email:</strong><br>
-              <span class="text-muted">${empleado.email}</span><br><br>
+              <span class="text-muted">${escapeHtml(empleado.email)}</span><br><br>
               
               <strong><i class="fa fa-building text-primary"></i> Departamento:</strong><br>
-              <span class="badge badge-info">${empleado.departamento || 'Sin asignar'}</span><br><br>
+              <span class="badge badge-info">${escapeHtml(empleado.departamento || 'Sin asignar')}</span><br><br>
               
               <strong><i class="fa fa-calendar text-primary"></i> Ingreso:</strong><br>
-              <span class="text-muted">${fechaIngreso}</span>
+              <span class="text-muted">${escapeHtml(fechaIngreso)}</span>
             </div>
             <div class="col-6">
               <strong><i class="fa fa-phone text-primary"></i> Teléfono:</strong><br>
-              <span class="text-muted">${empleado.telefono || 'N/A'}</span><br><br>
+              <span class="text-muted">${escapeHtml(empleado.telefono || 'N/A')}</span><br><br>
               
               <strong><i class="fa fa-briefcase text-primary"></i> Cargo:</strong><br>
-              <span class="text-muted">${empleado.cargo || 'Sin asignar'}</span><br><br>
+              <span class="text-muted">${escapeHtml(empleado.cargo || 'Sin asignar')}</span><br><br>
               
               <strong><i class="fa fa-dollar-sign text-primary"></i> Salario:</strong><br>
-              <span class="text-success font-weight-bold">${this.formatear_salario(empleado.salario_actual)}</span><br><br>
+              <span class="text-success font-weight-bold">${escapeHtml(this.formatear_salario(empleado.salario_actual))}</span><br><br>
               
               <strong><i class="fa fa-info-circle text-primary"></i> Estado:</strong><br>
-              <span class="badge badge-${this.obtener_color_estado(empleado.estado_empleado)}">${empleado.estado_empleado}</span>
+              <span class="badge badge-${escapeHtml(this.obtener_color_estado(empleado.estado_empleado))}">${escapeHtml(empleado.estado_empleado)}</span>
             </div>
           </div>
           
           ${empleado.roles ? `
             <hr>
             <strong><i class="fa fa-user-tag text-primary"></i> Roles:</strong><br>
-            <span class="text-muted">${empleado.roles || 'Sin roles asignados'}</span>
+            <span class="text-muted">${escapeHtml(empleado.roles || 'Sin roles asignados')}</span>
           ` : ''}
         </div>
       `,

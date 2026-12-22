@@ -1,9 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ProductoService } from '../../../services/producto.service';
 import { GLOBAL } from '../../../services/GLOBAL';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
 
 declare var iziToast: any;
 
@@ -161,7 +158,7 @@ export class IndexProductoComponent implements OnInit {
     }
   }
 
-  exportarPDF(): void {
+  async exportarPDF(): Promise<void> {
     if (this.productos.length === 0) {
       iziToast.warning({
         title: 'Advertencia',
@@ -175,6 +172,9 @@ export class IndexProductoComponent implements OnInit {
 
     try {
       // Crear nuevo documento PDF
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'), import('jspdf-autotable')
+      ]);
       const doc = new jsPDF('landscape'); // Horizontal para más columnas
       
       // Configurar título
@@ -289,7 +289,7 @@ export class IndexProductoComponent implements OnInit {
     }
   }
 
-  exportarExcel(): void {
+  async exportarExcel(): Promise<void> {
     if (this.productos.length === 0) {
       iziToast.warning({
         title: 'Advertencia',
@@ -325,6 +325,7 @@ export class IndexProductoComponent implements OnInit {
       });
 
       // Crear libro de trabajo
+      const XLSX = await import('xlsx');
       const libro = XLSX.utils.book_new();
       
       // Crear hoja de productos

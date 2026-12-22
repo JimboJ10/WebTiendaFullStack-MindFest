@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../../../../shared/frontend-security';
 import { validEmployeePassword } from '../../../services/employee-password';
 import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
@@ -376,9 +377,9 @@ export class CreateEmpleadosComponent implements OnInit {
                 title: '¡Empleado creado!',
                 html: `
                     <div class="text-left">
-                        <p><strong>Empleado:</strong> ${this.empleado.nombres} ${this.empleado.apellidos}</p>
-                        <p><strong>Código:</strong> ${response.codigo_empleado}</p>
-                        <p><strong>Email:</strong> ${this.empleado.email}</p>
+                        <p><strong>Empleado:</strong> ${escapeHtml(this.empleado.nombres)} ${escapeHtml(this.empleado.apellidos)}</p>
+                        <p><strong>Código:</strong> ${escapeHtml(response.codigo_empleado)}</p>
+                        <p><strong>Email:</strong> ${escapeHtml(this.empleado.email)}</p>
                         <p class="text-info"><small><i class="fa fa-info-circle"></i> El empleado recibirá sus credenciales por email</small></p>
                     </div>
                 `,

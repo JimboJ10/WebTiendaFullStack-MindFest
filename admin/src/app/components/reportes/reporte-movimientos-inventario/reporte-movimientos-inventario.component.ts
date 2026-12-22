@@ -2,9 +2,6 @@ import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ReportesService } from '../../../services/reportes.service';
 import { ReporteMovimientos, MovimientoInventario } from '../../../models/reportes.model';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
 import Swal from 'sweetalert2';
 
 declare var iziToast: any;
@@ -103,7 +100,7 @@ export class ReporteMovimientosInventarioComponent implements OnInit {
     );
   }
 
-  async exportar_excel() {
+  async exportar_excel(): Promise<void> {
     if (!this.hayDatos) {
       Swal.fire({
         icon: 'warning',
@@ -130,6 +127,7 @@ export class ReporteMovimientosInventarioComponent implements OnInit {
       });
 
       // Crear libro de trabajo
+      const XLSX = await import('xlsx');
       const wb = XLSX.utils.book_new();
       
       // ================= HOJA DE RESUMEN =================
@@ -273,7 +271,7 @@ export class ReporteMovimientosInventarioComponent implements OnInit {
     }
   }
 
-  async generar_pdf() {
+  async generar_pdf(): Promise<void> {
     if (!this.hayDatos) {
       Swal.fire({
         icon: 'warning',
@@ -300,6 +298,9 @@ export class ReporteMovimientosInventarioComponent implements OnInit {
       });
 
       // Crear documento PDF en orientación horizontal
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'), import('jspdf-autotable')
+      ]);
       const doc = new jsPDF('l', 'mm', 'a4');
       
       const pageWidth = doc.internal.pageSize.getWidth();

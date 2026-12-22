@@ -5,9 +5,6 @@ import { ReportesService } from '../../../services/reportes.service';
 import { EmpleadosService } from '../../../services/empleados.service';
 import { ReporteActividadUsuarios, ActividadUsuario, ResumenActividadUsuarios } from '../../../models/reportes.model';
 import Swal from 'sweetalert2';
-import * as XLSX from 'xlsx';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 
 @Component({
   selector: 'app-reporte-actividad-usuarios',
@@ -264,7 +261,7 @@ export class ReporteActividadUsuariosComponent implements OnInit {
   }
 
   // ================= EXPORTACIÓN PDF =================
-  exportar_pdf() {
+  async exportar_pdf(): Promise<void> {
     if (this.usuarios_filtrados.length === 0) {
       Swal.fire({
         icon: 'warning',
@@ -276,6 +273,9 @@ export class ReporteActividadUsuariosComponent implements OnInit {
     }
   
     try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'), import('jspdf-autotable')
+      ]);
       const doc = new jsPDF('l', 'mm', 'a4');
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
@@ -561,7 +561,7 @@ export class ReporteActividadUsuariosComponent implements OnInit {
   }
 
   // ================= EXPORTACIÓN EXCEL (MÉTODO EXISTENTE) =================
-  exportar_excel() {
+  async exportar_excel(): Promise<void> {
     if (this.usuarios_filtrados.length === 0) {
       Swal.fire({
         icon: 'warning',
@@ -593,6 +593,7 @@ export class ReporteActividadUsuariosComponent implements OnInit {
       'Fecha Registro': this.formatear_fecha(usuario.fecha_registro)
     }));
 
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.json_to_sheet(datos_exportar);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Actividad de Usuarios');

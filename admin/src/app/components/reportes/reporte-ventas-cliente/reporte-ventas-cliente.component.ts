@@ -3,9 +3,6 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReportesService } from '../../../services/reportes.service';
 import { ReporteVentasCliente, ClienteVenta } from '../../../models/reportes.model';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
 import Swal from 'sweetalert2';
 
 declare var iziToast: any;
@@ -128,7 +125,7 @@ export class ReporteVentasClienteComponent implements OnInit {
     }
   }
 
-  exportar_excel() {
+  async exportar_excel(): Promise<void> {
     if (!this.hayDatos) {
       Swal.fire({
         icon: 'warning',
@@ -202,6 +199,7 @@ export class ReporteVentasClienteComponent implements OnInit {
       ];
 
       // Crear workbook
+      const XLSX = await import('xlsx');
       const ws = XLSX.utils.aoa_to_sheet(finalData);
 
       // Configurar anchos de columna
@@ -253,7 +251,7 @@ export class ReporteVentasClienteComponent implements OnInit {
     }
   }
 
-  generar_pdf() {
+  async generar_pdf(): Promise<void> {
     if (!this.hayDatos) {
       Swal.fire({
         icon: 'warning',
@@ -265,6 +263,9 @@ export class ReporteVentasClienteComponent implements OnInit {
     }
 
     try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'), import('jspdf-autotable')
+      ]);
       const pdf = new jsPDF('landscape');
       const pageWidth = pdf.internal.pageSize.getWidth();
 

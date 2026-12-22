@@ -2,9 +2,6 @@ import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit, ElementRef } from '@angular/core';
 import { ProveedorService } from '../../../services/proveedor.service';
 declare var iziToast: any;
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
 
 @Component({
   selector: 'app-index-proveedor',
@@ -113,7 +110,7 @@ export class IndexProveedorComponent implements OnInit {
     );
   }
 
-  exportarPDF(): void {
+  async exportarPDF(): Promise<void> {
     if (this.proveedores.length === 0) {
       iziToast.warning({
         title: 'Advertencia',
@@ -127,6 +124,9 @@ export class IndexProveedorComponent implements OnInit {
 
     try {
       // Crear nuevo documento PDF
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'), import('jspdf-autotable')
+      ]);
       const doc = new jsPDF('landscape');
       
       // Configurar título
@@ -236,7 +236,7 @@ export class IndexProveedorComponent implements OnInit {
     }
   }
 
-  exportarExcel(): void {
+  async exportarExcel(): Promise<void> {
     if (this.proveedores.length === 0) {
       iziToast.warning({
         title: 'Advertencia',
@@ -268,6 +268,7 @@ export class IndexProveedorComponent implements OnInit {
       }));
 
       // Crear libro de trabajo
+      const XLSX = await import('xlsx');
       const libro = XLSX.utils.book_new();
       
       // Crear hoja principal de proveedores

@@ -3,9 +3,6 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { PromocionService } from '../../../services/promocion.service';
 import Swal from 'sweetalert2';
-import * as XLSX from 'xlsx';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 
 declare var iziToast: any;
 
@@ -198,12 +195,12 @@ export class IndexPromocionesComponent implements OnInit {
       if (result.isConfirmed) {
         this._promocionService.eliminar_promocion(promocion.promocionid).subscribe(
           response => {
-            Swal.fire('¡Eliminado!', response.message, 'success');
+            Swal.fire({ title: '¡Eliminado!', text: response.message, icon: 'success' });
             this.cargar_promociones();
           },
           error => {
             console.error('Error al eliminar:');
-            Swal.fire('Error', error.error?.error || 'Error al eliminar la promoción', 'error');
+            Swal.fire({ title: 'Error', text: error.error?.error || 'Error al eliminar la promoción', icon: 'error' });
           }
         );
       }
@@ -246,7 +243,7 @@ export class IndexPromocionesComponent implements OnInit {
 
   // ======================== EXPORTACIÓN PDF ========================
 
-  exportar_pdf(): void {
+  async exportar_pdf(): Promise<void> {
     if (this.promociones_filtradas.length === 0) {
       Swal.fire({
         icon: 'warning',
@@ -258,6 +255,9 @@ export class IndexPromocionesComponent implements OnInit {
     }
 
     try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'), import('jspdf-autotable')
+      ]);
       const doc = new jsPDF('l', 'mm', 'a4');
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
@@ -424,7 +424,7 @@ export class IndexPromocionesComponent implements OnInit {
 
   // ======================== EXPORTACIÓN EXCEL ========================
 
-  exportar_excel(): void {
+  async exportar_excel(): Promise<void> {
     if (this.promociones_filtradas.length === 0) {
       Swal.fire({
         icon: 'warning',
@@ -437,6 +437,7 @@ export class IndexPromocionesComponent implements OnInit {
 
     const datos_exportar = this._promocionService.preparar_datos_exportacion(this.promociones_filtradas);
     
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.json_to_sheet(datos_exportar);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Promociones');

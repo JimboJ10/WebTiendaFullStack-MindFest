@@ -3,9 +3,6 @@ import { Component, OnInit } from '@angular/core';
 import { ReportesService } from '../../../services/reportes.service';
 import { Router } from '@angular/router';
 import { CuentaPorPagar, ResumenCuentasPagar, ReporteCuentasPagar } from '../../../models/reportes.model';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
 
 declare let iziToast: any;
 
@@ -152,7 +149,7 @@ export class ReporteCuentasPagarComponent implements OnInit {
 
   // ================= EXPORTACIONES =================
 
-  exportar_excel(): void {
+  async exportar_excel(): Promise<void> {
     if (this.ordenes_filtradas.length === 0) {
       iziToast.warning({
         title: 'Sin datos',
@@ -163,6 +160,7 @@ export class ReporteCuentasPagarComponent implements OnInit {
     }
 
     try {
+      const XLSX = await import('xlsx');
       const wb = XLSX.utils.book_new();
       
       // ================= HOJA DE RESUMEN =================
@@ -457,7 +455,7 @@ export class ReporteCuentasPagarComponent implements OnInit {
     }));
   }
 
-  generar_pdf(): void {
+  async generar_pdf(): Promise<void> {
     if (this.ordenes_filtradas.length === 0) {
       iziToast.warning({
         title: 'Sin datos',
@@ -468,6 +466,9 @@ export class ReporteCuentasPagarComponent implements OnInit {
     }
 
     try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'), import('jspdf-autotable')
+      ]);
       const doc = new jsPDF('l', 'mm', 'a4');
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();

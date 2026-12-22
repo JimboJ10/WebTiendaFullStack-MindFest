@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../../../../shared/frontend-security';
 import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -432,7 +433,7 @@ export class EditPromocionComponent implements OnInit {
         title: '⚠️ Promoción en uso',
         html: `
           <div class="text-left">
-            <p><strong>Esta promoción ya ha sido utilizada ${this.estadisticas_uso.total_usos} veces.</strong></p>
+            <p><strong>Esta promoción ya ha sido utilizada ${escapeHtml(this.estadisticas_uso.total_usos)} veces.</strong></p>
             <p>Los cambios podrían afectar futuras aplicaciones de la promoción.</p>
             <p>¿Estás seguro de continuar?</p>
           </div>

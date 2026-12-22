@@ -165,8 +165,8 @@
                         <a *ngIf="item.estado === 'Pendiente'" class="dropdown-item" [routerLink]="['/panel/ordenes-compra/editar', item.ordencompraid]">Editar</a>
                         <a *ngIf="['Enviada', 'Confirmada', 'En Tránsito', 'Parcialmente Recibida'].includes(item.estado)" 
                            class="dropdown-item" [routerLink]="['/panel/ordenes-compra/recibir', item.ordencompraid]">Recibir productos</a>
-                        <a *ngIf="!['Recibida Completa', 'Cancelada'].includes(item.estado)" 
-                           href="javascript:void(0)" class="dropdown-item" style="cursor: pointer;" (click)="cancelar_orden(item.ordencompraid)">Cancelar</a>
+                        <button *ngIf="!['Recibida Completa', 'Cancelada'].includes(item.estado)"
+                           type="button" class="dropdown-item" style="cursor: pointer;" (click)="cancelar_orden(item.ordencompraid)">Cancelar</button>
                       </div>
                     </div>
                   </td>

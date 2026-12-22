@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../../../../shared/frontend-security';
 import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -351,7 +352,7 @@ export class ShowPromocionComponent implements OnInit {
         title: '⚠️ Promoción con usos registrados',
         html: `
           <div class="text-left">
-            <p><strong>Esta promoción tiene ${this.estadisticas.total_usos} usos registrados.</strong></p>
+            <p><strong>Esta promoción tiene ${escapeHtml(this.estadisticas.total_usos)} usos registrados.</strong></p>
             <p>Eliminarla podría afectar la integridad de los datos históricos.</p>
             <p>¿Estás seguro de continuar?</p>
           </div>
@@ -388,13 +389,13 @@ export class ShowPromocionComponent implements OnInit {
   procesar_eliminacion(): void {
     this._promocionService.eliminar_promocion(this.id).subscribe(
       response => {
-        Swal.fire('¡Eliminado!', response.message, 'success').then(() => {
+        Swal.fire({ title: '¡Eliminado!', text: response.message, icon: 'success' }).then(() => {
           this._router.navigate(['/panel/promociones']);
         });
       },
       error => {
         console.error('Error al eliminar:');
-        Swal.fire('Error', error.error?.error || 'Error al eliminar la promoción', 'error');
+        Swal.fire({ title: 'Error', text: error.error?.error || 'Error al eliminar la promoción', icon: 'error' });
       }
     );
   }

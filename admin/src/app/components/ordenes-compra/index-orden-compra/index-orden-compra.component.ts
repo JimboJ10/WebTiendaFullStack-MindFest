@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../../../../shared/frontend-security';
 import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { OrdenCompraService } from '../../../services/orden-compra.service';
@@ -136,9 +137,9 @@ export class IndexOrdenCompraComponent implements OnInit {
       title: 'Cancelar Orden',
       html: `
         <div class="text-left">
-          <p><strong>Orden:</strong> ${orden?.numero_orden || 'N/A'}</p>
-          <p><strong>Proveedor:</strong> ${orden?.nombre_proveedor || 'N/A'}</p>
-          <p><strong>Total:</strong> $${this.formatearMoneda(orden?.total)}</p>
+          <p><strong>Orden:</strong> ${escapeHtml(orden?.numero_orden || 'N/A')}</p>
+          <p><strong>Proveedor:</strong> ${escapeHtml(orden?.nombre_proveedor || 'N/A')}</p>
+          <p><strong>Total:</strong> $${escapeHtml(this.formatearMoneda(orden?.total))}</p>
           <hr>
           <p>¿Está seguro de que desea cancelar esta orden?</p>
         </div>

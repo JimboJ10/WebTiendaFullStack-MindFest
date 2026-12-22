@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../../../../shared/frontend-security';
 import { validEmployeePassword } from '../../../services/employee-password';
 import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
@@ -439,7 +440,7 @@ export class EditEmpleadosComponent implements OnInit {
 
     // Mostrar resumen de cambios
     const cambios = this.obtener_resumen_cambios();
-    const htmlCambios = cambios.map(cambio => `<li class="text-left">${cambio}</li>`).join('');
+    const htmlCambios = cambios.map(cambio => `<li class="text-left">${escapeHtml(cambio)}</li>`).join('');
 
     const confirmacion = await Swal.fire({
         title: 'Confirmar actualización',

@@ -107,6 +107,11 @@ export class CarritoComponent implements OnInit {
       if (typeof paypal === 'undefined') {
         await new Promise<void>((resolve, reject) => {
           const script = document.createElement('script');
+          const nonce = document.querySelector<HTMLMetaElement>('meta[name="paypal-csp-nonce"]')?.content;
+          if (nonce && nonce !== 'PAYPAL_CSP_NONCE') {
+            script.nonce = nonce;
+            script.setAttribute('data-csp-nonce', nonce);
+          }
           script.src = 'https://www.paypal.com/sdk/js?currency=USD&intent=capture&client-id=' + encodeURIComponent(config.clientId);
           script.onload = () => resolve();
           script.onerror = () => reject();

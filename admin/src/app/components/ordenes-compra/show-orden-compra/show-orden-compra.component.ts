@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../../../../shared/frontend-security';
 import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -95,8 +96,8 @@ export class ShowOrdenCompraComponent implements OnInit {
       title: 'Cambiar Estado de la Orden',
       html: `
         <div class="text-left" style="margin-bottom: 20px;">
-          <p><strong>Orden:</strong> ${this.orden.numero_orden}</p>
-          <p><strong>Estado actual:</strong> <span class="badge ${this.getEstadoClass(this.orden.estado)}">${this.orden.estado}</span></p>
+          <p><strong>Orden:</strong> ${escapeHtml(this.orden.numero_orden)}</p>
+          <p><strong>Estado actual:</strong> <span class="badge ${escapeHtml(this.getEstadoClass(this.orden.estado))}">${escapeHtml(this.orden.estado)}</span></p>
           <hr>
         </div>
         <div class="form-group text-left">
@@ -104,7 +105,7 @@ export class ShowOrdenCompraComponent implements OnInit {
           <select id="swal-select-estado" class="form-control">
             <option value="">Seleccione un estado</option>
             ${this.estados_disponibles.map(estado => 
-              `<option value="${estado.nombre}">${estado.nombre}</option>`
+              `<option value="${escapeHtml(estado.nombre)}">${escapeHtml(estado.nombre)}</option>`
             ).join('')}
           </select>
         </div>
@@ -196,9 +197,9 @@ export class ShowOrdenCompraComponent implements OnInit {
       title: 'Cancelar Orden de Compra',
       html: `
         <div class="text-left">
-          <p><strong>Orden:</strong> ${this.orden.numero_orden}</p>
-          <p><strong>Proveedor:</strong> ${this.orden.nombre_proveedor}</p>
-          <p><strong>Total:</strong> $${this.formatearMoneda(this.orden.total)}</p>
+          <p><strong>Orden:</strong> ${escapeHtml(this.orden.numero_orden)}</p>
+          <p><strong>Proveedor:</strong> ${escapeHtml(this.orden.nombre_proveedor)}</p>
+          <p><strong>Total:</strong> $${escapeHtml(this.formatearMoneda(this.orden.total))}</p>
           <hr>
           <p>¿Está seguro de que desea cancelar esta orden?</p>
         </div>

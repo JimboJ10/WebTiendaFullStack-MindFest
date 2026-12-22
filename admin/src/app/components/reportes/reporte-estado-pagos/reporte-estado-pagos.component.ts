@@ -3,9 +3,6 @@ import { Component, OnInit } from '@angular/core';
 import { ReportesService } from '../../../services/reportes.service';
 import { Router } from '@angular/router';
 import { TransaccionPago, ResumenEstadoPagos, ReporteEstadoPagos } from '../../../models/reportes.model';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
 
 declare let $: any;
 declare let iziToast: any;
@@ -238,7 +235,7 @@ export class ReporteEstadoPagosComponent implements OnInit {
     }
   }
 
-  generar_pdf(): void {
+  async generar_pdf(): Promise<void> {
     if (this.transacciones_filtradas.length === 0) {
       iziToast.warning({
         title: 'Sin datos',
@@ -250,6 +247,9 @@ export class ReporteEstadoPagosComponent implements OnInit {
 
     try {
       // Crear documento PDF en orientación horizontal
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'), import('jspdf-autotable')
+      ]);
       const doc = new jsPDF('l', 'mm', 'a4');
       
       const pageWidth = doc.internal.pageSize.getWidth();

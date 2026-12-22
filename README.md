@@ -166,6 +166,19 @@ Para probar con datos ficticios, restaura una copia en el PostgreSQL local aisla
 5. Al configurar el autenticador confirma tu contraseña, escanea el QR y verifica el código. Guarda los ocho códigos de recuperación en un lugar seguro. Se muestran una sola vez y la base conserva únicamente sus huellas. Cada código sustituye un TOTP una sola vez. Para cambiar de dispositivo confirma tu contraseña y un código válido. Si perdiste el autenticador, reserva un segundo código de recuperación para configurar el nuevo después de iniciar sesión. Cambiar de autenticador invalida los códigos anteriores.
 6. Desde la pantalla de seguridad puedes cerrar otra sesión o todas. La lista pertenece a la instancia actual de la API. Se envían avisos de seguridad por correo cuando hay credenciales SMTP configuradas. El restablecimiento por correo conserva el segundo factor. Para volver a la versión anterior hace falta una estrategia de restauración que contemple las altas y cambios posteriores al respaldo, incluido el nuevo formato de las credenciales.
 
+### Seguridad del frontend de la fase 12
+
+Compila desde el repositorio completo. Ambos clientes importan `shared/frontend-security.ts` para mostrar títulos y mensajes de iziToast como texto. En SweetAlert usa `text` para mensajes simples y `escapeHtml` para los datos interpolados en HTML o en atributos entre comillas. Conserva la sanitización de Angular para las descripciones enriquecidas de productos. Mantén juntos todos los archivos de cada compilación, incluidos los módulos de PDF y Excel que se cargan al exportar.
+
+Reinicia ambos procesos de `ng serve` después de modificar las cabeceras de `angular.json`. Estas cabeceras solo se aplican en desarrollo. Para producción con Nginx sigue estos pasos.
+
+1. Sustituye `api.example.com` por el host real de la API en [admin/security.nginx.conf](admin/security.nginx.conf) y [tienda/security.nginx.conf](tienda/security.nginx.conf). Ajusta también los orígenes de la API y Socket.IO en los clientes antes de compilarlos.
+2. Incluye cada fragmento en el servidor HTTPS de su aplicación. Aplica las cabeceras también a las rutas que devuelven el HTML de Angular. Si usas otro servidor, configura las mismas políticas allí.
+3. La tienda requiere el módulo `http_sub_module` de Nginx para sustituir `PAYPAL_CSP_NONCE` en el HTML por el valor de `$request_id` de esa respuesta. Sirve el HTML sin precompresión ni caché compartida y evita reutilizarlo con una cabecera nueva. Comprueba que el valor coincide con el nonce de la política y cambia entre solicitudes. El SDK de PayPal recibe ese mismo valor. El servidor de desarrollo no realiza la sustitución.
+4. Valida la configuración con `nginx -t`. En un entorno de pruebas verifica el inicio de sesión, el editor de productos, los avisos, las exportaciones y el pago con PayPal Sandbox. Revisa la consola del navegador por si la política bloquea recursos legítimos.
+
+Desde la raíz, con Node.js 22.23, ejecuta `node --experimental-strip-types --test shared/frontend-security.test.mjs` para comprobar la codificación y las políticas de ambos clientes.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

@@ -2,8 +2,6 @@ import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReportesService } from '../../../services/reportes.service';
-import * as XLSX from 'xlsx';
-import { jsPDF} from  'jspdf';
 
 declare var iziToast: any;
 
@@ -316,7 +314,7 @@ export class ReporteStockActualComponent implements OnInit {
   }
 
   // =============== EXPORTACIÓN EXCEL ===============
-  exportar_excel() {
+  async exportar_excel(): Promise<void> {
     if (!this.hayDatos) {
       this.mostrar_notificacion_warning('No hay datos para exportar');
       return;
@@ -374,6 +372,7 @@ export class ReporteStockActualComponent implements OnInit {
       ];
 
       // Crear worksheet
+      const XLSX = await import('xlsx');
       const ws = XLSX.utils.aoa_to_sheet(excelData);
 
       // Configurar anchos de columnas
@@ -419,13 +418,14 @@ export class ReporteStockActualComponent implements OnInit {
   }
 
   // =============== EXPORTACIÓN PDF ===============
-  generar_pdf() {
+  async generar_pdf(): Promise<void> {
   if (!this.hayDatos) {
     this.mostrar_notificacion_warning('No hay datos para exportar');
     return;
   }
 
   try {
+    const { jsPDF } = await import('jspdf');
     const pdf = new jsPDF('p', 'mm', 'a4');
     let yPosition = 20;
     const pageHeight = pdf.internal.pageSize.height;
