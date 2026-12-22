@@ -1,21 +1,7 @@
 const pool = require('../db/pool');
 const bcrypt = require('bcrypt-nodejs');
-const jwt = require('jsonwebtoken');
+const { solicitarRestablecimiento, restablecerPassword } = require('./recovery')('tienda');
 const saltRounds = 10;
-const nodemailer = require('nodemailer');
-const transporter = nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 587,
-    secure: false, // true para 465, false para otros puertos
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    },
-    tls: {
-        rejectUnauthorized: false
-    }
-});
-
 
 const listarUsuariosConRoles = async(req, res) => {
     try {
@@ -31,7 +17,7 @@ const listarUsuariosConRoles = async(req, res) => {
         client.release();
         res.json(result.rows);
     } catch (err) {
-        console.error('Error al listar usuarios con roles:', err);
+        console.error('Error al listar usuarios con roles:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -39,20 +25,32 @@ const listarUsuariosConRoles = async(req, res) => {
 const registerUserAdmin = async(req, res) => {
     const { dni, nombres, apellidos, email, pais, password, telefono, fNacimiento, genero } = req.body;
 
-    let client;
+    if (typeof email !== 'string' || !email.trim() || email.length > 100 ||
+        typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) {
+        return res.status(400).json({ error: 'Revisa el correo y la contraseña (mínimo 8 caracteres, máximo 72 bytes)' });
+    }
 
+    let client;
     try {
-        const hashedPassword = bcrypt.hashSync(password, bcrypt.genSaltSync(saltRounds));
+        const hashedPassword = await new Promise((resolve, reject) =>
+            bcrypt.hash(password, bcrypt.genSaltSync(saltRounds), null, (err, hash) => err ? reject(err) : resolve(hash)));
 
         client = await pool.connect();
         await client.query('BEGIN');
 
+        await client.query('SELECT pg_advisory_xact_lock(hashtext(lower($1)))', [email.trim()]);
+        const duplicate = await client.query('SELECT 1 FROM usuario WHERE lower(email)=lower($1)', [email.trim()]);
+        if (duplicate.rowCount) {
+            await client.query('ROLLBACK');
+            client.release();
+            return res.status(409).json({ error: 'No se pudo registrar la cuenta con los datos indicados' });
+        }
         const insertUserQuery = `
             INSERT INTO usuario (dni, nombres, apellidos, email, pais, password, telefono, "fNacimiento", genero)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             RETURNING usuarioId;
         `;
-        const values = [dni, nombres, apellidos, email, pais, hashedPassword, telefono, fNacimiento, genero];
+        const values = [dni, nombres, apellidos, email.trim(), pais, hashedPassword, telefono, fNacimiento, genero];
         const result = await client.query(insertUserQuery, values);
 
         const userId = result.rows[0].usuarioid;
@@ -76,12 +74,12 @@ const registerUserAdmin = async(req, res) => {
             try {
                 await client.query('ROLLBACK');
             } catch (rollbackErr) {
-                console.error('Error al revertir la transacción:', rollbackErr);
+                console.error('Error al revertir la transacción:');
             } finally {
                 client.release();
             }
         }
-        console.error('Error al registrar usuario:', err);
+        console.error('Error al registrar usuario:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -89,20 +87,32 @@ const registerUserAdmin = async(req, res) => {
 const registerUser = async(req, res) => {
     const { dni, nombres, apellidos, email, pais, password, telefono, fNacimiento, genero } = req.body;
 
-    let client;
+    if (typeof email !== 'string' || !email.trim() || email.length > 100 ||
+        typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) {
+        return res.status(400).json({ error: 'Revisa el correo y la contraseña (mínimo 8 caracteres, máximo 72 bytes)' });
+    }
 
+    let client;
     try {
-        const hashedPassword = bcrypt.hashSync(password, bcrypt.genSaltSync(saltRounds));
+        const hashedPassword = await new Promise((resolve, reject) =>
+            bcrypt.hash(password, bcrypt.genSaltSync(saltRounds), null, (err, hash) => err ? reject(err) : resolve(hash)));
 
         client = await pool.connect();
         await client.query('BEGIN');
 
+        await client.query('SELECT pg_advisory_xact_lock(hashtext(lower($1)))', [email.trim()]);
+        const duplicate = await client.query('SELECT 1 FROM usuario WHERE lower(email)=lower($1)', [email.trim()]);
+        if (duplicate.rowCount) {
+            await client.query('ROLLBACK');
+            client.release();
+            return res.status(409).json({ error: 'No se pudo registrar la cuenta con los datos indicados' });
+        }
         const insertUserQuery = `
             INSERT INTO usuario (dni, nombres, apellidos, email, pais, password, telefono, "fNacimiento", genero)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             RETURNING usuarioId;
         `;
-        const values = [dni, nombres, apellidos, email, pais, hashedPassword, telefono, fNacimiento, genero];
+        const values = [dni, nombres, apellidos, email.trim(), pais, hashedPassword, telefono, fNacimiento, genero];
         const result = await client.query(insertUserQuery, values);
 
         const userId = result.rows[0].usuarioid;
@@ -126,110 +136,13 @@ const registerUser = async(req, res) => {
             try {
                 await client.query('ROLLBACK');
             } catch (rollbackErr) {
-                console.error('Error al revertir la transacción:', rollbackErr);
+                console.error('Error al revertir la transacción:');
             } finally {
                 client.release();
             }
         }
-        console.error('Error al registrar usuario:', err);
+        console.error('Error al registrar usuario:');
         res.status(500).json({ error: 'Error en el servidor' });
-    }
-};
-
-// Función para restablecer contraseña
-const solicitarRestablecimiento = async (req, res) => {
-    try {
-        const { email } = req.body;
-        
-        // Primero verificar si el email existe
-        const client = await pool.connect();
-        const userResult = await client.query(
-            'SELECT * FROM usuario WHERE email = $1',
-            [email]
-        );
-        
-        if (userResult.rows.length === 0) {
-            client.release();
-            return res.status(404).json({ 
-                message: 'No existe una cuenta con este correo electrónico' 
-            });
-        }
-        
-        const token = jwt.sign({ email }, process.env.JWT_SECRET, { expiresIn: '1h' });
-        const resetLink = `${process.env.FRONTEND_URL}/restablecer-password?token=${token}`;
-        
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: email,
-            subject: 'Restablecer contraseña',
-            html: `
-                <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-                    <h3 style="color: #333;">Restablecer contraseña</h3>
-                    <p>Has solicitado restablecer tu contraseña. Haz clic en el siguiente enlace:</p>
-                    <a href="${resetLink}" 
-                       style="display: inline-block; 
-                              padding: 10px 20px; 
-                              background-color: #007bff; 
-                              color: white; 
-                              text-decoration: none; 
-                              border-radius: 5px;">
-                        Restablecer contraseña
-                    </a>
-                    <p style="color: #666; margin-top: 20px;">
-                        Este enlace expirará en 1 hora. Si no solicitaste restablecer tu contraseña, 
-                        puedes ignorar este mensaje.
-                    </p>
-                </div>
-            `
-        };
-
-        await transporter.sendMail(mailOptions);
-        client.release();
-        res.status(200).json({ message: 'Correo enviado con éxito' });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Error al enviar el correo' });
-    }
-};
-
-const restablecerPassword = async (req, res) => {
-    const { token, newPassword } = req.body;
-    
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const hashedPassword = bcrypt.hashSync(newPassword, bcrypt.genSaltSync(10));
-        
-        const client = await pool.connect();
-        const result = await client.query(
-            'UPDATE usuario SET password = $1 WHERE email = $2 RETURNING email',
-            [hashedPassword, decoded.email]
-        );
-        client.release();
-
-        if (result.rows.length === 0) {
-            return res.status(404).json({ 
-                message: 'Usuario no encontrado' 
-            });
-        }
-
-        res.status(200).json({ 
-            message: 'Contraseña actualizada con éxito' 
-        });
-    } catch (error) {
-        console.error(error);
-        if (error.name === 'TokenExpiredError') {
-            return res.status(401).json({ 
-                message: 'El enlace ha expirado' 
-            });
-        }
-        if (error.name === 'JsonWebTokenError') {
-            return res.status(401).json({ 
-                message: 'Token inválido' 
-            });
-        }
-        res.status(500).json({ 
-            message: 'Error al restablecer la contraseña' 
-        });
     }
 };
 

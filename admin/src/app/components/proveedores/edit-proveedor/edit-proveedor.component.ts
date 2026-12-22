@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ProveedorService } from '../../../services/proveedor.service';
@@ -22,7 +23,7 @@ export class EditProveedorComponent implements OnInit {
     private _router: Router,
     private _route: ActivatedRoute
   ) {
-    this.token = localStorage.getItem('token');
+    this.token = sessionMarker();
   }
 
   ngOnInit(): void {
@@ -43,7 +44,7 @@ export class EditProveedorComponent implements OnInit {
         }
       },
       error => {
-        console.log(error);
+
         iziToast.error({
           title: 'Error',
           message: 'No se pudo obtener la información del proveedor',
@@ -69,7 +70,7 @@ export class EditProveedorComponent implements OnInit {
           this.load_btn = false;
         },
         error => {
-          console.log(error);
+
           let message = 'Error en el servidor';
           if (error.error && error.error.error) {
             message = error.error.error;

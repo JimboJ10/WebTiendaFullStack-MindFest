@@ -1,3 +1,4 @@
+import { sessionMarker, signOut } from '../../auth.interceptor';
 import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { ClienteService } from '../../services/cliente.service';
 import { GLOBAL } from '../../services/GLOBAL';
@@ -21,7 +22,7 @@ export class NavComponent implements OnInit, OnDestroy {
   carrito_arr: Array<any> = [];
   url: string;
   subtotal = 0;
-  socket = io('http://localhost:3000');
+  socket = io('http://localhost:3000', { withCredentials: true, autoConnect: false });
   rutaActual: string = '';
   searchTerm: string = '';
   searchResults: any[] = [];
@@ -76,75 +77,10 @@ export class NavComponent implements OnInit, OnDestroy {
     this.configurarBusqueda();
 
 
-    if (!this.usuarioid || this.usuarioid === 'null' || this.usuarioid === 'undefined') {
-      this.cargarCarritoUsuario();
-    }else {
-      this.carrito_arr = [];
-      this.calcular_carrito();
-    }
-
-    this.guardarCarritoEnLocalStorage();
-
-    this.clienteService.obtenerCarritoCliente(this.usuarioid).subscribe({
-      next: (response) => {
-          this.carrito_arr = response;
-          this.calcular_carrito();
-          this.guardarCarritoEnLocalStorage();
-      },
-      error: (error) => {
-          console.error('Error al obtener el carrito:', error);
-          if (error.status === 400) {
-              // Error de validación
-              iziToast.show({
-                  title: 'Error',
-                  titleColor: '#FF0000',
-                  class: 'text-danger',
-                  position: 'topRight',
-                  message: error.error.message || 'Error de validación'
-              });
-          } else {
-              // Otros errores
-              iziToast.show({
-                  title: 'Error',
-                  titleColor: '#FF0000',
-                  class: 'text-danger',
-                  position: 'topRight',
-                  message: 'Error al cargar el carrito'
-              });
-          }
-      }
-    });
-    this.obtenerCategorias();
-
-    this.socket.on('new-carrito', (data) => {
-      this.clienteService.obtenerCarritoCliente(this.usuarioid).subscribe(
-        response => {
-          this.carrito_arr = response;
-          this.calcular_carrito();
-          this.guardarCarritoEnLocalStorage();
-        }
-      );
-    });
-
-    this.socket.on('new-carrito-add', (data) => {
-      this.clienteService.obtenerCarritoCliente(this.usuarioid).subscribe(
-        response => {
-          this.carrito_arr = response;
-          this.calcular_carrito();
-          this.guardarCarritoEnLocalStorage();
-        }
-      );
-    });
-
-    this.socket.on('new-carrito-add', (data) => {
-      this.clienteService.obtenerCarritoCliente(this.usuarioid).subscribe(
-        response => {
-          this.carrito_arr = response;
-          this.calcular_carrito();
-        }
-      );
-    });
-
+    if (!this.usuarioid) return;
+    this.socket.on('new-carrito', () => this.cargarCarritoUsuario());
+    this.socket.connect();
+    this.cargarCarritoUsuario();
   }
 
   // Nuevo método para configurar la funcionalidad de búsqueda
@@ -177,45 +113,10 @@ export class NavComponent implements OnInit, OnDestroy {
             this.guardarCarritoEnLocalStorage();
         },
         error: (error) => {
-            console.error('Error al obtener el carrito:', error);
+            console.error('Error al obtener el carrito:');
         }
     });
-  
-    // Configura sockets para actualización del carrito
-    this.configurarSocketsCarrito();
-  }
 
-  // Nuevo método para configurar los sockets del carrito
-  configurarSocketsCarrito(): void {
-    if (!this.usuarioid || this.usuarioid === 'null' || this.usuarioid === 'undefined') {
-      return;
-    }
-
-    this.socket.on('new-carrito', (data) => {
-      this.clienteService.obtenerCarritoCliente(this.usuarioid).subscribe({
-        next: (response) => {
-          this.carrito_arr = response;
-          this.calcular_carrito();
-          this.guardarCarritoEnLocalStorage();
-        },
-        error: (error) => {
-          console.error('Error en socket new-carrito:', error);
-        }
-      });
-    });
-  
-    this.socket.on('new-carrito-add', (data) => {
-      this.clienteService.obtenerCarritoCliente(this.usuarioid).subscribe({
-        next: (response) => {
-            this.carrito_arr = response;
-            this.calcular_carrito();
-            this.guardarCarritoEnLocalStorage();
-        },
-        error: (error) => {
-            console.error('Error en socket new-carrito-add:', error);
-        }
-      });
-    });
   }
 
   onSearch(event: any) {
@@ -230,7 +131,7 @@ export class NavComponent implements OnInit, OnDestroy {
               this.showResults = true;
           },
           error => {
-              console.error('Error en la búsqueda:', error);
+              console.error('Error en la búsqueda:');
           }
       );
   }
@@ -243,13 +144,15 @@ export class NavComponent implements OnInit, OnDestroy {
 
   
   get isAuthenticated(): boolean {
-    return !!localStorage.getItem('authToken');
+    return !!sessionMarker();
   }
 
-  logout(): void {
-    localStorage.removeItem('authToken');
-    localStorage.clear();
-    this.nombres = null;
+  async logout(): Promise<void> {
+    try {
+      await signOut();
+      this.nombres = null;
+      await this.router.navigate(['/login']);
+    } catch { iziToast.error({ message: 'No se pudo cerrar la sesión. Inténtalo otra vez.' }); }
   }
 
   obtenerCategorias(): void {
@@ -259,7 +162,7 @@ export class NavComponent implements OnInit, OnDestroy {
         this.categorias = Array.isArray(data) ? data : Object.values(data);
       },
       error => {
-        console.error('Error al obtener las categorías', error);
+        console.error('Error al obtener las categorías');
       }
     );
   }
@@ -283,7 +186,7 @@ export class NavComponent implements OnInit, OnDestroy {
         },
         error => {
           item.cantidad += 1; // Revertir el decremento en caso de error
-          console.error('Error al decrementar cantidad', error);
+          console.error('Error al decrementar cantidad');
         }
       );
     }
@@ -316,7 +219,6 @@ export class NavComponent implements OnInit, OnDestroy {
           position: 'topRight',
           message: 'Se quito el producto correctamente',
         });
-        this.socket.emit('delete-carrito', { data: response.data });
         this.calcular_carrito();  // Recalcular el subtotal después de eliminar un producto
         this.guardarCarritoEnLocalStorage();
       }
@@ -344,7 +246,7 @@ export class NavComponent implements OnInit, OnDestroy {
       },
       error => {
         item.cantidad -= 1; // Revertir el incremento en caso de error
-        console.error('Error al incrementar cantidad', error);
+        console.error('Error al incrementar cantidad');
       }
     );
   }

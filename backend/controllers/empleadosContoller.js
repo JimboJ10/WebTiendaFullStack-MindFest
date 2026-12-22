@@ -139,7 +139,7 @@ const listarEmpleados = async (req, res) => {
             }
         });
     } catch (err) {
-        console.error('Error al listar empleados:', err);
+        console.error('Error al listar empleados:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -224,7 +224,7 @@ const obtenerEmpleado = async (req, res) => {
         
         res.status(200).json(empleado);
     } catch (err) {
-        console.error('Error al obtener empleado:', err);
+        console.error('Error al obtener empleado:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -394,7 +394,7 @@ const crearEmpleado = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al crear empleado:', err);
+        console.error('Error al crear empleado:');
         
         // Errores más específicos
         if (err.code === '23505') {
@@ -662,7 +662,7 @@ const actualizarEmpleado = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al actualizar empleado:', err);
+        console.error('Error al actualizar empleado:');
         
         if (err.code === '23505') {
             if (err.constraint && err.constraint.includes('email')) {
@@ -740,7 +740,7 @@ const darBajaEmpleado = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al dar de baja empleado:', err);
+        console.error('Error al dar de baja empleado:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -763,7 +763,7 @@ const listarDepartamentos = async (req, res) => {
         
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar departamentos:', err);
+        console.error('Error al listar departamentos:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -793,7 +793,7 @@ const listarCargos = async (req, res) => {
         
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar cargos:', err);
+        console.error('Error al listar cargos:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -809,7 +809,7 @@ const listarRoles = async (req, res) => {
         
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar roles:', err);
+        console.error('Error al listar roles:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -837,7 +837,7 @@ const listarPermisos = async (req, res) => {
         
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar permisos:', err);
+        console.error('Error al listar permisos:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -953,7 +953,7 @@ const obtenerEstadisticasEmpleados = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al obtener estadísticas:', err);
+        console.error('Error al obtener estadísticas:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -997,7 +997,7 @@ const obtenerHistorialSalarios = async (req, res) => {
         
         res.status(200).json(historialSalarios);
     } catch (err) {
-        console.error('Error al obtener historial de salarios:', err);
+        console.error('Error al obtener historial de salarios:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -1041,7 +1041,7 @@ const obtenerHistorialCargos = async (req, res) => {
         
         res.status(200).json(historialCargos);
     } catch (err) {
-        console.error('Error al obtener historial de cargos:', err);
+        console.error('Error al obtener historial de cargos:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -1091,7 +1091,7 @@ const crearRol = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al crear rol:', err);
+        console.error('Error al crear rol:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -1113,7 +1113,7 @@ const obtenerRol = async (req, res) => {
         res.status(200).json(result.rows[0]);
         
     } catch (err) {
-        console.error('Error al obtener rol:', err);
+        console.error('Error al obtener rol:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -1174,7 +1174,7 @@ const actualizarRol = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al actualizar rol:', err);
+        console.error('Error al actualizar rol:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -1226,7 +1226,7 @@ const eliminarRol = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al eliminar rol:', err);
+        console.error('Error al eliminar rol:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -1264,7 +1264,7 @@ const obtenerEmpleadosPorRol = async (req, res) => {
         res.status(200).json(result.rows);
         
     } catch (err) {
-        console.error('Error al obtener empleados por rol:', err);
+        console.error('Error al obtener empleados por rol:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -1317,7 +1317,7 @@ const crearPermiso = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al crear permiso:', err);
+        console.error('Error al crear permiso:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -1339,7 +1339,7 @@ const obtenerPermiso = async (req, res) => {
         res.status(200).json(result.rows[0]);
         
     } catch (err) {
-        console.error('Error al obtener permiso:', err);
+        console.error('Error al obtener permiso:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -1405,7 +1405,7 @@ const actualizarPermiso = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al actualizar permiso:', err);
+        console.error('Error al actualizar permiso:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -1457,7 +1457,7 @@ const eliminarPermiso = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al eliminar permiso:', err);
+        console.error('Error al eliminar permiso:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();

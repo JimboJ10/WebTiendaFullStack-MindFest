@@ -7,28 +7,11 @@ import { Observable } from 'rxjs';
 })
 export class AdminService {
   private apiUrl = 'http://localhost:3000';
-  private token: string | null = null;
 
   constructor(private http: HttpClient) {}
 
-  setToken(token: string): void {
-    this.token = token;
-    localStorage.setItem('authToken', token);
-  }
-
-  // Obtener token almacenado
-  getToken(): string | null {
-    if (!this.token) {
-      this.token = localStorage.getItem('authToken');
-    }
-    return this.token;
-  }
-  
   private getAuthHeaders(): HttpHeaders {
-    const token = this.getToken();
-    return new HttpHeaders({
-      Authorization: `Bearer ${token}`,
-    });
+    return new HttpHeaders();
   }
 
   login(data: any): Observable<any> {

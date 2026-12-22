@@ -1,3 +1,4 @@
+import { sessionMarker, sessionProfile } from '../auth.interceptor';
 import { Injectable } from '@angular/core';
 import { CanActivate, Router } from '@angular/router';
 import { ClienteService } from '../services/cliente.service';
@@ -12,9 +13,9 @@ export class AuthGuard implements CanActivate {
   constructor(private clienteService: ClienteService, private router: Router) { }
 
   canActivate(): boolean {
-    const token = localStorage.getItem('token');
+    const token = sessionMarker();
     if (token) {
-      const payload = JSON.parse(atob(token.split('.')[1]));
+      const payload = sessionProfile();
       if (payload.rol === 'Cliente') {
         return true;
       } else {

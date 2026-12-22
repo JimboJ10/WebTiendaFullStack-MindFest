@@ -39,7 +39,7 @@ const ObtenerVentas = async (req, res) => {
         const ventas = await pool.query(query, params);
         res.status(200).json(ventas.rows);
     } catch (err) {
-        console.error('Error al obtener ventas:', err);
+        console.error('Error al obtener ventas:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -148,7 +148,7 @@ const registrarVenta = async (req, res) => {
                 );
                 
             } catch (promocionError) {
-                console.error('Error al registrar uso de promoción:', promocionError);
+                console.error('Error al registrar uso de promoción:');
                 // No fallar la venta por error en promoción, pero hacer rollback si es crítico
                 throw promocionError; // O comentar esta línea si prefieres que continúe sin fallar
             }
@@ -165,7 +165,8 @@ const registrarVenta = async (req, res) => {
         // Emitir evento de nueva venta via Socket.IO
         const io = req.app.get('io'); // Obtener la instancia de Socket.IO
         if (io) {
-            io.emit('nueva-venta', {
+            io.to('cart:' + req.user.id).emit('new-carrito');
+            io.to('admin-room').emit('nueva-venta', {
                 ventaid,
                 usuarioid,
                 total_pagar,
@@ -179,7 +180,7 @@ const registrarVenta = async (req, res) => {
         try {
             await crearAsientoVenta(ventaid);
         } catch (asientoError) {
-            console.error('Error al crear movimiento de caja para venta:', asientoError);
+            console.error('Error al crear movimiento de caja para venta:');
             // No fallar la venta por error en contabilidad
         }
 
@@ -200,10 +201,9 @@ const registrarVenta = async (req, res) => {
 
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al registrar venta:', err);
+        console.error('Error al registrar venta:');
         res.status(500).json({ 
-            error: 'Error en el servidor',
-            details: err.message 
+            error: 'Error en el servidor'
         });
     } finally {
         client.release();
@@ -301,7 +301,7 @@ const enviarCorreoCompraCliente = async (req, res) => {
                 pass: process.env.EMAIL_PASS
             },
             tls: {
-                rejectUnauthorized: false
+                rejectUnauthorized: true
             }
         });
 
@@ -330,10 +330,9 @@ const enviarCorreoCompraCliente = async (req, res) => {
         });
 
     } catch (err) {
-        console.error('❌ Error en enviarCorreoCompraCliente:', err);
+        console.error('❌ Error en enviarCorreoCompraCliente:');
         res.status(500).json({ 
-            error: 'Error al enviar el correo',
-            details: process.env.NODE_ENV === 'development' ? err.message : undefined
+            error: 'Error al enviar el correo'
         });
     }
 };
@@ -343,7 +342,7 @@ const obtenerEstadosVenta = async (req, res) => {
         const result = await pool.query('SELECT * FROM estado_venta ORDER BY estadoid');
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error(err);
+        console.error('Error en nventaController');
         res.status(500).json({ error: 'Error al obtener estados de venta' });
     }
 };
@@ -399,7 +398,7 @@ const restaurarStockVentaCancelada = async (ventaid) => {
         
     } catch (error) {
         await client.query('ROLLBACK');
-        console.error('❌ Error al restaurar stock:', error);
+        console.error('❌ Error al restaurar stock:');
         throw error;
     } finally {
         client.release();
@@ -439,12 +438,10 @@ const actualizarEstadoVenta = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al actualizar estado:', err);
+        console.error('Error al actualizar estado:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
-
-
 
 module.exports = {
     registrarVenta,

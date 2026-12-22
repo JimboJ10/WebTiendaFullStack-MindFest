@@ -55,7 +55,7 @@ export class CreateClienteComponent implements OnInit{
             position: 'topRight',
             message: 'Error al registrar cliente',
           });
-          console.log(error);
+
         }
       );
     } else {

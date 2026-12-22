@@ -11,12 +11,6 @@ const pool = new Pool({
     port: process.env.DB_PORT
 });
 
-pool.connect((err) => {
-    if (err) {
-        console.error('Error connecting to the database', err.stack);
-    } else {
-        console.log('Connected to the database');
-    }
-});
+pool.on('error', () => console.error('Conexión PostgreSQL interrumpida'));
 
 module.exports = pool;

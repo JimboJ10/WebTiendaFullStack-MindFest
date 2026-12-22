@@ -54,7 +54,7 @@ export class DetalleVentasComponent implements OnInit{
         }
       },
       error => {
-        console.error('❌ Error al obtener los detalles de la venta', error);
+        console.error('❌ Error al obtener los detalles de la venta');
         this.load_data = false;
         iziToast.error({
           title: 'Error',
@@ -80,14 +80,8 @@ export class DetalleVentasComponent implements OnInit{
     this.orden.envioprecio = parseFloat(this.orden.envioprecio) || 0;
     this.orden.total_final = parseFloat(this.orden.subtotal) || 0;
     this.orden.tiene_promocion = this.orden.descuento_promocion > 0;
-    
-    console.log('📊 Totales calculados:', {
-      subtotal_productos: this.orden.subtotal_productos,
-      descuento_promocion: this.orden.descuento_promocion,
-      envioprecio: this.orden.envioprecio,
-      total_final: this.orden.total_final,
-      tiene_promocion: this.orden.tiene_promocion
-    });
+
+
   }
 
   // 🎯 NUEVO: Método para enviar correo de confirmación
@@ -102,7 +96,7 @@ export class DetalleVentasComponent implements OnInit{
         });
       },
       error => {
-        console.error('Error al enviar correo:', error);
+        console.error('Error al enviar correo:');
         iziToast.error({
           title: 'Error',
           message: 'No se pudo enviar el correo de confirmación',
@@ -261,7 +255,7 @@ export class DetalleVentasComponent implements OnInit{
       });
 
     } catch (error) {
-      console.error('Error al exportar PDF:', error);
+      console.error('Error al exportar PDF:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo PDF',
@@ -417,7 +411,7 @@ export class DetalleVentasComponent implements OnInit{
       });
 
     } catch (error) {
-      console.error('Error al exportar Excel:', error);
+      console.error('Error al exportar Excel:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo Excel',

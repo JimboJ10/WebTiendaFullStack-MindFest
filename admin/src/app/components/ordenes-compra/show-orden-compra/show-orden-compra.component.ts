@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { OrdenCompraService } from '../../../services/orden-compra.service';
@@ -25,7 +26,7 @@ export class ShowOrdenCompraComponent implements OnInit {
     private _router: Router,
     private _route: ActivatedRoute
   ) {
-    this.token = localStorage.getItem('token');
+    this.token = sessionMarker();
   }
 
   ngOnInit(): void {
@@ -47,7 +48,7 @@ export class ShowOrdenCompraComponent implements OnInit {
         }
       },
       error => {
-        console.log(error);
+
         iziToast.error({
           title: 'Error',
           message: 'No se pudo obtener la información de la orden',
@@ -64,7 +65,7 @@ export class ShowOrdenCompraComponent implements OnInit {
         this.estados_disponibles = response;
       },
       error => {
-        console.log(error);
+
       }
     );
   }
@@ -147,7 +148,7 @@ export class ShowOrdenCompraComponent implements OnInit {
             return response;
           })
           .catch(error => {
-            console.log(error);
+
             Swal.showValidationMessage('Error al cambiar el estado. Intente nuevamente.');
             throw error;
           });
@@ -231,7 +232,7 @@ export class ShowOrdenCompraComponent implements OnInit {
             return response;
           })
           .catch(error => {
-            console.log(error);
+
             Swal.showValidationMessage('Error al cancelar la orden. Intente nuevamente.');
             throw error;
           });

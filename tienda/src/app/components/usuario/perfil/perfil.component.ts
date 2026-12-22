@@ -33,7 +33,7 @@ export class PerfilComponent implements OnInit {
         this.paises = response;
       },
       error => {
-        console.log('Error al cargar países:', error);
+
       }
     );
   }
@@ -69,7 +69,7 @@ export class PerfilComponent implements OnInit {
         }
       },
       (error: any) => {
-        console.log(error);
+
         iziToast.show({
           title: 'Error',
           titleColor: '#FF0000',
@@ -188,7 +188,7 @@ export class PerfilComponent implements OnInit {
           }, 1500);
         },
         (error: any) => {
-          console.log(error);
+
           iziToast.show({
             title: 'Error',
             titleColor: '#FF0000',

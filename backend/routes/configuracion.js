@@ -27,7 +27,7 @@ const { authMiddleware } = require('../middlewares/authMiddleware');
 // ======================== RUTAS DE CONFIGURACIÓN DEL SISTEMA ========================
 
 // 🔧 AGREGAR PREFIJO /configuracion/ a todas las rutas
-router.get('/configuracion/test', test_conexion);
+router.get('/configuracion/test', authMiddleware, test_conexion);
 router.get('/configuracion/obtener_configuraciones/:categoria?', authMiddleware, obtenerConfiguraciones);
 router.get('/configuracion/obtener_categorias_configuracion', authMiddleware, obtenerCategorias);
 router.get('/configuracion/obtener_configuracion_clave/:clave', authMiddleware, obtenerConfiguracionPorClave);

@@ -50,7 +50,7 @@ const listarOrdenesCompra = async (req, res) => {
         const result = await pool.query(query, params);
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar órdenes de compra:', err);
+        console.error('Error al listar órdenes de compra:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -98,7 +98,7 @@ const obtenerOrdenCompra = async (req, res) => {
         
         res.status(200).json(orden);
     } catch (err) {
-        console.error('Error al obtener orden de compra:', err);
+        console.error('Error al obtener orden de compra:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -212,7 +212,7 @@ const crearOrdenCompra = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al crear orden de compra:', err);
+        console.error('Error al crear orden de compra:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -336,7 +336,7 @@ const actualizarOrdenCompra = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al actualizar orden de compra:', err);
+        console.error('Error al actualizar orden de compra:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -372,7 +372,7 @@ const cambiarEstadoOrden = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al cambiar estado:', err);
+        console.error('Error al cambiar estado:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -522,7 +522,7 @@ const recibirProductos = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al recibir productos:', err);
+        console.error('Error al recibir productos:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -553,7 +553,7 @@ const cancelarOrdenCompra = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al cancelar orden:', err);
+        console.error('Error al cancelar orden:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -586,7 +586,7 @@ const obtenerEstadisticasOrdenes = async (req, res) => {
         res.status(200).json(estadisticasResult.rows[0]);
         
     } catch (err) {
-        console.error('Error al obtener estadísticas:', err);
+        console.error('Error al obtener estadísticas:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -600,7 +600,7 @@ const obtenerEstadosOrden = async (req, res) => {
         
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al obtener estados:', err);
+        console.error('Error al obtener estados:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };

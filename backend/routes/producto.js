@@ -4,7 +4,7 @@ const { registrarProducto, listarProductos, obtenerPortada, actualizarProducto, 
     listarInventarioProducto, eliminarInventarioProducto, registrarInventarioProducto, obtenerProductoPorTitulo,
     obtenerReviewProductoPublico, buscarProductos, obtenerProducto, obtenerProveedoresActivos, verificar_stock_minimo
 } = require('../controllers/productoController');
-const { authMiddleware } = require('../middlewares/authMiddleware');
+const { authMiddleware, purchasing } = require('../middlewares/authMiddleware');
 const multiparty = require('connect-multiparty');
 const path = multiparty({ uploadDir: './uploads/productos' });
 
@@ -12,7 +12,7 @@ const path = multiparty({ uploadDir: './uploads/productos' });
 router.post('/registrar_producto', authMiddleware, path, registrarProducto);
 
 // Ruta endpoint para listar productos
-router.get('/listar_productos', authMiddleware, listarProductos);
+router.get('/listar_productos', purchasing, listarProductos);
 
 router.get('/listar_productos_clientes', listarProductos);
 
@@ -40,8 +40,8 @@ router.get('/obtener_review_producto_publico/:productoid', obtenerReviewProducto
 
 router.get('/buscar_productos', buscarProductos);
 
-router.get('/proveedores_activos', authMiddleware, obtenerProveedoresActivos);
+router.get('/proveedores_activos', purchasing, obtenerProveedoresActivos);
 
-router.get('/productos/verificar_stock_minimo', authMiddleware, verificar_stock_minimo);
+router.get('/productos/verificar_stock_minimo', purchasing, verificar_stock_minimo);
 
 module.exports = router;

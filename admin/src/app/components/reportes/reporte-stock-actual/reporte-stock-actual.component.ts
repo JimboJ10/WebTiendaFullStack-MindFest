@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReportesService } from '../../../services/reportes.service';
@@ -40,7 +41,7 @@ export class ReporteStockActualComponent implements OnInit {
     private _router: Router,
     private _reportesService: ReportesService,
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
     if (!this.token) {
       this._router.navigate(['/login']);
     }
@@ -59,14 +60,14 @@ export class ReporteStockActualComponent implements OnInit {
   cargar_categorias() {
     this._reportesService.obtener_categorias(this.token).subscribe(
       response => {
-        console.log('Respuesta categorías:', response);
+
         if (response && response.data) {
           this.categorias = response.data.map((cat: any) => ({
             categoriaid: cat.categoriaid,
             nombrecategoria: cat.nombrecategoria,
             total_productos: cat.total_productos || 0
           }));
-          console.log('Categorías cargadas:', this.categorias);
+
         } else if (Array.isArray(response)) {
           // En caso de que la respuesta sea directamente un array
           this.categorias = response.map((cat: any) => ({
@@ -77,7 +78,7 @@ export class ReporteStockActualComponent implements OnInit {
         }
       },
       error => {
-        console.log('Error al cargar categorías:', error);
+
         this.mostrar_notificacion_error('Error al cargar las categorías');
       }
     );
@@ -95,27 +96,16 @@ export class ReporteStockActualComponent implements OnInit {
 
   this._reportesService.reporte_stock_actual(data, this.token).subscribe(
     response => {
-      console.log('=== RESPUESTA COMPLETA ===');
-      console.log(response);
-      
+
       if (response.data) {
         this.productos = response.data.productos || [];
         this.resumen = response.data.resumen || {};
         this.productos_por_estado = response.data.productos_por_estado || [];
         this.productos_criticos = response.data.productos_criticos || [];
-        
-        console.log('=== PRODUCTOS POR ESTADO ===');
-        console.log('Array completo:', this.productos_por_estado);
-        console.log('Primer elemento:', this.productos_por_estado[0]);
-        
+
         // Verificar cada elemento
         this.productos_por_estado.forEach((item, index) => {
-          console.log(`Elemento ${index}:`, {
-            estado: item.estado || item.estado_stock,
-            cantidad: item.cantidad,
-            porcentaje: item.porcentaje,
-            objeto_completo: item
-          });
+
         });
         
         this.page = 1;
@@ -132,7 +122,7 @@ export class ReporteStockActualComponent implements OnInit {
       this.load_data = false;
     },
     error => {
-      console.log('Error en el reporte:', error);
+
       this.mostrar_notificacion_error('Error al generar el reporte de stock');
       this.load_data = false;
     }
@@ -423,7 +413,7 @@ export class ReporteStockActualComponent implements OnInit {
       this.mostrar_notificacion_exito('Archivo Excel generado exitosamente');
 
     } catch (error) {
-      console.error('Error al generar Excel:', error);
+      console.error('Error al generar Excel:');
       this.mostrar_notificacion_error('Error al generar el archivo Excel');
     }
   }
@@ -612,7 +602,7 @@ export class ReporteStockActualComponent implements OnInit {
     this.mostrar_notificacion_exito('Archivo PDF generado exitosamente');
 
   } catch (error) {
-    console.error('Error al generar PDF:', error);
+    console.error('Error al generar PDF:');
     this.mostrar_notificacion_error('Error al generar el archivo PDF: ' + (error as any).message);
   }
 }

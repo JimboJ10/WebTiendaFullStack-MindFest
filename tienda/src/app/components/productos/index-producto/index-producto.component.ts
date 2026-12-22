@@ -1,9 +1,9 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../services/cliente.service';
 import { ActivatedRoute, Route, Router } from '@angular/router';
 import { GLOBAL } from '../../../services/GLOBAL';
 import $, { param } from 'jquery';
-import { io } from 'socket.io-client';
 import { GuestService } from '../../../services/guest.service';
 
 declare var noUiSlider : any;
@@ -32,7 +32,6 @@ export class IndexProductoComponent implements OnInit{
   carrito_data : any = {
     cantidad: '1',
   };
-  socket = io('http://localhost:3000');
   productRatings: { [key: number]: number } = {};
 
   constructor(
@@ -86,7 +85,7 @@ export class IndexProductoComponent implements OnInit{
         this.categorias = Array.isArray(data) ? data : Object.values(data);
       },
       error => {
-        console.error('Error al obtener las categorías', error);
+        console.error('Error al obtener las categorías');
       }
     );
   }
@@ -99,7 +98,7 @@ export class IndexProductoComponent implements OnInit{
           this.categorias = Array.isArray(data) ? data : Object.values(data);
         },
         error => {
-          console.error('Error al buscar las categorías', error);
+          console.error('Error al buscar las categorías');
         }
       );
     } else {
@@ -117,7 +116,7 @@ export class IndexProductoComponent implements OnInit{
         });
       },
       error => {
-        console.error(error);
+        console.error('Error en index-producto');
         iziToast.show({
           title: 'ERROR',
           titleColor: '#FF0000',
@@ -135,7 +134,7 @@ export class IndexProductoComponent implements OnInit{
             this.productRatings[productoid] = Number(response.rating || 0);
         },
         error => {
-            console.error('Error al obtener rating:', error);
+            console.error('Error al obtener rating:');
             this.productRatings[productoid] = 0; // Valor por defecto si hay error
         }
     );
@@ -165,8 +164,6 @@ export class IndexProductoComponent implements OnInit{
       return item.precio >= min && item.precio <= max
     })
 
-    console.log(min);
-    console.log(max);
   }
 
   buscar_por_categoria(){
@@ -211,15 +208,10 @@ export class IndexProductoComponent implements OnInit{
   }
 
   agregar_producto(producto: any) {
-    console.log('=== DEBUG AGREGAR PRODUCTO ===');
-    console.log('Producto:', producto);
-    console.log('Usuario ID:', localStorage.getItem('usuarioid'));
-    console.log('Token:', localStorage.getItem('token') || localStorage.getItem('authToken'));
-    console.log('============================');
 
     // Verificar autenticación primero
     const usuarioid = localStorage.getItem('usuarioid');
-    const token = localStorage.getItem('token') || localStorage.getItem('authToken');
+    const token = sessionMarker();
     
     if (!usuarioid || usuarioid === 'null' || usuarioid === 'undefined') {
         iziToast.error({
@@ -262,8 +254,6 @@ export class IndexProductoComponent implements OnInit{
         precio: parseFloat(producto.precio)
     };
 
-    console.log('Datos preparados para enviar:', data);
-
     // Validar que todos los campos sean válidos
     if (isNaN(data.productoid) || isNaN(data.usuarioid) || isNaN(data.precio)) {
         iziToast.error({
@@ -276,7 +266,7 @@ export class IndexProductoComponent implements OnInit{
 
     this.clienteService.agregarProductoAlCarrito(data).subscribe({
         next: (response) => {
-            console.log('Respuesta del servidor:', response);
+
             
             iziToast.success({
                 title: 'Éxito',
@@ -286,13 +276,12 @@ export class IndexProductoComponent implements OnInit{
                 position: 'topRight',
                 message: 'Producto agregado al carrito exitosamente'
             });
-            
-            this.socket.emit('add-carrito-add', { data: true });
+
         },
         error: (error) => {
-            console.error('Error completo:', error);
-            console.error('Estado del error:', error.status);
-            console.error('Mensaje del error:', error.error);
+            console.error('Error completo:');
+            console.error('Estado del error:');
+            console.error('Mensaje del error:');
             
             let mensaje = 'Error al agregar el producto al carrito';
             

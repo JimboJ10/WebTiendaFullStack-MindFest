@@ -1,3 +1,4 @@
+import { sessionMarker, sessionProfile } from '../auth.interceptor';
 import { Injectable } from '@angular/core';
 import { CanActivate, Router, ActivatedRouteSnapshot } from '@angular/router';
 
@@ -11,7 +12,7 @@ export class RoleGuard implements CanActivate {
   constructor(private router: Router) { }
 
   canActivate(route: ActivatedRouteSnapshot): boolean {
-    const token = localStorage.getItem('token');
+    const token = sessionMarker();
     
     if (!token) {
       this.router.navigate(['/login']);
@@ -19,7 +20,7 @@ export class RoleGuard implements CanActivate {
     }
 
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
+      const payload = sessionProfile();
       const userRole = payload.rol || payload.tipo_usuario;
       const requiredRoles = route.data['roles'] as Array<string>;
 
@@ -44,7 +45,7 @@ export class RoleGuard implements CanActivate {
 
       return false;
     } catch (error) {
-      console.error('Error al verificar rol:', error);
+      console.error('Error al verificar rol:');
       this.router.navigate(['/login']);
       return false;
     }

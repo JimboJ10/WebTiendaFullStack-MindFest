@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { EmpleadosService } from '../../../services/empleados.service';
@@ -10,7 +11,7 @@ import Swal from 'sweetalert2';
 })
 export class CreateEmpleadosComponent implements OnInit {
 
-  public token = localStorage.getItem('token');
+  public token = sessionMarker();
   
   // Datos del formulario
   public empleado: any = {
@@ -97,7 +98,7 @@ export class CreateEmpleadosComponent implements OnInit {
     ]).then(() => {
       this.load_data = false;
     }).catch(error => {
-      console.error('Error al cargar datos iniciales:', error);
+      console.error('Error al cargar datos iniciales:');
       this.load_data = false;
     });
   }
@@ -110,7 +111,7 @@ export class CreateEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar departamentos:', error);
+          console.error('Error al cargar departamentos:');
           reject(error);
         }
       );
@@ -126,7 +127,7 @@ export class CreateEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar cargos:', error);
+          console.error('Error al cargar cargos:');
           reject(error);
         }
       );
@@ -141,7 +142,7 @@ export class CreateEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar roles:', error);
+          console.error('Error al cargar roles:');
           reject(error);
         }
       );
@@ -157,7 +158,7 @@ export class CreateEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar permisos:', error);
+          console.error('Error al cargar permisos:');
           reject(error);
         }
       );
@@ -174,7 +175,7 @@ export class CreateEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar supervisores:', error);
+          console.error('Error al cargar supervisores:');
           reject(error);
         }
       );
@@ -388,7 +389,7 @@ export class CreateEmpleadosComponent implements OnInit {
         },
         error => {
             this.load_btn = false;
-            console.error('Error al crear empleado:', error);
+            console.error('Error al crear empleado:');
             
             let mensaje = 'Error al crear el empleado';
             if (error.error && error.error.error) {

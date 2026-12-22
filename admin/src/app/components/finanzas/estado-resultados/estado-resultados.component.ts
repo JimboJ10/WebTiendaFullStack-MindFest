@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { FinancieroService } from '../../../services/financiero.service';
 
@@ -20,7 +21,7 @@ export class EstadoResultadosComponent implements OnInit {
   constructor(
     private _financieroService: FinancieroService
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -31,19 +32,15 @@ export class EstadoResultadosComponent implements OnInit {
     this.load_data = true;
     this._financieroService.obtener_estado_resultados(this.fecha_inicio, this.fecha_fin, this.token).subscribe(
       response => {
-        console.log('Estado de resultados:', response);
+
         this.estado_resultados = response;
         
         // ✅ Debug adicional para verificar los valores
-        console.log('Utilidad neta:', this.estado_resultados.totales?.utilidad_neta);
-        console.log('Margen neto:', this.estado_resultados.ratios?.margen_neto);
-        console.log('¿Es pérdida?', this.estado_resultados.totales?.utilidad_neta < 0);
-        console.log('¿Margen negativo?', this.estado_resultados.ratios?.margen_neto < 0);
-        
+
         this.load_data = false;
       },
       error => {
-        console.log(error);
+
         this.load_data = false;
         iziToast.error({
           title: 'Error',

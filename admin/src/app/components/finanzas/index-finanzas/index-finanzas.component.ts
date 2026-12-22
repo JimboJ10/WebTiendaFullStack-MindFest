@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { FinancieroService } from '../../../services/financiero.service';
@@ -21,7 +22,7 @@ export class IndexFinanzasComponent implements OnInit {
     private _financieroService: FinancieroService,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -30,16 +31,16 @@ export class IndexFinanzasComponent implements OnInit {
 
   cargar_resumen() {
     this.load_resumen = true;
-    console.log('Cargando resumen con fechas:', this.fecha_desde, this.fecha_hasta);
+
     
     this._financieroService.obtener_resumen_flujo_caja(this.fecha_desde, this.fecha_hasta, this.token).subscribe(
       response => {
-        console.log('Respuesta del servidor:', response);
+
         this.resumen_caja = response;
         this.load_resumen = false;
       },
       error => {
-        console.error('Error al cargar resumen:', error);
+        console.error('Error al cargar resumen:');
         this.load_resumen = false;
         iziToast.error({
           title: 'Error',
@@ -51,7 +52,7 @@ export class IndexFinanzasComponent implements OnInit {
   }
 
   filtrar_resumen() {
-    console.log('Filtrando resumen...');
+
     this.cargar_resumen();
   }
 

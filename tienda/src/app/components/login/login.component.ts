@@ -32,75 +32,32 @@ export class LoginComponent {
         password: this.user.password 
       }).subscribe({
         next: (response) => {
-          console.log('Respuesta del login:', response); // Para debug
+           // Para debug
 
           if (response.requiresTwoFactor) {
             sessionStorage.setItem('temp_email', this.user.email);
-            sessionStorage.setItem('temp_password', this.user.password);
+            this.user.password = '';
             this.router.navigate(['/verify-2fa']);
             return;
           }
-          
-          // CORREGIR: Extraer el usuarioid de la respuesta correcta
-          const usuarioid = response.usuario?.usuarioid || response.usuarioid;
-          const nombres = response.usuario?.nombres || response.nombres;
-          const email = response.usuario?.email || response.email;
-          const rol = response.usuario?.rol || response.rol;
-          
-          console.log('Datos extraídos:', { usuarioid, nombres, email, rol }); // Para debug
-          
-          // Guardar en localStorage con los nombres correctos
-          localStorage.setItem('token', response.token);
-          localStorage.setItem('authToken', response.token);
-          localStorage.setItem('usuarioid', usuarioid.toString()); // IMPORTANTE: Convertir a string
-          localStorage.setItem('rol', rol);
-          localStorage.setItem('nombres', nombres);
-          localStorage.setItem('email', email);
-          
-          console.log('Datos guardados en localStorage:', {
-            usuarioid: localStorage.getItem('usuarioid'),
-            nombres: localStorage.getItem('nombres'),
-            rol: localStorage.getItem('rol')
-          }); // Para debug
-          
-          // Mostrar mensaje de éxito
+
+          // El interceptor mantiene los datos de presentación.
           iziToast.success({
             title: 'Éxito',
-            message: `Bienvenido ${nombres}`,
+            message: 'Sesión iniciada correctamente',
             position: 'topRight'
           });
           
           this.router.navigate(['/inicio']);
         },
         error: (error) => {
-          console.error('Error en login:', error);
-          
-          // Mensajes específicos según el error
-          if (error.error?.error === 'Usuario no encontrado') {
-            iziToast.error({
-              title: 'Error',
-              message: 'El correo electrónico ingresado no está registrado',
-              position: 'topRight'
-            });
-          } else if (error.error?.error === 'Credenciales incorrectas') {
-            iziToast.error({
-              title: 'Error', 
-              message: 'La contraseña ingresada es incorrecta',
-              position: 'topRight'
-            });
-          } else if (error.error?.error?.includes('inactiv')) {
-            iziToast.error({
-              title: 'Cuenta Inactiva',
-              message: error.error.error,
-              position: 'topRight'
-            });
-          } else {
-            iziToast.error({
-              title: 'Error',
-              message: 'Ocurrió un error al iniciar sesión',
-              position: 'topRight'
-            });
-          }
+          console.error('Error en login:');
+
+          this.user.password = '';
+          iziToast.error({
+            title: 'Error', position: 'topRight',
+            message: error.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : 'Correo o contraseña incorrectos'
+          });
         }
       });
     }

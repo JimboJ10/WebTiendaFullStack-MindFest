@@ -15,16 +15,7 @@ export class PromocionService {
   }
 
   private getHeaders(): HttpHeaders {
-    const token = localStorage.getItem('token');
-    
-    if (!token) {
-      console.warn('No hay token en localStorage');
-    }
-    
-    return new HttpHeaders({
-      'Content-Type': 'application/json',
-      'Authorization': token ? `Bearer ${token}` : '' // Formato Bearer correcto
-    });
+    return new HttpHeaders({ 'Content-Type': 'application/json' });
   }
 
   // ======================== PROMOCIONES ========================

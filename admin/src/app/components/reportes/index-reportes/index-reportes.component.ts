@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReportesService } from '../../../services/reportes.service';
@@ -20,7 +21,7 @@ export class IndexReportesComponent implements OnInit {
     private _reportesService: ReportesService,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -43,7 +44,7 @@ export class IndexReportesComponent implements OnInit {
         });
       },
       error => {
-        console.log(error);
+
         this.load_dashboard = false;
         iziToast.error({
           title: 'Error',

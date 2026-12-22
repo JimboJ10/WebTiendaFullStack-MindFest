@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { FinancieroService } from '../../../services/financiero.service';
@@ -30,7 +31,7 @@ export class CrearCuentaComponent implements OnInit {
     private _financieroService: FinancieroService,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -43,7 +44,7 @@ export class CrearCuentaComponent implements OnInit {
         this.cuentas_padre = response;
       },
       error => {
-        console.log(error);
+
       }
     );
   }
@@ -71,7 +72,7 @@ export class CrearCuentaComponent implements OnInit {
           this.load_btn = false;
         },
         error => {
-          console.log(error);
+
           let message = 'Error en el servidor';
           if (error.error && error.error.error) {
             message = error.error.error;

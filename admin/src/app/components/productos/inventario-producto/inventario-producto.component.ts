@@ -38,7 +38,7 @@ export class InventarioProductoComponent implements OnInit{
     this._route.params.subscribe(
       params => {
         this.productoid = params['id'];
-        console.log('🎯 Producto ID:', this.productoid);
+
         this.cargarDatos();
       }
     );
@@ -77,7 +77,7 @@ export class InventarioProductoComponent implements OnInit{
       this.loadingData = false;
       this.mostrarMensaje();
     }).catch(error => {
-      console.error('Error al cargar datos:', error);
+      console.error('Error al cargar datos:');
       this.loadingData = false;
       iziToast.error({
         title: 'Error',
@@ -94,12 +94,12 @@ export class InventarioProductoComponent implements OnInit{
         response => {
           this.proveedores = response;
           this.loadingProveedores = false;
-          console.log('✅ Proveedores cargados:', this.proveedores.length);
+
           resolve(response);
         },
         error => {
           this.loadingProveedores = false;
-          console.error('❌ Error al cargar proveedores:', error);
+          console.error('❌ Error al cargar proveedores:');
           reject(error);
         }
       );
@@ -123,11 +123,11 @@ export class InventarioProductoComponent implements OnInit{
             this.obtenerInformacionProducto();
           }
           
-          console.log('✅ Inventario cargado:', this.inventarios);
+
           resolve(response);
         },
         error => {
-          console.error('❌ Error al cargar inventario:', error);
+          console.error('❌ Error al cargar inventario:');
           reject(error);
         }
       );
@@ -144,7 +144,7 @@ export class InventarioProductoComponent implements OnInit{
         };
       },
       error => {
-        console.error('Error al obtener información del producto:', error);
+        console.error('Error al obtener información del producto:');
         this.producto = {
           titulo: 'Producto desconocido',
           productoid: this.productoid
@@ -179,11 +179,9 @@ export class InventarioProductoComponent implements OnInit{
         proveedor: this.inventario.proveedor
       };
 
-      console.log('📦 Registrando inventario:', datos);
-
       this._productoService.registrarInventarioProducto(datos).subscribe(
         response => {
-          console.log('✅ Respuesta:', response);
+
           
           iziToast.success({
             title: 'Éxito',
@@ -202,7 +200,7 @@ export class InventarioProductoComponent implements OnInit{
           this.cargarInventario();
         },
         error => {
-          console.error('❌ Error:', error);
+          console.error('❌ Error:');
           
           let mensaje = 'Error en el servidor';
           if (error.error && error.error.error) {
@@ -263,11 +261,11 @@ export class InventarioProductoComponent implements OnInit{
     preConfirm: () => {
       return this._productoService.eliminarInventarioProducto(inventarioid).toPromise()
         .then(response => {
-          console.log('✅ Inventario eliminado:', response);
+
           return response;
         })
         .catch(error => {
-          console.error('❌ Error al eliminar:', error);
+          console.error('❌ Error al eliminar:');
           Swal.showValidationMessage(`Error: ${error.error?.error || 'No se pudo eliminar el registro'}`);
         });
     },
@@ -455,7 +453,7 @@ export class InventarioProductoComponent implements OnInit{
       });
 
     } catch (error) {
-      console.error('Error al exportar PDF:', error);
+      console.error('Error al exportar PDF:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo PDF',
@@ -583,7 +581,7 @@ export class InventarioProductoComponent implements OnInit{
       });
 
     } catch (error) {
-      console.error('Error al exportar Excel:', error);
+      console.error('Error al exportar Excel:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo Excel',

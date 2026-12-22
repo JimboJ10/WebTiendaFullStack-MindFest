@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReportesService } from '../../../services/reportes.service';
@@ -15,7 +16,7 @@ import autoTable from 'jspdf-autotable';
 })
 export class ReporteActividadUsuariosComponent implements OnInit {
 
-  public token = localStorage.getItem('token') || '';
+  public token = sessionMarker() || '';
   
   // Datos del reporte
   public usuarios: ActividadUsuario[] = [];
@@ -84,7 +85,7 @@ export class ReporteActividadUsuariosComponent implements OnInit {
         this.load_departamentos = false;
       },
       error => {
-        console.error('Error al cargar departamentos:', error);
+        console.error('Error al cargar departamentos:');
         this.load_departamentos = false;
       }
     );
@@ -119,7 +120,7 @@ export class ReporteActividadUsuariosComponent implements OnInit {
         }
       },
       error => {
-        console.error('Error al generar reporte:', error);
+        console.error('Error al generar reporte:');
         this.load_data = false;
         
         Swal.fire({
@@ -463,7 +464,7 @@ export class ReporteActividadUsuariosComponent implements OnInit {
       });
   
     } catch (error) {
-      console.error('Error al generar PDF:', error);
+      console.error('Error al generar PDF:');
       Swal.fire({
         icon: 'error',
         title: 'Error',

@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ProveedorService } from '../../../services/proveedor.service';
@@ -25,7 +26,7 @@ export class ShowProveedorComponent implements OnInit {
     private _router: Router,
     private _route: ActivatedRoute
   ) {
-    this.token = localStorage.getItem('token');
+    this.token = sessionMarker();
   }
 
   ngOnInit(): void {
@@ -48,7 +49,7 @@ export class ShowProveedorComponent implements OnInit {
         }
       },
       error => {
-        console.log(error);
+
         iziToast.error({
           title: 'Error',
           message: 'No se pudo obtener la información del proveedor',
@@ -66,7 +67,7 @@ export class ShowProveedorComponent implements OnInit {
         this.load_productos = false;
       },
       error => {
-        console.log(error);
+
         this.load_productos = false;
       }
     );
@@ -79,7 +80,7 @@ export class ShowProveedorComponent implements OnInit {
         this.load_estadisticas = false;
       },
       error => {
-        console.log(error);
+
         this.load_estadisticas = false;
       }
     );
@@ -96,7 +97,7 @@ export class ShowProveedorComponent implements OnInit {
         this._router.navigate(['/panel/proveedores']);
       },
       error => {
-        console.log(error);
+
         iziToast.error({
           title: 'Error',
           message: 'Error al eliminar el proveedor',

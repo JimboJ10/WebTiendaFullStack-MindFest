@@ -38,7 +38,7 @@ export class InicioComponent implements OnInit {
         });
       },
       error => {
-        console.error(error);
+        console.error('Error en inicio');
         iziToast.show({
           title: 'ERROR',
           titleColor: '#FF0000',
@@ -56,7 +56,7 @@ export class InicioComponent implements OnInit {
         this.productRatings[productoid] = Number(response.rating.toFixed(1));
       },
       error => {
-        console.error('Error al cargar rating:', error);
+        console.error('Error al cargar rating:');
       }
     );
   }

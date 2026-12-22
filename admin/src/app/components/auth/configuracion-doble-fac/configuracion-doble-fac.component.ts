@@ -1,3 +1,4 @@
+import { sessionMarker, sessionProfile, signOut } from '../../../auth.interceptor';
 import { Component } from '@angular/core';
 import { TwoFactorService } from '../../../services/two-factor.service';
 import { Router } from '@angular/router';
@@ -11,6 +12,14 @@ declare var iziToast: any;
   styleUrls: ['./configuracion-doble-fac.component.css']
 })
 export class ConfiguracionDobleFacComponent {
+  async cerrarTodas(): Promise<void> {
+    if (!window.confirm('¿Cerrar la sesión en todos tus dispositivos?')) return;
+    try {
+      await signOut(true);
+      location.replace('/login');
+    } catch { window.alert('No se pudieron cerrar todas las sesiones. Vuelve a iniciar sesión.'); }
+  }
+
   public usuario: any = {};
   public token: string | null = null;
   public loading: boolean = false;
@@ -39,7 +48,7 @@ export class ConfiguracionDobleFacComponent {
   }
 
   cargar_usuario(): void {
-    this.token = localStorage.getItem('token');
+    this.token = sessionMarker();
     
     if (!this.token) {
       this._router.navigate(['/login']);
@@ -47,7 +56,7 @@ export class ConfiguracionDobleFacComponent {
     }
 
     try {
-      const payload = JSON.parse(atob(this.token.split('.')[1]));
+      const payload = sessionProfile();
       this.usuario = {
         usuarioid: payload.usuarioid,
         nombres: payload.nombres,
@@ -57,7 +66,7 @@ export class ConfiguracionDobleFacComponent {
       };
       
     } catch (error) {
-      console.error('❌ Error al decodificar token:', error);
+      console.error('❌ Error al decodificar token:');
       this._router.navigate(['/login']);
     }
   }
@@ -77,7 +86,7 @@ export class ConfiguracionDobleFacComponent {
         }
       },
       error => {
-        console.error('❌ Error al verificar estado 2FA:', error);
+        console.error('❌ Error al verificar estado 2FA:');
         this.loading = false;
         this.estado_2fa_actual = false;
       }
@@ -111,7 +120,7 @@ export class ConfiguracionDobleFacComponent {
         });
       },
       error => {
-        console.error('❌ Error al configurar 2FA:', error);
+        console.error('❌ Error al configurar 2FA:');
         this.loading = false;
         this.paso_actual = 1;
         
@@ -136,7 +145,7 @@ export class ConfiguracionDobleFacComponent {
 
     this.loading = true;
 
-    this._twoFactorService.verificar_2fa(this.codigo_verificacion, this.secret_key).subscribe(
+    this._twoFactorService.verificar_2fa(this.codigo_verificacion).subscribe(
       response => {
         
         if (response.success) {
@@ -157,7 +166,7 @@ export class ConfiguracionDobleFacComponent {
         }
       },
       error => {
-        console.error('❌ Error en verificación 2FA:', error);
+        console.error('❌ Error en verificación 2FA:');
         this.loading = false;
         
         iziToast.error({
@@ -187,7 +196,7 @@ export class ConfiguracionDobleFacComponent {
         });
       },
       error => {
-        console.error('❌ Error al activar 2FA:', error);
+        console.error('❌ Error al activar 2FA:');
         this.loading = false;
         
         iziToast.error({
@@ -201,7 +210,10 @@ export class ConfiguracionDobleFacComponent {
 
   desactivar_2fa(): void {
     Swal.fire({
-      title: '⚠️ Desactivar Autenticación 2FA',
+      title: 'Desactivar autenticación 2FA',
+      input: 'text',
+      inputPlaceholder: 'Código de tu aplicación de autenticación',
+      inputValidator: value => /^\d{6}$/.test(value) ? null : 'Ingresa un código de seis dígitos',
       html: `
         <div class="text-center">
           <i class="fas fa-shield-slash fa-4x text-warning mb-3"></i>
@@ -266,7 +278,7 @@ export class ConfiguracionDobleFacComponent {
 
         this.loading = true;
 
-        this._twoFactorService.cambiar_estado_2fa(this.usuario.email, false, this.token!).subscribe(
+        this._twoFactorService.cambiar_estado_2fa(this.usuario.email, false, this.token!, result.value).subscribe(
           response => {
             
             this.estado_2fa_actual = false;
@@ -315,7 +327,7 @@ export class ConfiguracionDobleFacComponent {
             });
           },
           error => {
-            console.error('❌ Error al desactivar 2FA:', error);
+            console.error('❌ Error al desactivar 2FA:');
             this.loading = false;
             
             // Mostrar error con SweetAlert

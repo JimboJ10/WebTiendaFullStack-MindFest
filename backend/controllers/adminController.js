@@ -1,21 +1,4 @@
 const pool = require('../db/pool');
-const bcrypt = require('bcrypt-nodejs');
-const jwt = require('jsonwebtoken');
-const nodemailer = require('nodemailer');
-
-const transporter = nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 587,
-    secure: false, // true para 465, false para otros puertos
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    },
-    tls: {
-        rejectUnauthorized: false
-    }
-});
-
 const kpi_ganancias_mensuales_admin = async (req, res) => {
     try {
         // Obtener el año de la consulta (si no se proporciona, usar el año actual)
@@ -60,7 +43,7 @@ const kpi_ganancias_mensuales_admin = async (req, res) => {
 
         res.json(kpis);
     } catch (err) {
-        console.log(err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -112,7 +95,7 @@ const obtener_metricas_generales = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Error al obtener métricas generales:', error);
+        console.error('Error al obtener métricas generales:');
         res.status(500).json({ message: 'Error interno del servidor' });
     }
 };
@@ -189,7 +172,7 @@ const obtener_grafico_ventas = async (req, res) => {
         res.status(200).json(result.rows);
 
     } catch (error) {
-        console.error('Error al obtener gráfico de ventas:', error);
+        console.error('Error al obtener gráfico de ventas:');
         res.status(500).json({ message: 'Error interno del servidor' });
     }
 };
@@ -219,7 +202,7 @@ const obtener_productos_mas_vendidos = async (req, res) => {
         res.status(200).json(result.rows);
 
     } catch (error) {
-        console.error('Error al obtener productos más vendidos:', error);
+        console.error('Error al obtener productos más vendidos:');
         res.status(500).json({ message: 'Error interno del servidor' });
     }
 };
@@ -249,7 +232,7 @@ const obtener_categorias_mas_vendidas = async (req, res) => {
         res.status(200).json(result.rows);
 
     } catch (error) {
-        console.error('Error al obtener categorías más vendidas:', error);
+        console.error('Error al obtener categorías más vendidas:');
         res.status(500).json({ message: 'Error interno del servidor' });
     }
 };
@@ -290,7 +273,7 @@ const obtener_actividad_reciente = async (req, res) => {
         res.status(200).json(result.rows);
 
     } catch (error) {
-        console.error('Error al obtener actividad reciente:', error);
+        console.error('Error al obtener actividad reciente:');
         res.status(500).json({ message: 'Error interno del servidor' });
     }
 };
@@ -316,7 +299,7 @@ const obtener_productos_stock_bajo = async (req, res) => {
         res.status(200).json(result.rows);
 
     } catch (error) {
-        console.error('Error al obtener productos con stock bajo:', error);
+        console.error('Error al obtener productos con stock bajo:');
         res.status(500).json({ message: 'Error interno del servidor' });
     }
 };
@@ -355,287 +338,8 @@ const obtener_resumen_ventas_hoy = async (req, res) => {
         res.status(200).json(resultado);
 
     } catch (error) {
-        console.error('Error al obtener resumen de ventas de hoy:', error);
+        console.error('Error al obtener resumen de ventas de hoy:');
         res.status(500).json({ message: 'Error interno del servidor' });
-    }
-};
-
-// Cambiar contraseña del usuario admin logueado
-const cambiarPasswordAdmin = async (req, res) => {
-    try {
-        const { usuarioid } = req.user; // Del token JWT
-        const { currentPassword, newPassword } = req.body;
-
-        // Validaciones básicas
-        if (!currentPassword || !newPassword) {
-            return res.status(400).json({ 
-                error: 'La contraseña actual y nueva son requeridas' 
-            });
-        }
-
-        // Validar que la nueva contraseña sea segura
-        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-        if (!passwordRegex.test(newPassword)) {
-            return res.status(400).json({
-                error: 'La nueva contraseña debe tener al menos 8 caracteres, incluir mayúsculas, minúsculas, números y símbolos especiales (@$!%*?&)'
-            });
-        }
-
-        const client = await pool.connect();
-
-        // Verificar que el usuario existe y es admin
-        const userQuery = `
-            SELECT u.password, r.nombre as rol 
-            FROM usuario u
-            JOIN rol_usuario ru ON u.usuarioid = ru.usuarioid
-            JOIN rol r ON ru.rolid = r.rolid
-            WHERE u.usuarioid = $1 AND r.nombre = 'Admin'
-        `;
-        const userResult = await client.query(userQuery, [usuarioid]);
-
-        if (userResult.rows.length === 0) {
-            client.release();
-            return res.status(404).json({ error: 'Usuario administrador no encontrado' });
-        }
-
-        // Verificar contraseña actual
-        const validPassword = bcrypt.compareSync(currentPassword, userResult.rows[0].password);
-        if (!validPassword) {
-            client.release();
-            return res.status(400).json({ error: 'La contraseña actual es incorrecta' });
-        }
-
-        // Encriptar nueva contraseña
-        const hashedPassword = bcrypt.hashSync(newPassword, bcrypt.genSaltSync(10));
-
-        // Actualizar contraseña
-        const updateQuery = `
-            UPDATE usuario 
-            SET password = $1, fecha_actualizacion = CURRENT_TIMESTAMP 
-            WHERE usuarioid = $2
-        `;
-        await client.query(updateQuery, [hashedPassword, usuarioid]);
-
-        client.release();
-
-        res.status(200).json({ 
-            message: 'Contraseña actualizada exitosamente' 
-        });
-
-    } catch (err) {
-        console.error('Error al cambiar contraseña admin:', err);
-        res.status(500).json({ error: 'Error en el servidor' });
-    }
-};
-
-// Solicitar restablecimiento de contraseña para admin
-const solicitarRestablecimientoAdmin = async (req, res) => {
-    try {
-        const { email } = req.body;
-
-        if (!email) {
-            return res.status(400).json({ error: 'El email es requerido' });
-        }
-
-        const client = await pool.connect();
-
-        // ✅ QUERY MEJORADO - Verificar usuarios admin
-        const userQuery = `
-            SELECT u.usuarioid, u.nombres, u.apellidos, u.email, r.nombre as rol 
-            FROM usuario u
-            JOIN rol_usuario ru ON u.usuarioid = ru.usuarioid
-            JOIN rol r ON ru.rolid = r.rolid
-            WHERE LOWER(u.email) = LOWER($1) AND r.nombre = 'Admin' AND u.estado = 'Activo'
-        `;
-        const userResult = await client.query(userQuery, [email]);
-
-        if (userResult.rows.length === 0) {
-            client.release();
-            
-            // ✅ VERIFICAR SI EXISTE PERO NO ES ADMIN
-            const checkUserQuery = `SELECT email FROM usuario WHERE LOWER(email) = LOWER($1)`;
-            const checkResult = await pool.query(checkUserQuery, [email]);
-            
-            if (checkResult.rows.length > 0) {
-                return res.status(403).json({ 
-                    error: 'Este email existe pero no pertenece a una cuenta de administrador' 
-                });
-            }
-            
-            return res.status(404).json({ 
-                error: 'No se encontró una cuenta de administrador con este email' 
-            });
-        }
-
-        const usuario = userResult.rows[0];
-
-        // Generar token
-        const token = jwt.sign({ 
-            email: email, 
-            usuarioid: usuario.usuarioid,
-            tipo: 'admin_password_reset'
-        }, process.env.JWT_SECRET, { expiresIn: '1h' });
-
-
-        // ✅ URL CORRECTA PARA ADMIN (puerto 4300)
-        const resetLink = `${process.env.ADMIN_FRONTEND_URL || 'http://localhost:4300'}/restablecer-password?token=${token}`;
-
-        // Email configurado
-        const mailOptions = {
-            from: `"MindFest Admin" <${process.env.EMAIL_USER}>`,
-            to: email,
-            subject: '🔐 Restablecimiento de Contraseña - Panel Admin',
-            html: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                    <div style="background: #007bff; color: white; padding: 20px; text-align: center; border-radius: 10px 10px 0 0;">
-                        <h1 style="margin: 0;">🛡️ MindFest Admin</h1>
-                        <p style="margin: 5px 0 0 0;">Panel Administrativo</p>
-                    </div>
-                    
-                    <div style="background: #f8f9fa; padding: 30px; border-radius: 0 0 10px 10px;">
-                        <h2 style="color: #333;">Hola ${usuario.nombres} ${usuario.apellidos}</h2>
-                        <p style="color: #555; line-height: 1.6;">
-                            Has solicitado restablecer tu contraseña del panel administrativo.
-                        </p>
-                        <p style="color: #555;"><strong>Este enlace es válido por 1 hora únicamente.</strong></p>
-                        
-                        <div style="text-align: center; margin: 30px 0;">
-                            <a href="${resetLink}" 
-                               style="display: inline-block; padding: 15px 30px; background: #007bff;
-                                      color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">
-                                🔑 Restablecer Contraseña Admin
-                            </a>
-                        </div>
-                        
-                        <div style="background: #fff3cd; padding: 15px; margin: 20px 0; border-radius: 5px; border-left: 4px solid #ffc107;">
-                            <h4 style="color: #856404; margin: 0 0 10px 0;">⚠️ Información importante:</h4>
-                            <ul style="color: #856404; margin: 0; padding-left: 20px;">
-                                <li>Este enlace expira en 1 hora</li>
-                                <li>Solo funciona para cuentas de administrador</li>
-                                <li>Si no solicitaste este cambio, ignora este email</li>
-                            </ul>
-                        </div>
-                        
-                        <p style="text-align: center; color: #6c757d; font-size: 12px; margin-top: 20px;">
-                            Este es un email automático, no responder.<br>
-                            © ${new Date().getFullYear()} MindFest. Todos los derechos reservados.
-                        </p>
-                    </div>
-                </div>
-            `
-        };
-
-        await transporter.sendMail(mailOptions);
-
-        client.release();
-
-        res.status(200).json({ 
-            message: 'Se ha enviado un enlace de restablecimiento a tu email de administrador. Revisa tu bandeja de entrada.',
-            info: 'El enlace expira en 1 hora.'
-        });
-
-    } catch (error) {
-        console.error('❌ Error completo en solicitarRestablecimientoAdmin:', error);
-        
-        let errorMessage = 'Error al enviar el email. Inténtalo nuevamente.';
-        
-        if (error.code === 'EAUTH') {
-            errorMessage = 'Error de autenticación del email. Contacta al administrador del sistema.';
-        } else if (error.code === 'ECONNECTION') {
-            errorMessage = 'Error de conexión con el servidor de email.';
-        } else if (error.message && error.message.includes('Invalid login')) {
-            errorMessage = 'Credenciales de email inválidas.';
-        }
-
-        res.status(500).json({ 
-            error: errorMessage,
-            debug: process.env.NODE_ENV === 'development' ? error.message : undefined
-        });
-    }
-};
-
-// Restablecer contraseña con token para admin
-const restablecerPasswordAdmin = async (req, res) => {
-    try {
-        const { token, newPassword } = req.body;
-
-        if (!token || !newPassword) {
-            return res.status(400).json({ 
-                error: 'Token y nueva contraseña son requeridos' 
-            });
-        }
-
-        // Validar que la nueva contraseña sea segura
-        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-        if (!passwordRegex.test(newPassword)) {
-            return res.status(400).json({
-                error: 'La contraseña debe tener al menos 8 caracteres, incluir mayúsculas, minúsculas, números y símbolos especiales (@$!%*?&)'
-            });
-        }
-
-        // Verificar y decodificar token
-        let decoded;
-        try {
-            decoded = jwt.verify(token, process.env.JWT_SECRET);
-        } catch (tokenError) {
-            if (tokenError.name === 'TokenExpiredError') {
-                return res.status(401).json({ 
-                    error: 'El enlace ha expirado. Solicita uno nuevo.' 
-                });
-            }
-            return res.status(401).json({ 
-                error: 'El enlace no es válido.' 
-            });
-        }
-
-        // Verificar que el token es para admin
-        if (decoded.tipo !== 'admin_password_reset') {
-            return res.status(401).json({ 
-                error: 'Token no válido para administradores' 
-            });
-        }
-
-        const client = await pool.connect();
-
-        // Verificar que el usuario admin existe y está activo
-        const userQuery = `
-            SELECT u.usuarioid, u.nombres, u.apellidos, r.nombre as rol 
-            FROM usuario u
-            JOIN rol_usuario ru ON u.usuarioid = ru.usuarioid
-            JOIN rol r ON ru.rolid = r.rolid
-            WHERE u.email = $1 AND u.usuarioid = $2 AND r.nombre = 'Admin' AND u.estado = 'Activo'
-        `;
-        const userResult = await client.query(userQuery, [decoded.email, decoded.usuarioid]);
-
-        if (userResult.rows.length === 0) {
-            client.release();
-            return res.status(404).json({ 
-                error: 'Usuario administrador no encontrado o inactivo' 
-            });
-        }
-
-        // Encriptar nueva contraseña
-        const hashedPassword = bcrypt.hashSync(newPassword, bcrypt.genSaltSync(10));
-
-        // Actualizar contraseña
-        const updateQuery = `
-            UPDATE usuario 
-            SET password = $1, fecha_actualizacion = CURRENT_TIMESTAMP 
-            WHERE usuarioid = $2
-        `;
-        await client.query(updateQuery, [hashedPassword, decoded.usuarioid]);
-
-        client.release();
-
-        res.status(200).json({ 
-            message: 'Contraseña restablecida exitosamente. Ya puedes iniciar sesión con tu nueva contraseña.' 
-        });
-
-    } catch (error) {
-        console.error('Error al restablecer contraseña admin:', error);
-        res.status(500).json({ 
-            error: 'Error al restablecer la contraseña' 
-        });
     }
 };
 
@@ -647,8 +351,5 @@ module.exports = {
     obtener_categorias_mas_vendidas,
     obtener_actividad_reciente,
     obtener_productos_stock_bajo,
-    obtener_resumen_ventas_hoy,
-    cambiarPasswordAdmin,
-    solicitarRestablecimientoAdmin,
-    restablecerPasswordAdmin
+    obtener_resumen_ventas_hoy
 };

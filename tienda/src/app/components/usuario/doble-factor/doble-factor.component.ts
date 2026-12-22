@@ -1,3 +1,4 @@
+import { signOut } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../services/cliente.service';
 
@@ -9,8 +10,15 @@ declare var iziToast: any;
   styleUrls: ['./doble-factor.component.css']
 })
 export class DobleFactorComponent implements OnInit{
+  async cerrarTodas(): Promise<void> {
+    if (!window.confirm('¿Cerrar la sesión en todos tus dispositivos?')) return;
+    try {
+      await signOut(true);
+      location.replace('/login');
+    } catch { window.alert('No se pudieron cerrar todas las sesiones. Vuelve a iniciar sesión.'); }
+  }
+
   qrCode: string = '';
-  secret: string = '';
   twoFactorEnabled: boolean = false;
   verificationCode: string = '';
   showQR: boolean = false;
@@ -38,7 +46,6 @@ export class DobleFactorComponent implements OnInit{
       this.clienteService.configurar2FA(email).subscribe(
         response => {
           this.qrCode = response.qrCode;
-          this.secret = response.secret;
           this.showQR = true;
         },
         error => {
@@ -54,7 +61,7 @@ export class DobleFactorComponent implements OnInit{
   verificarYActivar2FA() {
     if (this.verificationCode && this.verificationCode.length === 6) {
       // Verifica el código con el backend
-      this.clienteService.verificar2FA(this.verificationCode, this.secret).subscribe(
+      this.clienteService.verificar2FA(this.verificationCode).subscribe(
         response => {
           if (response.success) {
             const email = localStorage.getItem('email');
@@ -89,14 +96,17 @@ export class DobleFactorComponent implements OnInit{
   desactivar2FA() {
     const email = localStorage.getItem('email');
     if (email) {
-      this.clienteService.cambiarEstado2FA(email, false).subscribe(
+      const code = window.prompt('Ingresa el código de seis dígitos de tu aplicación de autenticación');
+      if (!code) return;
+      this.clienteService.cambiarEstado2FA(email, false, code).subscribe(
         () => {
           this.twoFactorEnabled = false;
           iziToast.success({
             title: 'Éxito',
             message: '2FA desactivado correctamente'
           });
-        }
+        },
+        () => iziToast.error({ title: 'Error', message: 'No se pudo verificar el código' })
       );
     }
   }

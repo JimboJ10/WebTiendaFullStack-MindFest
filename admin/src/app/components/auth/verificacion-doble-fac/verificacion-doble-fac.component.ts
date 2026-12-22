@@ -14,9 +14,8 @@ export class VerificacionDobleFacComponent implements OnInit {
   public codigo_2fa: string = '';
   public loading: boolean = false;
   public intentos_fallidos: number = 0;
-  public max_intentos: number = 3;
+  public max_intentos: number = 5;
   public email: string = '';
-  public password: string = '';
   public tiempo_restante: number = 300; // 5 minutos
   private timer: any;
 
@@ -53,15 +52,15 @@ export class VerificacionDobleFacComponent implements OnInit {
     try {
       const data = JSON.parse(loginData);
       this.email = data.email;
-      this.password = data.password;
       this.intentos_fallidos = data.intentos || 0;
     } catch (error) {
-      console.error('❌ Error al cargar datos temporales:', error);
+      console.error('❌ Error al cargar datos temporales:');
       this._router.navigate(['/login']);
     }
   }
 
   verificar_codigo_2fa(): void {
+    if (this.loading) return;
     if (!this.codigo_2fa || this.codigo_2fa.length !== 6) {
       iziToast.warning({
         title: 'Código Incompleto',
@@ -86,7 +85,6 @@ export class VerificacionDobleFacComponent implements OnInit {
     // Realizar login completo con 2FA
     const loginData = {
       email: this.email,
-      password: this.password,
       twoFactorCode: this.codigo_2fa
     };
 
@@ -95,13 +93,8 @@ export class VerificacionDobleFacComponent implements OnInit {
         
         // Limpiar datos temporales
         sessionStorage.removeItem('loginTemporal');
-        
-        // Guardar token y datos de usuario
-        localStorage.setItem('token', response.token);
-        localStorage.setItem('authToken', response.token);
-        localStorage.setItem('usuarioid', response.usuario.usuarioid);
-        localStorage.setItem('rol', response.usuario.rol);
 
+        // Guardar token y datos de usuario
         this.loading = false;
         
         iziToast.success({
@@ -111,10 +104,10 @@ export class VerificacionDobleFacComponent implements OnInit {
         });
 
         // Redirigir al dashboard
-        this._router.navigate(['/dashboard']);
+        this._router.navigate([response.usuario.rol === 'Admin' ? '/dashboard' : '/panel/proveedores']);
       },
       error => {
-        console.error('❌ Error en verificación 2FA:', error);
+        console.error('❌ Error en verificación 2FA:');
         this.loading = false;
         this.intentos_fallidos++;
         
@@ -190,13 +183,9 @@ export class VerificacionDobleFacComponent implements OnInit {
     }
   }
 
-  // Auto-submit cuando se complete el código
   on_codigo_change(): void {
-    if (this.codigo_2fa.length === 6) {
-      setTimeout(() => {
-        this.verificar_codigo_2fa();
-      }, 500);
-    }
+    // La verificación se envía una sola vez desde el formulario.
+    this.codigo_2fa = this.codigo_2fa.replace(/\D/g, '').slice(0, 6);
   }
 
 }

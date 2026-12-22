@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ProductoService } from '../../../services/producto.service';
@@ -29,7 +30,7 @@ export class CreateProductoComponent implements OnInit{
     this.config = {
       height: 500
     };
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
     
     if (!this.token) {
       this._router.navigate(['/login']);
@@ -50,7 +51,7 @@ export class CreateProductoComponent implements OnInit{
     ]).then(() => {
       this.loadingData = false;
     }).catch(error => {
-      console.error('Error al cargar datos iniciales:', error);
+      console.error('Error al cargar datos iniciales:');
       this.loadingData = false;
       iziToast.error({
         title: 'Error',
@@ -65,11 +66,11 @@ export class CreateProductoComponent implements OnInit{
       this._productoService.obtenerCategorias(this.token).subscribe(
         response => {
           this.categorias = response;
-          console.log('✅ Categorías cargadas:', this.categorias.length);
+
           resolve(response);
         },
         error => {
-          console.error('❌ Error al cargar categorías:', error);
+          console.error('❌ Error al cargar categorías:');
           reject(error);
         }
       );
@@ -82,11 +83,11 @@ export class CreateProductoComponent implements OnInit{
       this._productoService.obtenerProveedoresActivos(this.token).subscribe(
         response => {
           this.proveedores = response;
-          console.log('✅ Proveedores cargados:', this.proveedores.length);
+
           resolve(response);
         },
         error => {
-          console.error('❌ Error al cargar proveedores:', error);
+          console.error('❌ Error al cargar proveedores:');
           reject(error);
         }
       );
@@ -105,12 +106,9 @@ export class CreateProductoComponent implements OnInit{
           return;
         }
 
-        console.log('📦 Datos a enviar:', this.producto);
-        console.log('📄 Archivo:', this.file);
-        
         this._productoService.registrarProducto(this.producto, this.file, this.token).subscribe(
           response => {
-            console.log('✅ Respuesta del servidor:', response);
+
             iziToast.success({
               title: 'Éxito',
               message: response.message || 'Producto registrado correctamente',
@@ -119,7 +117,7 @@ export class CreateProductoComponent implements OnInit{
             this._router.navigate(['/panel/productos']);
           },
           error => {
-            console.error('❌ Error al registrar producto:', error);
+            console.error('❌ Error al registrar producto:');
             let mensaje = 'Error en el servidor';
             
             if (error.error && error.error.error) {
@@ -159,7 +157,7 @@ export class CreateProductoComponent implements OnInit{
     var file;
     if (event.target.files && event.target.files[0]) {
       file = <File>event.target.files[0];
-      console.log('📁 Archivo seleccionado:', file);
+
     } else {
       iziToast.warning({
         title: 'Advertencia',
@@ -179,7 +177,7 @@ export class CreateProductoComponent implements OnInit{
         $('#input-portada').text(file!.name);
         this.file = file!;
         
-        console.log('✅ Imagen válida seleccionada:', file!.name);
+
       } else {
         iziToast.error({
           title: 'Error',

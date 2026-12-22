@@ -51,7 +51,7 @@ export class DetalleOrdenComponent implements OnInit {
   obtenerDetallesOrden(): void {
     this._clienteService.obtenerDetallesVenta(this.ventaid).subscribe(
       response => {
-        console.log('🔍 Respuesta del servidor (detalle orden):', response);
+
         
         if (response && response.length > 0) {
           this.orden = response[0];
@@ -67,19 +67,12 @@ export class DetalleOrdenComponent implements OnInit {
           this.calcularTotales();
           
           this.load_data = false;
-          
-          console.log('✅ Orden cargada:', {
-            ventaid: this.ventaid,
-            tiene_promocion: this.orden.tiene_promocion,
-            descuento_promocion: this.orden.descuento_promocion,
-            codigo_promocion: this.orden.codigo_promocion,
-            subtotal_productos: this.orden.subtotal_productos,
-            total_final: this.orden.total_final
-          });
+
+
         }
       },
       error => {
-        console.error('❌ Error al obtener los detalles de la venta', error);
+        console.error('❌ Error al obtener los detalles de la venta');
         this.load_data = false;
         
         iziToast.error({
@@ -106,14 +99,8 @@ export class DetalleOrdenComponent implements OnInit {
     this.orden.envioprecio = parseFloat(this.orden.envioprecio) || 0;
     this.orden.total_final = parseFloat(this.orden.subtotal) || 0;
     this.orden.tiene_promocion = this.orden.descuento_promocion > 0;
-    
-    console.log('📊 Totales calculados:', {
-      subtotal_productos: this.orden.subtotal_productos,
-      descuento_promocion: this.orden.descuento_promocion,
-      envioprecio: this.orden.envioprecio,
-      total_final: this.orden.total_final,
-      tiene_promocion: this.orden.tiene_promocion
-    });
+
+
   }
 
   // 🎯 Método helper para obtener el ahorro en porcentaje
@@ -164,7 +151,7 @@ export class DetalleOrdenComponent implements OnInit {
         });
       },
       error => {
-        console.error('Error al emitir la reseña', error);
+        console.error('Error al emitir la reseña');
         iziToast.error({
           title: 'Error',
           message: 'No se pudo emitir la reseña',
@@ -177,10 +164,10 @@ export class DetalleOrdenComponent implements OnInit {
   obtenerResenas(productoid: string): void {
     this._clienteService.obtenerReviewProductoCliente(productoid).subscribe(
       response => {
-        console.log('Reseñas obtenidas:', response);
+
       },
       error => {
-        console.error('Error al obtener las reseñas', error);
+        console.error('Error al obtener las reseñas');
       }
     );
   }

@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReportesService } from '../../../services/reportes.service';
@@ -35,7 +36,7 @@ export class ReporteVentasClienteComponent implements OnInit {
     private _reportesService: ReportesService,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -50,7 +51,7 @@ export class ReporteVentasClienteComponent implements OnInit {
     if (!this.validar_fechas()) return;
     
     this.load_data = true;
-    console.log('Generando reporte de clientes con filtros:', this.filtros);
+
     
     this._reportesService.reporte_ventas_cliente(
       this.filtros.fecha_inicio,
@@ -61,7 +62,7 @@ export class ReporteVentasClienteComponent implements OnInit {
       this.token
     ).subscribe(
       response => {
-        console.log('Respuesta del reporte de clientes:', response);
+
         this.reporte = response;
         this.extraer_paises();
         this.load_data = false;
@@ -82,7 +83,7 @@ export class ReporteVentasClienteComponent implements OnInit {
         }
       },
       error => {
-        console.error('Error en reporte de clientes:', error);
+        console.error('Error en reporte de clientes:');
         this.load_data = false;
         this.reporte = null;
         
@@ -242,7 +243,7 @@ export class ReporteVentasClienteComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al exportar Excel:', error);
+      console.error('Error al exportar Excel:');
       Swal.fire({
         icon: 'error',
         title: 'Error al exportar',
@@ -442,7 +443,7 @@ export class ReporteVentasClienteComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al generar PDF:', error);
+      console.error('Error al generar PDF:');
       Swal.fire({
         icon: 'error',
         title: 'Error al generar PDF',

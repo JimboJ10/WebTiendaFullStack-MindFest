@@ -53,10 +53,10 @@ export class IndexVentasComponent implements OnInit {
       (response: any) => {
         this.ventas = response || [];
         this.ultimaActualizacion = new Date();
-        console.log(`📊 ${this.ventas.length} ventas cargadas`);
+
       },
       (error: any) => {
-        console.error('Error al obtener ventas:', error);
+        console.error('Error al obtener ventas:');
         iziToast.error({
           title: 'Error',
           message: 'Error al cargar las ventas',
@@ -70,7 +70,7 @@ export class IndexVentasComponent implements OnInit {
     // Escuchar nuevas ventas via WebSocket
     this._webSocketService.onNuevaVenta().subscribe(
       (nuevaVenta) => {
-        console.log('🔔 Nueva venta recibida via WebSocket:', nuevaVenta);
+
         
         // Mostrar notificación
         iziToast.info({
@@ -84,7 +84,7 @@ export class IndexVentasComponent implements OnInit {
         this.cargarVentas();
       },
       (error) => {
-        console.error('Error en WebSocket:', error);
+        console.error('Error en WebSocket:');
       }
     );
 
@@ -93,7 +93,7 @@ export class IndexVentasComponent implements OnInit {
       this.actualizacionSilenciosa();
     }, 30000); // 30 segundos
 
-    console.log('✅ Actualización automática de ventas configurada');
+
   }
 
   private actualizacionSilenciosa(): void {
@@ -120,13 +120,13 @@ export class IndexVentasComponent implements OnInit {
         }
       },
       (error) => {
-        console.error('Error en actualización automática:', error);
+        console.error('Error en actualización automática:');
       }
     );
   }
 
   abrirModalNota(venta: any, estado: any) {
-    console.log('Abriendo modal'); // Debug
+     // Debug
     this.ventaSeleccionada = venta;
     this.estadoSeleccionado = estado;
     this.nota_estado = '';
@@ -134,7 +134,7 @@ export class IndexVentasComponent implements OnInit {
   }
 
   cerrarModal() {
-    console.log('Cerrando modal'); // Debug
+     // Debug
     this.mostrarModal = false;
     this.nota_estado = '';
     this.ventaSeleccionada = null;
@@ -158,7 +158,7 @@ export class IndexVentasComponent implements OnInit {
         this.estados = response;
       },
       error => {
-        console.error('Error al obtener estados:', error);
+        console.error('Error al obtener estados:');
       }
     );
   }
@@ -174,7 +174,7 @@ export class IndexVentasComponent implements OnInit {
             this.cargarVentas();
         },
         error => {
-            console.error('Error al actualizar estado:', error);
+            console.error('Error al actualizar estado:');
             iziToast.error({
                 title: 'ERROR',
                 message: 'Error al actualizar el estado',
@@ -185,12 +185,12 @@ export class IndexVentasComponent implements OnInit {
   }  
 
   filtrar() {
-    console.log('🔍 Filtrando ventas manualmente...');
+
     this.cargarVentas(); // Usar el nuevo método
   }
 
   actualizarManualmente(): void {
-    console.log('🔄 Actualizando ventas manualmente...');
+
     this.cargarVentas();
     
     iziToast.success({

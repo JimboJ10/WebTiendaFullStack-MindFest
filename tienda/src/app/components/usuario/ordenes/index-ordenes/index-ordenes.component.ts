@@ -50,7 +50,7 @@ export class IndexOrdenesComponent implements OnInit {
         this.noOrdenes = this.ordenes.length === 0;
       },
       error => {
-        console.log(error);
+
         this.load_data = false;
         this.noOrdenes = true;
       }

@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { FinancieroService } from '../../../services/financiero.service';
@@ -33,7 +34,7 @@ export class RegistrarMovimientoComponent implements OnInit {
     private _financieroService: FinancieroService,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -52,7 +53,7 @@ export class RegistrarMovimientoComponent implements OnInit {
         this.cuentas.sort((a, b) => a.codigo.localeCompare(b.codigo));
       },
       error => {
-        console.log(error);
+
       }
     );
   }
@@ -87,7 +88,7 @@ export class RegistrarMovimientoComponent implements OnInit {
           this.load_ordenes = false;
         },
         error => {
-          console.log(error);
+
           this.load_ordenes = false;
         }
       );
@@ -161,7 +162,7 @@ export class RegistrarMovimientoComponent implements OnInit {
           this.load_btn = false;
         },
         error => {
-          console.log(error);
+
           let message = 'Error en el servidor';
           if (error.error && error.error.error) {
             message = error.error.error;

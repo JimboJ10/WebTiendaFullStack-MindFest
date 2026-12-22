@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { PromocionService } from '../../../services/promocion.service';
@@ -39,7 +40,7 @@ interface RestriccionActiva {
 })
 export class CreatePromocionComponent implements OnInit {
 
-  public token = localStorage.getItem('token') || '';
+  public token = sessionMarker() || '';
   
   // Datos del formulario
   public promocion = {
@@ -120,7 +121,7 @@ export class CreatePromocionComponent implements OnInit {
         this.categorias = response || [];
       },
       error => {
-        console.error('Error al cargar categorías:', error);
+        console.error('Error al cargar categorías:');
       }
     );
 
@@ -130,7 +131,7 @@ export class CreatePromocionComponent implements OnInit {
         this.productos = response || [];
       },
       error => {
-        console.error('Error al cargar productos:', error);
+        console.error('Error al cargar productos:');
       }
     );
 
@@ -141,7 +142,7 @@ export class CreatePromocionComponent implements OnInit {
         this.load_data = false;
       },
       error => {
-        console.error('Error al cargar clientes:', error);
+        console.error('Error al cargar clientes:');
         this.load_data = false;
       }
     );
@@ -162,7 +163,7 @@ export class CreatePromocionComponent implements OnInit {
           }
         },
         error => {
-          console.error('Error al verificar código:', error);
+          console.error('Error al verificar código:');
         }
       );
     }
@@ -386,7 +387,7 @@ export class CreatePromocionComponent implements OnInit {
       },
       error => {
         this.load_btn = false;
-        console.error('Error al crear promoción:', error);
+        console.error('Error al crear promoción:');
         
         Swal.fire({
           icon: 'error',

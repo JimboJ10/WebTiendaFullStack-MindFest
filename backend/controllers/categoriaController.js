@@ -5,7 +5,7 @@ const listarCategorias = async (req, res) => {
         const result = await pool.query('SELECT * FROM categoria ORDER BY nombrecategoria ASC');
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar categorías:', err);
+        console.error('Error al listar categorías:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -28,7 +28,7 @@ const registrarCategoria = async (req, res) => {
             categoria: result.rows[0]
         });
     } catch (err) {
-        console.error('Error al crear categoría:', err);
+        console.error('Error al crear categoría:');
         
         if (err.code === '23505') {
             return res.status(400).json({ error: 'Ya existe una categoría con ese nombre' });
@@ -53,7 +53,7 @@ const obtenerCategoria = async (req, res) => {
         
         res.status(200).json(result.rows[0]);
     } catch (err) {
-        console.error('Error al obtener categoría:', err);
+        console.error('Error al obtener categoría:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -81,7 +81,7 @@ const actualizarCategoria = async (req, res) => {
             categoria: result.rows[0]
         });
     } catch (err) {
-        console.error('Error al actualizar categoría:', err);
+        console.error('Error al actualizar categoría:');
         
         if (err.code === '23505') {
             return res.status(400).json({ error: 'Ya existe una categoría con ese nombre' });
@@ -118,7 +118,7 @@ const eliminarCategoria = async (req, res) => {
         
         res.status(200).json({ message: 'Categoría eliminada con éxito' });
     } catch (err) {
-        console.error('Error al eliminar categoría:', err);
+        console.error('Error al eliminar categoría:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };

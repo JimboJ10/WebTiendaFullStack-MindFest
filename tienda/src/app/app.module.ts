@@ -23,7 +23,7 @@ import { CarritoComponent } from './components/carrito/carrito.component';
 import { DireccionesComponent } from './components/usuario/direcciones/direcciones.component';
 import { RouterModule } from '@angular/router';
 import { RegisterComponent } from './components/register/register.component';
-import { AuthInterceptor } from './auth.interceptor';
+import { AuthInterceptor, initializeSession } from './auth.interceptor';
 import { IndexOrdenesComponent } from './components/usuario/ordenes/index-ordenes/index-ordenes.component';
 import { DetalleOrdenComponent } from './components/usuario/ordenes/detalle-orden/detalle-orden.component';
 import { DesarrolladoresComponent } from './components/desarrolladores/desarrolladores.component';
@@ -74,7 +74,7 @@ import { AplicarPromocionComponent } from './components/promociones/aplicar-prom
     ModalModule.forRoot(),
     RatingModule.forRoot(),
   ],
-  providers: [appRoutingProviders, AuthGuard, {provide: HTTP_INTERCEPTORS, useClass:AuthInterceptor, multi: true},
+  providers: [initializeSession, appRoutingProviders, AuthGuard, {provide: HTTP_INTERCEPTORS, useClass:AuthInterceptor, multi: true},
   ],
   bootstrap: [AppComponent]
 })

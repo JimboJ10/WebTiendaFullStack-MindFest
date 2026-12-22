@@ -17,10 +17,9 @@ const test_conexion = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('❌ Error en test de configuración:', err);
+        console.error('❌ Error en test de configuración:');
         res.status(500).json({ 
-            error: 'Error en servidor de configuración',
-            detalle: err.message 
+            error: 'Error en servidor de configuración'
         });
     }
 };
@@ -72,10 +71,9 @@ const obtenerConfiguraciones = async (req, res) => {
         res.status(200).json(configuraciones);
         
     } catch (err) {
-        console.error('❌ Error en obtenerConfiguraciones:', err);
+        console.error('❌ Error en obtenerConfiguraciones:');
         res.status(500).json({ 
-            error: 'Error en el servidor',
-            detalle: err.message 
+            error: 'Error en el servidor'
         });
     }
 };
@@ -96,7 +94,7 @@ const obtenerConfiguracionPorClave = async (req, res) => {
         
         res.status(200).json(result.rows[0]);
     } catch (err) {
-        console.error('Error al obtener configuración:', err);
+        console.error('Error al obtener configuración:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -176,7 +174,7 @@ const actualizarConfiguraciones = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al actualizar configuraciones:', err);
+        console.error('Error al actualizar configuraciones:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -281,11 +279,9 @@ const obtenerCategorias = async (req, res) => {
         res.status(200).json(result.rows);
         
     } catch (err) {
-        console.error('❌ Error en obtenerCategorias:', err);
+        console.error('❌ Error en obtenerCategorias:');
         res.status(500).json({ 
-            error: 'Error en el servidor',
-            detalle: err.message,
-            stack: err.stack
+            error: 'Error en el servidor'
         });
     }
 };
@@ -340,7 +336,7 @@ const resetearConfiguracion = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al resetear configuración:', err);
+        console.error('Error al resetear configuración:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -383,7 +379,7 @@ const crearNotificacion = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al crear notificación:', err);
+        console.error('Error al crear notificación:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -426,7 +422,7 @@ const listarNotificaciones = async (req, res) => {
         res.status(200).json(result.rows);
         
     } catch (err) {
-        console.error('Error al listar notificaciones:', err);
+        console.error('Error al listar notificaciones:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -446,7 +442,7 @@ const marcarNotificacionLeida = async (req, res) => {
         res.status(200).json({ message: 'Notificación marcada como leída' });
         
     } catch (err) {
-        console.error('Error al marcar notificación como leída:', err);
+        console.error('Error al marcar notificación como leída:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -488,7 +484,7 @@ const obtenerNotificacionesUsuario = async (req, res) => {
         res.status(200).json(result.rows);
         
     } catch (err) {
-        console.error('Error al obtener notificaciones del usuario:', err);
+        console.error('Error al obtener notificaciones del usuario:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -507,7 +503,7 @@ const desactivarNotificacion = async (req, res) => {
         res.status(200).json({ message: 'Notificación desactivada exitosamente' });
         
     } catch (err) {
-        console.error('Error al desactivar notificación:', err);
+        console.error('Error al desactivar notificación:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -530,7 +526,7 @@ const obtenerPoliticasPrecios = async (req, res) => {
         res.status(200).json(result.rows);
         
     } catch (err) {
-        console.error('Error al obtener políticas de precio:', err);
+        console.error('Error al obtener políticas de precio:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -571,7 +567,7 @@ const crearPoliticaPrecio = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al crear política de precio:', err);
+        console.error('Error al crear política de precio:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -624,7 +620,7 @@ const actualizarPoliticaPrecio = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al actualizar política de precio:', err);
+        console.error('Error al actualizar política de precio:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -648,7 +644,7 @@ const eliminarPoliticaPrecio = async (req, res) => {
         res.status(200).json({ message: 'Política de precio eliminada exitosamente' });
         
     } catch (err) {
-        console.error('Error al eliminar política de precio:', err);
+        console.error('Error al eliminar política de precio:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -707,10 +703,9 @@ const obtenerAuditoriaConfiguracion = async (req, res) => {
         res.status(200).json(result.rows);
         
     } catch (err) {
-        console.error('❌ Error al obtener auditoría:', err);
+        console.error('❌ Error al obtener auditoría:');
         res.status(500).json({ 
-            error: 'Error en el servidor al obtener auditoría',
-            detalle: err.message 
+            error: 'Error en el servidor al obtener auditoría'
         });
     }
 };
@@ -786,7 +781,7 @@ const obtenerEstadisticasAuditoria = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al obtener estadísticas de auditoría:', err);
+        console.error('Error al obtener estadísticas de auditoría:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -921,7 +916,7 @@ const validarConfiguraciones = async (req, res) => {
                         validacion = { valido: false, mensaje: 'Formato no válido según las reglas definidas' };
                     }
                 } catch (regexError) {
-                    console.log(`⚠️ Error en regex para ${clave}:`, regexError);
+
                     // No fallar por error de regex, continuar
                 }
             }
@@ -942,11 +937,9 @@ const validarConfiguraciones = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('❌ Error en validarConfiguraciones:', err);
+        console.error('❌ Error en validarConfiguraciones:');
         res.status(500).json({ 
-            error: 'Error interno del servidor al validar configuraciones',
-            detalle: err.message,
-            stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+            error: 'Error interno del servidor al validar configuraciones'
         });
     }
 };
@@ -984,7 +977,7 @@ const exportarConfiguraciones = async (req, res) => {
             
             csv(result.rows, { header: true, columns }, (err, output) => {
                 if (err) {
-                    console.error('Error al generar CSV:', err);
+                    console.error('Error al generar CSV:');
                     return res.status(500).json({ error: 'Error al generar CSV' });
                 }
                 res.send(output);
@@ -1000,7 +993,7 @@ const exportarConfiguraciones = async (req, res) => {
         }
         
     } catch (err) {
-        console.error('Error al exportar configuraciones:', err);
+        console.error('Error al exportar configuraciones:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };

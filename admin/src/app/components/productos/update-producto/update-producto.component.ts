@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GLOBAL } from '../../../services/GLOBAL';
@@ -34,7 +35,7 @@ export class UpdateProductoComponent implements OnInit {
       height: 500
     };
     this.url = GLOBAL.url;
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
     
     if (!this.token) {
       this._router.navigate(['/login']);
@@ -58,7 +59,7 @@ export class UpdateProductoComponent implements OnInit {
           this.producto = response;
           this.producto.categoria = response.categoriaid.toString();
           this.imgSelect = `${this.url}obtener_portada/${response.portada.split('/').pop()}`;
-          console.log('Producto cargado:', this.producto);
+
         } else {
           iziToast.error({
             title: 'Error',
@@ -69,7 +70,7 @@ export class UpdateProductoComponent implements OnInit {
         }
       },
       error => {
-        console.error('Error al obtener producto:', error);
+        console.error('Error al obtener producto:');
         iziToast.error({
           title: 'ERROR',
           message: 'Error al cargar el producto',
@@ -92,7 +93,7 @@ export class UpdateProductoComponent implements OnInit {
           this._router.navigate(['/panel/productos']);
         },
         error => {
-          console.error('Error al actualizar:', error);
+          console.error('Error al actualizar:');
           iziToast.error({
             title: 'ERROR',
             message: 'Error al actualizar el producto',
@@ -115,7 +116,7 @@ export class UpdateProductoComponent implements OnInit {
         this.categorias = response;
       },
       error => {
-        console.error('Error al obtener categorías:', error);
+        console.error('Error al obtener categorías:');
       }
     );
   }

@@ -1,3 +1,4 @@
+import { sessionMarker, sessionProfile, signOut } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AdminService } from '../../../services/admin.service';
@@ -31,17 +32,17 @@ export class CambiarPasswordComponent implements OnInit {
   }
 
   cargarUsuario(): void {
-    const token = localStorage.getItem('token');
+    const token = sessionMarker();
     if (token) {
       try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
+        const payload = sessionProfile();
         this.usuario = {
           nombres: payload.nombres || 'Usuario',
           apellidos: payload.apellidos || '',
           email: payload.email || ''
         };
       } catch (error) {
-        console.error('Error al decodificar token:', error);
+        console.error('Error al decodificar token:');
         this.router.navigate(['/login']);
       }
     } else {
@@ -76,13 +77,13 @@ export class CambiarPasswordComponent implements OnInit {
           // Limpiar formulario
           this.limpiarFormulario();
           
-          // Opcional: cerrar sesión para que vuelva a loguearse con la nueva contraseña
-          this.mostrarOpcionCerrarSesion();
+          // La API revoca todas las sesiones al cambiar la contraseña.
+          this.cerrarSesion();
 
         },
         error: (error) => {
           this.loading = false;
-          console.error('Error al cambiar contraseña:', error);
+          console.error('Error al cambiar contraseña:');
           
           let errorMessage = 'Error al cambiar la contraseña';
           if (error.status === 400) {
@@ -143,34 +144,12 @@ export class CambiarPasswordComponent implements OnInit {
     }
   }
 
-  private mostrarOpcionCerrarSesion(): void {
-    setTimeout(() => {
-      iziToast.question({
-        timeout: 10000,
-        close: false,
-        overlay: true,
-        displayMode: 'once',
-        id: 'question',
-        zindex: 999,
-        title: 'Contraseña Actualizada',
-        message: '¿Deseas cerrar sesión para que vuelvas a ingresar con tu nueva contraseña?',
-        position: 'center',
-        buttons: [
-          ['<button><b>Sí, cerrar sesión</b></button>', (instance: any, toast: any) => {
-            instance.hide({ transitionOut: 'fadeOut' }, toast, 'button');
-            this.cerrarSesion();
-          }, true],
-          ['<button>Continuar aquí</button>', (instance: any, toast: any) => {
-            instance.hide({ transitionOut: 'fadeOut' }, toast, 'button');
-          }]
-        ]
-      });
-    }, 2000);
-  }
 
-  cerrarSesion(): void {
-    localStorage.clear();
-    this.router.navigate(['/login']);
+  async cerrarSesion(): Promise<void> {
+    try {
+      await signOut();
+      await this.router.navigate(['/login']);
+    } catch { window.alert('No se pudo cerrar la sesión. Inténtalo otra vez.'); }
   }
 
   obtenerNombreCompleto(): string {

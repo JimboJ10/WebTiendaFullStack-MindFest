@@ -122,7 +122,7 @@ export class DireccionesComponent implements OnInit {
         this.paises = response;
       },
       error => {
-        console.log('Error al cargar países:', error);
+
       }
     );
   }
@@ -239,7 +239,7 @@ export class DireccionesComponent implements OnInit {
       this.load_btn = true;
       this.direccion.principal = this.direccion.principal ? 1 : 0;
 
-      console.log('Datos enviados:', this.direccion);
+
       this.clienteService.registroDireccionCliente(this.direccion).subscribe(
         response => {
           iziToast.show({
@@ -263,7 +263,7 @@ export class DireccionesComponent implements OnInit {
             position: 'topRight',
             message: 'Error al registrar dirección',
           });
-          console.log(error);
+
           this.load_btn = false;
         }
       );
@@ -287,7 +287,7 @@ export class DireccionesComponent implements OnInit {
         this.noDirecciones = this.direcciones.length === 0;
       },
       error => {
-        console.log(error);
+
         this.load_data = false;
         this.noDirecciones = true;
       }
@@ -316,7 +316,7 @@ export class DireccionesComponent implements OnInit {
           position: 'topRight',
           message: 'Error al actualizar dirección principal',
         });
-        console.log(error);
+
       }
     );
   }

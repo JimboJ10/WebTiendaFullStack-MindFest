@@ -30,23 +30,26 @@ const listarClientes = async (req, res) => {
             LEFT JOIN rol r ON ru.rolid = r.rolid
             WHERE (r.nombre = 'Cliente' OR r.nombre IS NULL)
         `;
-        
+
+        const params = [];
         if (tipo && filtro && tipo !== 'null' && filtro !== 'null') {
             if (tipo === 'apellidos') {
-                query += ` AND u.apellidos ILIKE '%${filtro}%'`;
+                query += ' AND u.apellidos ILIKE $1';
+                params.push('%' + filtro + '%');
             } else if (tipo === 'correo') {
-                query += ` AND u.email ILIKE '%${filtro}%'`;
+                query += ' AND u.email ILIKE $1';
+                params.push('%' + filtro + '%');
             }
         }
 
         query += ` ORDER BY u.fecha_creacion DESC`;
 
-        const result = await client.query(query);
+        const result = await client.query(query, params);
         client.release();
 
         res.json(result.rows);
     } catch (err) {
-        console.log('Error en listarClientes:', err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -96,7 +99,7 @@ const registrarCliente = async (req, res) => {
         });
     } catch (err) {
         await client.query('ROLLBACK');
-        console.log('Error en registrarCliente:', err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -111,7 +114,7 @@ const obtenerCliente = async (req, res) => {
         
         const query = `
             SELECT 
-                u.*,
+                u.usuarioid, u.nombres, u.apellidos, u.email, u.telefono, u.pais, u.dni, u.genero, u."fNacimiento", u.estado,
                 r.nombre as rol_nombre
             FROM usuario u
             LEFT JOIN rol_usuario ru ON u.usuarioid = ru.usuarioid
@@ -133,7 +136,7 @@ const obtenerCliente = async (req, res) => {
             res.status(404).json({ error: 'Cliente no encontrado' });
         }
     } catch (err) {
-        console.log('Error en obtenerCliente:', err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -146,8 +149,9 @@ const actualizarCliente = async (req, res) => {
             telefono, fNacimiento, genero
         } = req.body;
 
-        const client = await pool.connect();
-        
+        if (typeof email !== 'string' || !email.trim()) return res.status(400).json({ error: 'Correo inválido' });
+        const duplicate = await pool.query('SELECT 1 FROM usuario WHERE lower(email)=lower($1) AND usuarioid<>$2', [email.trim(), id]);
+        if (duplicate.rowCount) return res.status(409).json({ error: 'No se pudo actualizar el perfil' });
         const query = `
             UPDATE usuario 
             SET dni = $2, nombres = $3, apellidos = $4, email = $5, 
@@ -155,14 +159,18 @@ const actualizarCliente = async (req, res) => {
                 fecha_actualizacion = CURRENT_TIMESTAMP
             WHERE usuarioid = $1
         `;
-        const values = [id, dni, nombres, apellidos, email, pais, telefono, fNacimiento, genero];
-
-        await client.query(query, values);
-        client.release();
+        const values = [id, dni, nombres, apellidos, email.trim(), pais, telefono, fNacimiento, genero];
+        await pool.query(query, values);
+        if (req.user.rol === 'Cliente' && req.user.email !== email.trim()) {
+            const { account, revokeUser, version } = require('../middlewares/session');
+            const updated = await account('id', req.user.id, req.audience);
+            revokeUser(req.user.id, req.sessionState);
+            if (updated) req.sessionState.version = version(updated);
+        }
 
         res.status(200).json({ message: 'Cliente actualizado con éxito' });
     } catch (err) {
-        console.log('Error en actualizarCliente:', err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -186,7 +194,7 @@ const eliminarCliente = async (req, res) => {
 
         res.status(200).json({ message: 'Cliente eliminado con éxito' });
     } catch (err) {
-        console.log('Error en eliminarCliente:', err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -198,7 +206,7 @@ const obtenerClienteConRol = async (req, res) => {
 
         const client = await pool.connect();
         const query = `
-            SELECT u.*, r.nombre as rol 
+            SELECT u.usuarioid, u.email, u.nombres, u.apellidos, u.telefono, u.genero, u."fNacimiento", u.pais, u.dni, r.nombre as rol
             FROM usuario u 
             JOIN rol_usuario ru ON u.usuarioid = ru.usuarioid 
             JOIN rol r ON ru.rolid = r.rolid 
@@ -219,7 +227,7 @@ const obtenerClienteConRol = async (req, res) => {
             res.status(404).json({ error: 'Cliente no encontrado' });
         }
     } catch (err) {
-        console.log(err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -228,6 +236,10 @@ const cambiarPassword = async (req, res) => {
     try {
         const { id } = req.params;
         const { currentPassword, newPassword } = req.body;
+        if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' ||
+            newPassword.length < 8 || Buffer.byteLength(newPassword) > 72) {
+            return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres y como máximo 72 bytes' });
+        }
 
         const client = await pool.connect();
 
@@ -250,11 +262,12 @@ const cambiarPassword = async (req, res) => {
         const hashedPassword = bcrypt.hashSync(newPassword, bcrypt.genSaltSync(10));
         const updateQuery = 'UPDATE usuario SET password = $1 WHERE usuarioid = $2';
         await client.query(updateQuery, [hashedPassword, id]);
+        require('../middlewares/session').revokeUser(req.user.id);
 
         client.release();
         res.status(200).json({ message: 'Contraseña actualizada con éxito' });
     } catch (err) {
-        console.log(err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -276,13 +289,9 @@ const obtenerOrdenesCliente = async (req, res) => {
 
         const result = await client.query(query, values);
 
-        if (result.rows.length > 0) {
-            res.status(200).json(result.rows);
-        } else {
-            res.status(404).json({ error: 'No se encontraron ventas para este cliente' });
-        }
+        res.status(200).json(result.rows);
     } catch (err) {
-        console.log('Error al obtener ventas del cliente:', err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -401,15 +410,10 @@ const obtenerDetallesCliente = async (req, res) => {
             res.status(404).json({ error: 'No se encontraron detalles para esta venta' });
         }
     } catch (err) {
-        console.error('❌ Error al obtener los detalles de la venta:', err);
-        console.error('Detalles del error:', {
-            message: err.message,
-            stack: err.stack,
-            ventaid: req.params.ventaid
-        });
+        console.error('❌ Error al obtener los detalles de la venta:');
+        console.error('Detalles del error:');
         res.status(500).json({ 
-            error: 'Error en el servidor',
-            details: process.env.NODE_ENV === 'development' ? err.message : undefined
+            error: 'Error en el servidor'
         });
     } finally {
         client.release();
@@ -430,12 +434,12 @@ const listarDirecciones = async (req, res) => {
         `;
 
         if (filtro_apellidos) {
-            query += ` WHERE u.apellidos ILIKE '%${filtro_apellidos}%'`;
+            query += ' WHERE u.apellidos ILIKE $1';
         }
 
         query += ' ORDER BY d.principal DESC';
 
-        const result = await client.query(query);
+        const result = await client.query(query, filtro_apellidos ? ['%' + filtro_apellidos + '%'] : []);
         client.release();
 
         if (result.rows.length > 0) {
@@ -444,7 +448,7 @@ const listarDirecciones = async (req, res) => {
             res.status(404).json({ error: 'No se encontraron direcciones para los clientes' });
         }
     } catch (err) {
-        console.log('Error al listar direcciones:', err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -478,7 +482,7 @@ const registroDireccionCliente = async (req, res) => {
 
         res.status(200).json({ message: 'Dirección registrada con éxito', direccionid: result.rows[0].direccionid });
     } catch (err) {
-        console.error('Error al registrar la dirección:', err);
+        console.error('Error al registrar la dirección:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -501,13 +505,9 @@ const obtenerDireccionesCliente = async (req, res) => {
 
         const result = await client.query(query, values);
 
-        if (result.rows.length > 0) {
-            res.status(200).json(result.rows);
-        } else {
-            res.status(404).json({ error: 'No se encontraron direcciones para este cliente' });
-        }
+        res.status(200).json(result.rows);
     } catch (err) {
-        console.log('Error al obtener direcciones del cliente:', err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -539,7 +539,7 @@ const cambiarDireccionPrincipalCliente = async (req, res) => {
 
         res.status(200).json({ message: 'Dirección principal actualizada con éxito' });
     } catch (err) {
-        console.error('Error al cambiar la dirección principal:', err);
+        console.error('Error al cambiar la dirección principal:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -564,10 +564,10 @@ const obtenerDireccionPrincipalCliente = async (req, res) => {
         if (result.rows.length > 0) {
             res.status(200).json(result.rows[0]);
         } else {
-            res.status(404).json({ error: 'No se encontró una dirección principal para este cliente' });
+            res.status(200).json(null);
         }
     } catch (err) {
-        console.log('Error al obtener la dirección principal del cliente:', err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -619,7 +619,7 @@ const emitirReviewProductoCliente = async (req, res) => {
         client.release();
         res.status(201).json({ message: 'Reseña registrada con éxito', resenaid: result.rows[0].resenaid });
     } catch (err) {
-        console.error('Error al emitir la reseña:', err);
+        console.error('Error al emitir la reseña:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -655,7 +655,7 @@ const obtenerReviewProductoCliente = async (req, res) => {
             res.status(404).json({ error: 'No se encontraron reseñas para este producto' });
         }
     } catch (err) {
-        console.error('Error al obtener reseñas:', err);
+        console.error('Error al obtener reseñas:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -682,7 +682,7 @@ const obtenerReviewCliente = async (req, res) => {
             res.status(404).json({ error: 'Cliente no encontrado' });
         }
     } catch (err) {
-        console.log(err);
+
         res.status(500).json({ error: 'Error en el servidor' });
     }
 }

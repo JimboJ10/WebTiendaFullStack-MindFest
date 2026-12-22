@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FinancieroService } from '../../../services/financiero.service';
@@ -21,7 +22,7 @@ export class VerAsientoComponent implements OnInit {
     private _route: ActivatedRoute,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
     this.id = this._route.snapshot.paramMap.get('id');
   }
 
@@ -46,7 +47,7 @@ export class VerAsientoComponent implements OnInit {
         this.load_data = false;
       },
       error => {
-        console.log(error);
+
         iziToast.error({
           title: 'Error',
           message: 'No se pudo cargar el asiento contable',
@@ -91,7 +92,7 @@ export class VerAsientoComponent implements OnInit {
           this.cargar_asiento();
         },
         error => {
-          console.log(error);
+
           iziToast.error({
             title: 'Error',
             message: 'Error al aprobar el asiento',

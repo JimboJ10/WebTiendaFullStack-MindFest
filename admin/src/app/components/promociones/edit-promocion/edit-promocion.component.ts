@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { PromocionService } from '../../../services/promocion.service';
@@ -39,7 +40,7 @@ interface RestriccionActiva {
 })
 export class EditPromocionComponent implements OnInit {
 
-  public token = localStorage.getItem('token') || '';
+  public token = sessionMarker() || '';
   public id = '';
   
   // Datos del formulario
@@ -177,7 +178,7 @@ export class EditPromocionComponent implements OnInit {
         this.load_data = false;
       },
       error => {
-        console.error('Error al cargar promoción:', error);
+        console.error('Error al cargar promoción:');
         this.load_data = false;
         this.promocion_found = false;
         iziToast.error({
@@ -196,7 +197,7 @@ export class EditPromocionComponent implements OnInit {
         this.categorias = response || [];
       },
       error => {
-        console.error('Error al cargar categorías:', error);
+        console.error('Error al cargar categorías:');
       }
     );
 
@@ -206,7 +207,7 @@ export class EditPromocionComponent implements OnInit {
         this.productos = response || [];
       },
       error => {
-        console.error('Error al cargar productos:', error);
+        console.error('Error al cargar productos:');
       }
     );
 
@@ -216,7 +217,7 @@ export class EditPromocionComponent implements OnInit {
         this.clientes = response || [];
       },
       error => {
-        console.error('Error al cargar clientes:', error);
+        console.error('Error al cargar clientes:');
       }
     );
   }
@@ -236,7 +237,7 @@ export class EditPromocionComponent implements OnInit {
           }
         },
         error => {
-          console.error('Error al verificar código:', error);
+          console.error('Error al verificar código:');
         }
       );
     }
@@ -488,7 +489,7 @@ export class EditPromocionComponent implements OnInit {
       },
       error => {
         this.load_btn = false;
-        console.error('Error al actualizar promoción:', error);
+        console.error('Error al actualizar promoción:');
         
         Swal.fire({
           icon: 'error',

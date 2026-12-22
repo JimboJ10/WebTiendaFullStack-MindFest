@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ReportesService } from '../../../services/reportes.service';
 import { ReporteMovimientos, MovimientoInventario } from '../../../models/reportes.model';
@@ -35,7 +36,7 @@ export class ReporteMovimientosInventarioComponent implements OnInit {
   constructor(
     private _reportesService: ReportesService
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -52,7 +53,7 @@ export class ReporteMovimientosInventarioComponent implements OnInit {
         this.load_productos = false;
       },
       error => {
-        console.error('Error al cargar productos:', error);
+        console.error('Error al cargar productos:');
         this.productos = [];
         this.load_productos = false;
       }
@@ -86,7 +87,7 @@ export class ReporteMovimientosInventarioComponent implements OnInit {
         }
       },
       error => {
-        console.error('Error en reporte de movimientos:', error);
+        console.error('Error en reporte de movimientos:');
         this.load_data = false;
         this.reporte = null;
         Swal.fire({
@@ -259,7 +260,7 @@ export class ReporteMovimientosInventarioComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al generar Excel:', error);
+      console.error('Error al generar Excel:');
       Swal.fire({
         icon: 'error',
         title: 'Error',
@@ -493,7 +494,7 @@ export class ReporteMovimientosInventarioComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al generar PDF:', error);
+      console.error('Error al generar PDF:');
       Swal.fire({
         icon: 'error',
         title: 'Error',

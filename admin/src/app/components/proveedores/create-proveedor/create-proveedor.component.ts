@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ProveedorService } from '../../../services/proveedor.service';
@@ -29,7 +30,7 @@ export class CreateProveedorComponent implements OnInit {
     private _proveedorService: ProveedorService,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token');
+    this.token = sessionMarker();
   }
 
   ngOnInit(): void {
@@ -50,7 +51,7 @@ export class CreateProveedorComponent implements OnInit {
           this.load_btn = false;
         },
         error => {
-          console.log(error);
+
           let message = 'Error en el servidor';
           if (error.error && error.error.error) {
             message = error.error.error;

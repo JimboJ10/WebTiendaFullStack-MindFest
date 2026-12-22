@@ -32,7 +32,7 @@ export class IndexClienteComponent implements OnInit {
         this.clientes = data;
       },
       (error) => {
-        console.error('Error al listar clientes', error);
+        console.error('Error al listar clientes');
       }
     );
   }
@@ -172,7 +172,7 @@ export class IndexClienteComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al exportar PDF:', error);
+      console.error('Error al exportar PDF:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo PDF',
@@ -256,7 +256,7 @@ export class IndexClienteComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al exportar Excel:', error);
+      console.error('Error al exportar Excel:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo Excel',

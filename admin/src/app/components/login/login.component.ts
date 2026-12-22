@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AdminService } from '../../services/admin.service';
@@ -20,7 +21,7 @@ export class LoginComponent implements OnInit {
     sessionStorage.removeItem('loginTemporal');
     
     // Verificar si ya está logueado
-    const token = localStorage.getItem('token');
+    const token = sessionMarker();
     if (token) {
       this.router.navigate(['/dashboard']);
     }
@@ -39,7 +40,7 @@ export class LoginComponent implements OnInit {
           }
           // 2FA REQUERIDO - Redirigir a verificación
           else if (response.requiresTwoFactor) {
-            this.manejar2FARequerido(response);
+            this.manejar2FARequerido();
           }
           // Error en credenciales
           else {
@@ -47,10 +48,12 @@ export class LoginComponent implements OnInit {
           }
         },
         error => {
-          console.error('❌ Error en login:', error);
+          console.error('❌ Error en login:');
           this.loading = false;
-          
-          if (error.status === 401) {
+
+          if (error.status === 429) {
+            this.manejarErrorLogin('Demasiados intentos. Espera unos minutos.');
+          } else if (error.status === 401) {
             this.manejarErrorLogin('Email o contraseña incorrectos');
           } else if (error.status === 423) {
             this.manejarErrorLogin('Cuenta bloqueada. Contacta al administrador');
@@ -72,17 +75,11 @@ export class LoginComponent implements OnInit {
   }
 
   private loginExitoso(response: any): void {
-    // Guardar token y datos de usuario
-    localStorage.setItem('token', response.token);
-    localStorage.setItem('authToken', response.token);
-    localStorage.setItem('usuarioid', response.usuario.usuarioid);
-    localStorage.setItem('rol', response.usuario.rol);
-
     this.loading = false;
     
     iziToast.success({
       title: '¡Bienvenido!',
-      message: `Hola ${response.usuario.nombres}, sesión iniciada correctamente`,
+      message: 'Sesión iniciada correctamente',
       position: 'topRight'
     });
 
@@ -97,19 +94,19 @@ export class LoginComponent implements OnInit {
     }
   }
 
-  private manejar2FARequerido(response: any): void {
+  private manejar2FARequerido(): void {
     
     // Guardar datos temporales para la verificación 2FA
     const loginTemporal = {
       email: this.user.email,
-      password: this.user.password,
-      usuario: response.usuario,
+
       timestamp: Date.now(),
       intentos: 0
     };
     
     sessionStorage.setItem('loginTemporal', JSON.stringify(loginTemporal));
-    
+
+    this.user.password = "";
     this.loading = false;
     
     iziToast.info({

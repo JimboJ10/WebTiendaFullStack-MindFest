@@ -6,11 +6,11 @@ const {
     cambiarEstado2FA,
     obtenerEstado2FA
 } = require('../controllers/2faController');
-const { authMiddleware } = require('../middlewares/authMiddleware');
+const { signedIn } = require('../middlewares/authMiddleware');
 
-router.post('/2fa/configurar', authMiddleware, configurar2FA);
-router.post('/2fa/verificar', verificar2FA);
-router.post('/2fa/cambiar-estado', authMiddleware, cambiarEstado2FA);
-router.get('/2fa/estado/:email', authMiddleware, obtenerEstado2FA);
+router.post('/2fa/configurar', signedIn, configurar2FA);
+router.post('/2fa/verificar', signedIn, verificar2FA);
+router.post('/2fa/cambiar-estado', signedIn, cambiarEstado2FA);
+router.get('/2fa/estado/:email', signedIn, obtenerEstado2FA);
 
 module.exports = router;

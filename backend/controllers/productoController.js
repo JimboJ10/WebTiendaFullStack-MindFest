@@ -55,7 +55,7 @@ const registrarProducto = async (req, res) => {
 
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al registrar producto:', err);
+        console.error('Error al registrar producto:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -93,24 +93,22 @@ const listarProductos = async (req, res) => {
             GROUP BY p.productoid, c.nombrecategoria
             ORDER BY p.productoid DESC
         `);
-        res.status(200).json(result.rows);
+        const products = req.user ? result.rows : result.rows.map(row => {
+            const { proveedores, proveedor_principal, total_proveedores, ...publicProduct } = row;
+            return publicProduct;
+        });
+        res.status(200).json(products);
     } catch (err) {
-        console.error(err);
+        console.error('Error en productoController');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
 
 const obtenerPortada = (req, res) => {
-    const portada = req.params.portada;
-    const pathPortada = './uploads/productos/' + portada;
-
-    fs.exists(pathPortada, (exists) => {
-        if (exists) {
-            res.sendFile(path.resolve(pathPortada));
-        } else {
-            res.status(404).json({ message: 'La imagen no existe' });
-        }
-    });
+    const file = req.params.portada;
+    if (/[\\/]/.test(file) || file.startsWith('.')) return res.sendStatus(404);
+    res.sendFile(file, { root: path.resolve('uploads/productos'), dotfiles: 'deny' },
+        err => { if (err && !res.headersSent) res.sendStatus(404); });
 };
 
 const obtenerProducto = async (req, res) => {
@@ -141,7 +139,7 @@ const obtenerProducto = async (req, res) => {
 
         res.status(200).json(result.rows[0]);
     } catch (err) {
-        console.error('Error en obtenerProducto:', err);
+        console.error('Error en obtenerProducto:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -178,7 +176,7 @@ const actualizarProducto = async (req, res) => {
 
         res.status(200).json({ message: 'Producto actualizado correctamente' });
     } catch (err) {
-        console.error('Error en actualizarProducto:', err);
+        console.error('Error en actualizarProducto:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -274,7 +272,7 @@ const eliminarProducto = async (req, res) => {
                 fs.unlinkSync(path.resolve(portada));
             }
         } catch (fsError) {
-            console.log('No se pudo eliminar la imagen:', fsError.message);
+
         }
 
         res.status(200).json({ 
@@ -284,7 +282,7 @@ const eliminarProducto = async (req, res) => {
 
     } catch (err) {
         await client.query('ROLLBACK'); // Revertir transacción en caso de error
-        console.error('Error en eliminarProducto:', err);
+        console.error('Error en eliminarProducto:');
         
         // Mensaje de error más específico según el tipo de error
         let mensajeError = 'Error en el servidor';
@@ -328,7 +326,7 @@ const listarInventarioProducto = async (req, res) => {
 
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error en listarInventarioProducto:', err);
+        console.error('Error en listarInventarioProducto:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -384,7 +382,7 @@ const eliminarInventarioProducto = async (req, res) => {
 
     } catch (error) {
         await client.query('ROLLBACK');
-        console.error('Error al eliminar inventario:', error);
+        console.error('Error al eliminar inventario:');
         res.status(500).json({ error: 'Error al eliminar inventario' });
     } finally {
         client.release();
@@ -472,7 +470,7 @@ const registrarInventarioProducto = async (req, res) => {
 
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error en registrarInventarioProducto:', err);
+        console.error('Error en registrarInventarioProducto:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -495,7 +493,7 @@ const obtenerProductoPorTitulo = async (req, res) => {
 
         res.status(200).json(result.rows[0]);
     } catch (err) {
-        console.error('Error en obtenerProductoPorTitulo:', err);
+        console.error('Error en obtenerProductoPorTitulo:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -537,7 +535,7 @@ const obtenerReviewProductoPublico = async (req, res) => {
 
         res.status(200).json({ reviews, rating, starCount });
     } catch (err) {
-        console.error('Error en obtenerReviewProductoPublico:', err);
+        console.error('Error en obtenerReviewProductoPublico:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -562,7 +560,7 @@ const buscarProductos = async (req, res) => {
         const result = await pool.query(query, [`%${termino}%`]);
         res.json(result.rows);
     } catch (err) {
-        console.error(err);
+        console.error('Error en productoController');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -585,7 +583,7 @@ const obtenerProveedoresActivos = async (req, res) => {
         
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al obtener proveedores:', err);
+        console.error('Error al obtener proveedores:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -593,7 +591,7 @@ const obtenerProveedoresActivos = async (req, res) => {
 // Verificar productos con stock mínimo
 const verificar_stock_minimo = async (req, res) => {
     try {
-        console.log('🔍 Verificando productos con stock mínimo...');
+
         
         // Obtener configuración de stock mínimo
         const configStock = await pool.query(`
@@ -602,7 +600,7 @@ const verificar_stock_minimo = async (req, res) => {
         `);
         
         const stockMinimo = configStock.rows.length > 0 ? parseInt(configStock.rows[0].valor) : 5;
-        console.log('📊 Stock mínimo configurado:', stockMinimo);
+
         
         // 🔧 CORREGIR: Buscar productos con stock bajo - FIXED TYPE CASTING
         const productosStockBajo = await pool.query(`
@@ -649,10 +647,9 @@ const verificar_stock_minimo = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('❌ Error al verificar stock mínimo:', err);
+        console.error('❌ Error al verificar stock mínimo:');
         res.status(500).json({ 
-            error: 'Error al verificar stock mínimo',
-            detalle: err.message 
+            error: 'Error al verificar stock mínimo'
         });
     }
 };

@@ -20,7 +20,7 @@ export class SolicitarCambioPasswordComponent {
         next: (response) => {
           iziToast.success({
             title: 'Éxito',
-            message: 'Se ha enviado un correo con las instrucciones para restablecer tu contraseña',
+            message: 'Si la cuenta está habilitada, recibirás un enlace por correo.',
             position: 'topRight'
           });
           this.router.navigate(['/login']);

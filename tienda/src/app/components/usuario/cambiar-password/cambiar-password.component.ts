@@ -1,3 +1,4 @@
+import { signOut } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ClienteService } from '../../../services/cliente.service';
@@ -89,7 +90,7 @@ export class CambiarPasswordComponent implements OnInit {
             position: 'topRight',
             message: 'Contraseña actualizada correctamente'
           });
-          this.router.navigate(['/cuenta/perfil']);
+          signOut().finally(() => this.router.navigate(['/login']));
         },
         error => {
           iziToast.show({

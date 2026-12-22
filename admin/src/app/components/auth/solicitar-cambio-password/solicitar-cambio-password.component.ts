@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AdminService } from '../../../services/admin.service';
@@ -22,7 +23,7 @@ export class SolicitarCambioPasswordComponent implements OnInit {
 
   ngOnInit(): void {
     // Si ya está logueado, redirigir al dashboard
-    if (localStorage.getItem('token')) {
+    if (sessionMarker()) {
       this.router.navigate(['/dashboard']);
     }
   }
@@ -51,7 +52,7 @@ export class SolicitarCambioPasswordComponent implements OnInit {
         },
         error: (error) => {
           this.loading = false;
-          console.error('Error al solicitar restablecimiento:', error);
+          console.error('Error al solicitar restablecimiento:');
           
           let errorMessage = 'Error al procesar la solicitud';
           if (error.status === 404) {

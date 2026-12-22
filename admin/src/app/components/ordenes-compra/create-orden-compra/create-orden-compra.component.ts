@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { OrdenCompraService } from '../../../services/orden-compra.service';
@@ -43,7 +44,7 @@ export class CreateOrdenCompraComponent implements OnInit {
     private _productoService: ProductoService,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token');
+    this.token = sessionMarker();
   }
 
   ngOnInit(): void {
@@ -58,7 +59,7 @@ export class CreateOrdenCompraComponent implements OnInit {
         this.load_proveedores = false;
       },
       error => {
-        console.log(error);
+
         this.load_proveedores = false;
       }
     );
@@ -70,7 +71,7 @@ export class CreateOrdenCompraComponent implements OnInit {
         this.productos = response;
       },
       error => {
-        console.log(error);
+
       }
     );
   }
@@ -84,7 +85,7 @@ export class CreateOrdenCompraComponent implements OnInit {
           this.load_productos = false;
         },
         error => {
-          console.log(error);
+
           this.load_productos = false;
         }
       );
@@ -208,7 +209,7 @@ export class CreateOrdenCompraComponent implements OnInit {
           this.load_btn = false;
         },
         error => {
-          console.log(error);
+
           let message = 'Error en el servidor';
           if (error.error && error.error.error) {
             message = error.error.error;

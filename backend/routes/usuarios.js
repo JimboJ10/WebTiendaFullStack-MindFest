@@ -11,7 +11,7 @@ router.get('/usuarios', authMiddleware, listarUsuariosConRoles);
 router.post('/register', registerUser);
 
 // Ruta endpoint para registrar un administrador
-router.post('/registerAdmin', registerUserAdmin)
+router.post('/registerAdmin', authMiddleware, registerUserAdmin)
 
 router.post('/forgot-password', solicitarRestablecimiento);
 

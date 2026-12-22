@@ -13,17 +13,17 @@ const {
     obtenerEstadosOrden
 } = require('../controllers/ordenCompraController');
 
-const { authMiddleware } = require('../middlewares/authMiddleware');
+const { purchasing } = require('../middlewares/authMiddleware');
 
 // Rutas para gestión de órdenes de compra
-router.get('/listar_ordenes_compra', authMiddleware, listarOrdenesCompra);
-router.get('/obtener_orden_compra/:id', authMiddleware, obtenerOrdenCompra);
-router.post('/crear_orden_compra', authMiddleware, crearOrdenCompra);
-router.put('/actualizar_orden_compra/:id', authMiddleware, actualizarOrdenCompra);
-router.put('/cambiar_estado_orden/:id', authMiddleware, cambiarEstadoOrden);
-router.post('/recibir_productos/:id', authMiddleware, recibirProductos);
-router.put('/cancelar_orden_compra/:id', authMiddleware, cancelarOrdenCompra);
-router.get('/estadisticas_ordenes_compra', authMiddleware, obtenerEstadisticasOrdenes);
-router.get('/estados_orden_compra', authMiddleware, obtenerEstadosOrden);
+router.get('/listar_ordenes_compra', purchasing, listarOrdenesCompra);
+router.get('/obtener_orden_compra/:id', purchasing, obtenerOrdenCompra);
+router.post('/crear_orden_compra', purchasing, crearOrdenCompra);
+router.put('/actualizar_orden_compra/:id', purchasing, actualizarOrdenCompra);
+router.put('/cambiar_estado_orden/:id', purchasing, cambiarEstadoOrden);
+router.post('/recibir_productos/:id', purchasing, recibirProductos);
+router.put('/cancelar_orden_compra/:id', purchasing, cancelarOrdenCompra);
+router.get('/estadisticas_ordenes_compra', purchasing, obtenerEstadisticasOrdenes);
+router.get('/estados_orden_compra', purchasing, obtenerEstadosOrden);
 
 module.exports = router;

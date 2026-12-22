@@ -8,27 +8,11 @@ import { Observable } from 'rxjs';
 export class CuponService {
 
   private apiUrl = 'http://localhost:3000';
-  private token: string | null = null;
 
   constructor(private _http: HttpClient) { }
 
-  setToken(token: string): void {
-    this.token = token;
-    localStorage.setItem('authToken', token);
-  }
-
-  getToken(): string | null {
-    if (!this.token) {
-      this.token = localStorage.getItem('authToken');
-    }
-    return this.token;
-  }
-  
   private getAuthHeaders(): HttpHeaders {
-    const token = this.getToken();
-    return new HttpHeaders({
-      Authorization: `Bearer ${token}`,
-    });
+    return new HttpHeaders();
   }
 
   listarCupones(): Observable<any> {

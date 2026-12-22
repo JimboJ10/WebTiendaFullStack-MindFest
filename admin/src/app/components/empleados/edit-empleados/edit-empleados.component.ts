@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { EmpleadosService } from '../../../services/empleados.service';
@@ -10,7 +11,7 @@ import Swal from 'sweetalert2';
 })
 export class EditEmpleadosComponent implements OnInit {
 
-  public token = localStorage.getItem('token');
+  public token = sessionMarker();
   public id: any;
   
   // Datos del formulario
@@ -111,7 +112,7 @@ export class EditEmpleadosComponent implements OnInit {
       this.load_data = false;
       this.empleado_original = JSON.parse(JSON.stringify(this.empleado));
     }).catch(error => {
-      console.error('Error al cargar datos iniciales:', error);
+      console.error('Error al cargar datos iniciales:');
       this.load_data = false;
       Swal.fire({
         icon: 'error',
@@ -161,7 +162,7 @@ export class EditEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar empleado:', error);
+          console.error('Error al cargar empleado:');
           reject(error);
         }
       );
@@ -176,7 +177,7 @@ export class EditEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar departamentos:', error);
+          console.error('Error al cargar departamentos:');
           reject(error);
         }
       );
@@ -192,7 +193,7 @@ export class EditEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar cargos:', error);
+          console.error('Error al cargar cargos:');
           reject(error);
         }
       );
@@ -207,7 +208,7 @@ export class EditEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar roles:', error);
+          console.error('Error al cargar roles:');
           reject(error);
         }
       );
@@ -223,7 +224,7 @@ export class EditEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar permisos:', error);
+          console.error('Error al cargar permisos:');
           reject(error);
         }
       );
@@ -241,7 +242,7 @@ export class EditEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar supervisores:', error);
+          console.error('Error al cargar supervisores:');
           reject(error);
         }
       );
@@ -513,7 +514,7 @@ export class EditEmpleadosComponent implements OnInit {
         delete data.password;
     }
 
-    console.log('Datos a enviar:', data); // Para debug
+     // Para debug
 
     this._empleadosService.actualizar_empleado(this.id, data, this.token).subscribe(
         response => {
@@ -532,7 +533,7 @@ export class EditEmpleadosComponent implements OnInit {
         },
         error => {
             this.load_btn = false;
-            console.error('Error al actualizar empleado:', error);
+            console.error('Error al actualizar empleado:');
             
             let mensaje = 'Error al actualizar el empleado';
             if (error.error && error.error.error) {

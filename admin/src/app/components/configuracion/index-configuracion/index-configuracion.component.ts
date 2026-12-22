@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ConfiguracionService } from '../../../services/configuracion.service';
 
@@ -36,7 +37,7 @@ export class IndexConfiguracionComponent implements OnInit {
   constructor(
     private _configuracionService: ConfiguracionService
   ) {
-    this.token = localStorage.getItem('token');
+    this.token = sessionMarker();
   }
 
   ngOnInit(): void {
@@ -54,7 +55,7 @@ export class IndexConfiguracionComponent implements OnInit {
         this.categorias = response;
       },
       error => {
-        console.error('❌ Error al cargar categorías:', error);
+        console.error('❌ Error al cargar categorías:');
         this.load_data = false;
         iziToast.error({
           title: 'Error',
@@ -74,7 +75,7 @@ export class IndexConfiguracionComponent implements OnInit {
         this.procesar_categorias();
       },
       error => {
-        console.error('❌ Error al cargar configuraciones:', error);
+        console.error('❌ Error al cargar configuraciones:');
         this.load_data = false;
         iziToast.error({
           title: 'Error',
@@ -188,7 +189,7 @@ export class IndexConfiguracionComponent implements OnInit {
       },
       error => {
         this.validando = false;
-        console.error('❌ Error en validación:', error);
+        console.error('❌ Error en validación:');
         
         let mensajeError = 'Error al validar configuraciones';
         if (error.error && error.error.detalle) {
@@ -255,7 +256,7 @@ export class IndexConfiguracionComponent implements OnInit {
       },
       error => {
         this.guardando = false;
-        console.error('Error al guardar:', error);
+        console.error('Error al guardar:');
         iziToast.error({
           title: 'Error',
           message: 'Error al guardar configuraciones',
@@ -287,7 +288,7 @@ export class IndexConfiguracionComponent implements OnInit {
           this.procesar_categorias();
         },
         error => {
-          console.error('Error al resetear:', error);
+          console.error('Error al resetear:');
           iziToast.error({
             title: 'Error',
             message: 'Error al resetear configuración',
@@ -391,7 +392,7 @@ export class IndexConfiguracionComponent implements OnInit {
           });
         },
         error => {
-          console.error('Error al exportar JSON:', error);
+          console.error('Error al exportar JSON:');
           iziToast.error({
             title: 'Error',
             message: 'Error al exportar configuraciones',
@@ -422,7 +423,7 @@ export class IndexConfiguracionComponent implements OnInit {
           });
         },
         error => {
-          console.error('Error al exportar CSV:', error);
+          console.error('Error al exportar CSV:');
           iziToast.error({
             title: 'Error',
             message: 'Error al exportar configuraciones',
@@ -461,7 +462,7 @@ export class IndexConfiguracionComponent implements OnInit {
         }
       },
       error => {
-        console.error('❌ Error al cargar auditoría:', error);
+        console.error('❌ Error al cargar auditoría:');
         this.load_auditoria = false;
         
         let mensajeError = 'Error al cargar historial de auditoría';

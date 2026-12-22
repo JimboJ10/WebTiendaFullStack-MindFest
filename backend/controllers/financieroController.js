@@ -33,7 +33,7 @@ const listarPlanCuentas = async (req, res) => {
         const result = await pool.query(query, params);
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar plan de cuentas:', err);
+        console.error('Error al listar plan de cuentas:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -58,7 +58,7 @@ const obtenerCuentaContable = async (req, res) => {
         
         res.status(200).json(result.rows[0]);
     } catch (err) {
-        console.error('Error al obtener cuenta contable:', err);
+        console.error('Error al obtener cuenta contable:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -99,7 +99,7 @@ const crearCuentaContable = async (req, res) => {
             cuenta: result.rows[0]
         });
     } catch (err) {
-        console.error('Error al crear cuenta contable:', err);
+        console.error('Error al crear cuenta contable:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -130,7 +130,7 @@ const actualizarCuentaContable = async (req, res) => {
 
         res.status(200).json({ message: 'Cuenta contable actualizada con éxito' });
     } catch (err) {
-        console.error('Error al actualizar cuenta contable:', err);
+        console.error('Error al actualizar cuenta contable:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -179,7 +179,7 @@ const listarAsientosContables = async (req, res) => {
         const result = await pool.query(query, params);
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar asientos contables:', err);
+        console.error('Error al listar asientos contables:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -222,7 +222,7 @@ const obtenerAsientoContable = async (req, res) => {
         
         res.status(200).json(asiento);
     } catch (err) {
-        console.error('Error al obtener asiento contable:', err);
+        console.error('Error al obtener asiento contable:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -306,7 +306,7 @@ const crearAsientoContable = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al crear asiento contable:', err);
+        console.error('Error al crear asiento contable:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -327,7 +327,7 @@ const aprobarAsientoContable = async (req, res) => {
         
         res.status(200).json({ message: 'Asiento contable aprobado con éxito' });
     } catch (err) {
-        console.error('Error al aprobar asiento:', err);
+        console.error('Error al aprobar asiento:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -379,7 +379,7 @@ const listarFlujoCaja = async (req, res) => {
         const result = await pool.query(query, params);
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar flujo de caja:', err);
+        console.error('Error al listar flujo de caja:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -419,7 +419,7 @@ const registrarMovimientoCaja = async (req, res) => {
             movimiento: result.rows[0]
         });
     } catch (err) {
-        console.error('Error al registrar movimiento:', err);
+        console.error('Error al registrar movimiento:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -474,7 +474,7 @@ const obtenerResumenFlujoCaja = async (req, res) => {
             egresos_por_categoria: egresosCategoriaResult.rows
         });
     } catch (err) {
-        console.error('Error al obtener resumen:', err);
+        console.error('Error al obtener resumen:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -577,7 +577,7 @@ const obtenerBalanceGeneral = async (req, res) => {
         
         res.status(200).json(balance);
     } catch (err) {
-        console.error('Error al obtener balance general:', err);
+        console.error('Error al obtener balance general:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -656,7 +656,7 @@ const obtenerEstadoResultados = async (req, res) => {
         
         res.status(200).json(estadoResultados);
     } catch (err) {
-        console.error('Error al obtener estado de resultados:', err);
+        console.error('Error al obtener estado de resultados:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -673,7 +673,7 @@ const crearAsientoVenta = async (ventaid) => {
         await crearAsientoContableVenta(ventaid);        
                
     } catch (error) {
-        console.error(`❌ Error al procesar venta ${ventaid}:`, error);
+        console.error('Error en financieroController');
         throw error;
     }
 };
@@ -780,7 +780,7 @@ const crearMovimientosFlujoCajaVenta = async (ventaid) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('❌ Error al crear movimientos de flujo de caja para venta:', err);
+        console.error('❌ Error al crear movimientos de flujo de caja para venta:');
         throw err;
     } finally {
         client.release();
@@ -937,7 +937,7 @@ const crearAsientoContableVenta = async (ventaid) => {
        
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('❌ Error al crear asiento contable de venta:', err);
+        console.error('❌ Error al crear asiento contable de venta:');
         throw err;
     } finally {
         client.release();
@@ -948,8 +948,6 @@ const crearAsientoContableVenta = async (ventaid) => {
 const crearAsientoCompra = async (ordencompraid) => {
     return;
 };
-
-
 
 const listarOrdenesPendientesPago = async (req, res) => {
     try {
@@ -1009,7 +1007,7 @@ const listarOrdenesPendientesPago = async (req, res) => {
         res.status(200).json(result.rows);
         
     } catch (err) {
-        console.error('Error al listar órdenes pendientes:', err);
+        console.error('Error al listar órdenes pendientes:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };

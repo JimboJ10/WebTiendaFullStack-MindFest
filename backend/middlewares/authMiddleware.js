@@ -1,72 +1,60 @@
-const jwt = require('jsonwebtoken');
-require('dotenv').config();
+const pool = require('../db/pool');
+const { current } = require('./session');
 
-const authMiddleware = (req, res, next) => {
-    try {
-        // Obtener token del header Authorization
-        const authHeader = req.headers['authorization'];
-        let token = authHeader;
+const denied = res => res.status(403).json({ error: 'Acceso no autorizado' });
 
-        // Si viene con formato "Bearer TOKEN", extraer solo el token
-        if (authHeader && authHeader.startsWith('Bearer ')) {
-            token = authHeader.split(' ')[1];
-        }
+function permit(...roles) {
+    return async (req, res, next) => {
+        try {
+            const session = await current(req);
+            if (!session) return res.status(401).json({ error: 'Inicia sesión nuevamente' });
+            if (!roles.includes(session.user.rol)) return denied(res);
+            req.user = session.user;
+            req.sessionState = session.state;
+            next();
+        } catch (err) { next(err); }
+    };
+}
 
-        if (!token) {
-            return res.status(401).json({ 
-                success: false,
-                message: 'Acceso no autorizado - Token faltante' 
-            });
-        }
+const authMiddleware = permit('Admin');
+const purchasing = permit('Admin', 'Encargado de Compras');
+const customer = permit('Cliente');
+const signedIn = permit('Admin', 'Encargado de Compras', 'Cliente');
+const adminOrCustomer = permit('Admin', 'Cliente');
 
-        // Verificar y decodificar el token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        
-        // Configurar req.user con TODA la información
-        req.user = {
-            id: decoded.sub || decoded.usuarioid || decoded.id,
-            usuarioid: decoded.usuarioid || decoded.sub || decoded.id,
-            email: decoded.email,
-            nombres: decoded.nombres,
-            apellidos: decoded.apellidos,
-            rol: decoded.rol,
-            rolid: decoded.rolid,
-            tipo_usuario: decoded.tipo_usuario,
-            nivel_acceso: decoded.nivel_acceso,
-            ...decoded // Incluir todo el payload decodificado
-        };
-        
-        console.log('Usuario autenticado en middleware:', {
-            id: req.user.id,
-            usuarioid: req.user.usuarioid,
-            email: req.user.email,
-            rol: req.user.rol
-        }); // Para debug
+function ownId(req, res, next) {
+    const id = req.params.id ?? req.params.usuarioid;
+    if (req.user.rol !== 'Admin' && String(id) !== String(req.user.id)) return denied(res);
+    next();
+}
 
-        next();
-
-    } catch (error) {
-        console.error('Error en authMiddleware:', error);
-        
-        if (error.name === 'JsonWebTokenError') {
-            return res.status(403).json({ 
-                success: false,
-                message: 'Token inválido' 
-            });
-        }
-        
-        if (error.name === 'TokenExpiredError') {
-            return res.status(403).json({ 
-                success: false,
-                message: 'Token expirado' 
-            });
-        }
-        
-        return res.status(403).json({ 
-            success: false,
-            message: 'Error de autenticación' 
-        });
+function ownerBody(req, res, next) {
+    if (!req.body || (req.body.usuarioid != null && String(req.body.usuarioid) !== String(req.user.id))) {
+        return denied(res);
     }
+    req.body.usuarioid = req.user.id;
+    next();
+}
+
+const ownershipQueries = {
+    sale: 'SELECT 1 FROM venta WHERE ventaid = $1 AND usuarioid = $2',
+    address: 'SELECT 1 FROM direccion WHERE direccionid = $1 AND usuarioid = $2',
+    cart: 'SELECT 1 FROM carrito WHERE carritoid = $1 AND usuarioid = $2',
+    client: "SELECT 1 FROM rol_usuario ru JOIN rol r ON r.rolid=ru.rolid WHERE ru.usuarioid=$1 AND r.nombre='Cliente'"
 };
 
-module.exports = { authMiddleware };
+function owns(resource) {
+    return async (req, res, next) => {
+        try {
+            if (resource === 'sale' && req.user.rol === 'Admin') return next();
+            const id = resource === 'address' ? req.body.direccionid : req.params.ventaid ?? req.params.id;
+            if (!/^[1-9]\d{0,9}$/.test(String(id))) return denied(res);
+            const args = resource === 'client' ? [id] : [id, req.user.id];
+            const result = await pool.query(ownershipQueries[resource], args);
+            if (!result.rowCount) return denied(res);
+            next();
+        } catch (err) { next(err); }
+    };
+}
+
+module.exports = { authMiddleware, purchasing, customer, signedIn, adminOrCustomer, ownId, ownerBody, owns };

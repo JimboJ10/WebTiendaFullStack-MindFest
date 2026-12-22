@@ -71,7 +71,7 @@
           </ng-container>
           <ng-container *ngIf="nombres">
             <li class="nav-item d-lg-block d-none mb-0" *ngIf="isAuthenticated">
-              <a (click)="logout()" [routerLink]="['/login']" class="nav-tool">
+              <a (click)="logout()" class="nav-tool">
                 <span class="nav-tool-label" style="cursor: pointer;">Cerrar Sesión</span>
               </a>
             </li>
@@ -129,7 +129,7 @@
           </li>
           <li class="nav-item d-lg-none" *ngIf="nombres">
             <a class="nav-link" routerLink="/cuenta/perfil">Mi cuenta</a>
-            <button class="nav-link btn btn-link" (click)="logout()" routerLink="/login">Cerrar sesión</button>
+            <button class="nav-link btn btn-link" (click)="logout()">Cerrar sesión</button>
           </li>
         </ul>
       </nav>

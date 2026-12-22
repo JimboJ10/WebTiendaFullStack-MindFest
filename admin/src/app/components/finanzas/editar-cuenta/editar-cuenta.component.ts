@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FinancieroService } from '../../../services/financiero.service';
@@ -34,7 +35,7 @@ export class EditarCuentaComponent implements OnInit {
     private _router: Router,
     private _route: ActivatedRoute
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -57,7 +58,7 @@ export class EditarCuentaComponent implements OnInit {
         }
       },
       error => {
-        console.log(error);
+
         iziToast.error({
           title: 'Error',
           message: 'No se pudo obtener la información de la cuenta',
@@ -75,7 +76,7 @@ export class EditarCuentaComponent implements OnInit {
         this.cuentas_padre = response.filter((cuenta: any) => cuenta.cuentaid != this.id);
       },
       error => {
-        console.log(error);
+
       }
     );
   }
@@ -103,7 +104,7 @@ export class EditarCuentaComponent implements OnInit {
           this.load_btn = false;
         },
         error => {
-          console.log(error);
+
           let message = 'Error en el servidor';
           if (error.error && error.error.error) {
             message = error.error.error;

@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { EmpleadosService } from '../../../services/empleados.service';
 import Swal from 'sweetalert2';
@@ -9,7 +10,7 @@ import Swal from 'sweetalert2';
 })
 export class RolesEmpleadosComponent implements OnInit {
 
-  public token = localStorage.getItem('token');
+  public token = sessionMarker();
   
   // Pestañas activas
   public tab_activa = 'roles';
@@ -108,7 +109,7 @@ export class RolesEmpleadosComponent implements OnInit {
     ]).then(() => {
       this.load_data = false;
     }).catch(error => {
-      console.error('Error al cargar datos:', error);
+      console.error('Error al cargar datos:');
       this.load_data = false;
       Swal.fire({
         icon: 'error',
@@ -126,7 +127,7 @@ export class RolesEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar roles:', error);
+          console.error('Error al cargar roles:');
           reject(error);
         }
       );
@@ -142,7 +143,7 @@ export class RolesEmpleadosComponent implements OnInit {
           resolve(response);
         },
         error => {
-          console.error('Error al cargar permisos:', error);
+          console.error('Error al cargar permisos:');
           reject(error);
         }
       );
@@ -219,7 +220,7 @@ export class RolesEmpleadosComponent implements OnInit {
         },
         error => {
           this.load_btn = false;
-          console.error('Error al actualizar rol:', error);
+          console.error('Error al actualizar rol:');
           
           Swal.fire({
             icon: 'error',
@@ -246,7 +247,7 @@ export class RolesEmpleadosComponent implements OnInit {
         },
         error => {
           this.load_btn = false;
-          console.error('Error al crear rol:', error);
+          console.error('Error al crear rol:');
           
           Swal.fire({
             icon: 'error',
@@ -302,7 +303,7 @@ export class RolesEmpleadosComponent implements OnInit {
         this.cargar_roles();
       },
       error => {
-        console.error('Error al eliminar rol:', error);
+        console.error('Error al eliminar rol:');
         
         Swal.fire({
           icon: 'error',
@@ -324,7 +325,7 @@ export class RolesEmpleadosComponent implements OnInit {
         this.load_empleados_rol = false;
       },
       error => {
-        console.error('Error al cargar empleados por rol:', error);
+        console.error('Error al cargar empleados por rol:');
         this.empleados_por_rol = [];
         this.load_empleados_rol = false;
       }
@@ -393,7 +394,7 @@ export class RolesEmpleadosComponent implements OnInit {
         },
         error => {
           this.load_btn = false;
-          console.error('Error al actualizar permiso:', error);
+          console.error('Error al actualizar permiso:');
           
           Swal.fire({
             icon: 'error',
@@ -420,7 +421,7 @@ export class RolesEmpleadosComponent implements OnInit {
         },
         error => {
           this.load_btn = false;
-          console.error('Error al crear permiso:', error);
+          console.error('Error al crear permiso:');
           
           Swal.fire({
             icon: 'error',
@@ -486,7 +487,7 @@ export class RolesEmpleadosComponent implements OnInit {
         this.cargar_permisos();
       },
       error => {
-        console.error('Error al eliminar permiso:', error);
+        console.error('Error al eliminar permiso:');
         
         Swal.fire({
           icon: 'error',

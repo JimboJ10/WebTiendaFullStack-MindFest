@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ReportesService } from '../../../services/reportes.service';
 import { Router } from '@angular/router';
@@ -48,7 +49,7 @@ export class ReporteCuentasPagarComponent implements OnInit {
     private _reportesService: ReportesService,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
     if (!this.token) {
       this._router.navigate(['/login']);
     }
@@ -78,7 +79,7 @@ export class ReporteCuentasPagarComponent implements OnInit {
 
     this._reportesService.reporte_cuentas_por_pagar(this.fecha_corte, this.token).subscribe(
       (response: ReporteCuentasPagar) => {
-        console.log('Respuesta del reporte:', response);
+
         
         this.ordenes = response.ordenes;
         this.resumen = response.resumen;
@@ -99,7 +100,7 @@ export class ReporteCuentasPagarComponent implements OnInit {
         }
       },
       error => {
-        console.error('Error al obtener reporte:', error);
+        console.error('Error al obtener reporte:');
         this.load_data = false;
         iziToast.error({
           title: 'Error',
@@ -418,7 +419,7 @@ export class ReporteCuentasPagarComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al generar Excel:', error);
+      console.error('Error al generar Excel:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo Excel',
@@ -585,7 +586,7 @@ export class ReporteCuentasPagarComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al generar PDF:', error);
+      console.error('Error al generar PDF:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo PDF',

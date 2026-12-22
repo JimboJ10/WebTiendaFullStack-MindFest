@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { PromocionService } from '../../../services/promocion.service';
@@ -15,7 +16,7 @@ declare var iziToast: any;
 })
 export class IndexPromocionesComponent implements OnInit {
 
-  public token = localStorage.getItem('token') || '';
+  public token = sessionMarker() || '';
   
   // Datos
   public promociones: any[] = [];
@@ -62,7 +63,7 @@ export class IndexPromocionesComponent implements OnInit {
         this.load_data = false;
       },
       error => {
-        console.error('Error al cargar promociones:', error);
+        console.error('Error al cargar promociones:');
         this.load_data = false;
         iziToast.error({
           title: 'Error',
@@ -201,7 +202,7 @@ export class IndexPromocionesComponent implements OnInit {
             this.cargar_promociones();
           },
           error => {
-            console.error('Error al eliminar:', error);
+            console.error('Error al eliminar:');
             Swal.fire('Error', error.error?.error || 'Error al eliminar la promoción', 'error');
           }
         );
@@ -235,7 +236,7 @@ export class IndexPromocionesComponent implements OnInit {
             this.cargar_promociones();
           },
           error => {
-            console.error('Error al cambiar estado:', error);
+            console.error('Error al cambiar estado:');
             Swal.fire('Error', 'Error al cambiar el estado de la promoción', 'error');
           }
         );
@@ -411,7 +412,7 @@ export class IndexPromocionesComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al generar PDF:', error);
+      console.error('Error al generar PDF:');
       Swal.fire({
         icon: 'error',
         title: 'Error',

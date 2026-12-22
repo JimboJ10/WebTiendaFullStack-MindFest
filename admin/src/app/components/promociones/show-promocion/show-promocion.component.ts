@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { PromocionService } from '../../../services/promocion.service';
@@ -60,7 +61,7 @@ interface Estadisticas {
 })
 export class ShowPromocionComponent implements OnInit {
 
-  public token = localStorage.getItem('token') || '';
+  public token = sessionMarker() || '';
   public id = '';
   
   // Datos principales
@@ -147,7 +148,7 @@ export class ShowPromocionComponent implements OnInit {
         this.load_data = false;
       },
       error => {
-        console.error('Error al cargar promoción:', error);
+        console.error('Error al cargar promoción:');
         this.load_data = false;
         this.promocion_found = false;
         iziToast.error({
@@ -169,7 +170,7 @@ export class ShowPromocionComponent implements OnInit {
         this.load_historial = false;
       },
       error => {
-        console.error('Error al cargar historial:', error);
+        console.error('Error al cargar historial:');
         this.load_historial = false;
         iziToast.warning({
           title: 'Advertencia',
@@ -334,7 +335,7 @@ export class ShowPromocionComponent implements OnInit {
             );
           },
           error => {
-            console.error('Error al cambiar estado:', error);
+            console.error('Error al cambiar estado:');
             Swal.fire('Error', 'Error al cambiar el estado de la promoción', 'error');
           }
         );
@@ -392,7 +393,7 @@ export class ShowPromocionComponent implements OnInit {
         });
       },
       error => {
-        console.error('Error al eliminar:', error);
+        console.error('Error al eliminar:');
         Swal.fire('Error', error.error?.error || 'Error al eliminar la promoción', 'error');
       }
     );

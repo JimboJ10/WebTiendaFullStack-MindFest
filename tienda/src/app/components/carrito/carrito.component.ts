@@ -1,7 +1,6 @@
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { ClienteService } from '../../services/cliente.service';
 import { GLOBAL } from '../../services/GLOBAL';
-import { io } from 'socket.io-client';
 import { GuestService } from '../../services/guest.service';
 import { Router } from '@angular/router';
 
@@ -24,7 +23,6 @@ export class CarritoComponent implements OnInit {
   url: string;
   subtotal = 0;
   total_pagar: number = 0;
-  socket = io('http://localhost:3000');
   direccion_principal: any = {};
   envios: Array<any> = [];
   precio_envio = "0";
@@ -78,7 +76,7 @@ export class CarritoComponent implements OnInit {
     this.descuentoPromocion = evento.descuento;
     this.calcular_total();
     
-    console.log('Promoción aplicada:', evento);
+
   }
 
   onPromocionRemovida(): void {
@@ -88,7 +86,7 @@ export class CarritoComponent implements OnInit {
   }
 
   ngAfterViewInit(): void {
-      console.log(this.paypalElement);
+
     if (this.paypalElement) {
       this.configurarPayPal();
     } else {
@@ -148,10 +146,10 @@ export class CarritoComponent implements OnInit {
         this.registrarVenta(order);
       },
       onError: (err: any) => {
-        console.error('PayPal error:', err);
+        console.error('PayPal error:');
       },
       onCancel: (data: any, actions: any) => {
-        console.log('Pago cancelado:', data);
+
       },
     }).render(this.paypalElement.nativeElement);
   }
@@ -208,7 +206,7 @@ export class CarritoComponent implements OnInit {
             },
             err => {
               this.loading = false;
-              console.error('Error al enviar el correo:', err);
+              console.error('Error al enviar el correo:');
               iziToast.show({
                 title: 'Error',
                 titleColor: '#FF0000',
@@ -231,7 +229,7 @@ export class CarritoComponent implements OnInit {
       },
       error => {
         this.loading = false;
-        console.error('Error al registrar la venta:', error);
+        console.error('Error al registrar la venta:');
         iziToast.show({
           title: 'Error',
           titleColor: '#FF0000',
@@ -248,7 +246,7 @@ export class CarritoComponent implements OnInit {
     const data = {
       usuarioid: this.usuarioid,
       carrito_arr: this.carrito_arr,
-      direccionid: this.direccion_principal._id,
+      direccionid: this.direccion_principal.direccionid,
       transaccion: 'PAYPAL',
       cupon: '',
       nota: '',
@@ -275,7 +273,7 @@ export class CarritoComponent implements OnInit {
             },
             error: (err) => {
                 this.loading = false;
-                console.error('Error al enviar el correo:', err);
+                console.error('Error al enviar el correo:');
                 iziToast.show({
                     title: 'Error',
                     titleColor: '#FF0000',
@@ -298,7 +296,7 @@ export class CarritoComponent implements OnInit {
       },
       error => {
         this.loading = false;
-        console.error('Error al registrar la venta:', error);
+        console.error('Error al registrar la venta:');
         iziToast.show({
           title: 'Error',
           titleColor: '#FF0000',
@@ -321,7 +319,6 @@ export class CarritoComponent implements OnInit {
           position: 'topRight',
           message: 'Se quito el producto correctamente',
         });
-        this.socket.emit('delete-carrito', { data: response.data });
         this._clienteService.obtenerCarritoCliente(this.usuarioid).subscribe(
           response => {
             this.carrito_arr = response;
@@ -339,7 +336,7 @@ export class CarritoComponent implements OnInit {
         this.calcular_carrito();
       },
       error => {
-        console.log(error);
+
       }
     );
   }
@@ -349,11 +346,11 @@ export class CarritoComponent implements OnInit {
     this._clienteService.obtenerDireccionPrincipalCliente(usuarioid).subscribe(
       response => {
         this.direccion_principal = response;
-        console.log('Direcciones obtenidas:', this.direccion_principal);
+
         this.verificarDireccion(); // Verificar la dirección después de obtenerla
       },
       error => {
-        console.log(error);
+
       }
     );
   }

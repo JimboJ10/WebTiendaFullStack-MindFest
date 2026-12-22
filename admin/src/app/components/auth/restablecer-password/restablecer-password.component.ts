@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AdminService } from '../../../services/admin.service';
@@ -44,7 +45,7 @@ export class RestablecerPasswordComponent implements OnInit {
     });
 
     // Si ya está logueado, redirigir
-    if (localStorage.getItem('token')) {
+    if (sessionMarker()) {
       this.router.navigate(['/dashboard']);
     }
   }
@@ -76,7 +77,7 @@ export class RestablecerPasswordComponent implements OnInit {
         },
         error: (error) => {
           this.loading = false;
-          console.error('Error al restablecer contraseña:', error);
+          console.error('Error al restablecer contraseña:');
           
           let errorMessage = 'Error al restablecer la contraseña';
           if (error.status === 401) {

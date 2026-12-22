@@ -40,7 +40,7 @@ export class IndexProductoComponent implements OnInit {
         this.productosFiltrados = this.productos;
       },
       error => {
-        console.error(error);
+        console.error('Error en index-producto');
         iziToast.show({
           title: 'ERROR',
           titleColor: '#FF0000',
@@ -66,7 +66,7 @@ export class IndexProductoComponent implements OnInit {
   }
 
   onImageError(event: any) {
-    console.error('Image not found:', event.target.src);
+    console.error('Image not found:');
   }
 
   eliminar(id: any) {
@@ -121,7 +121,7 @@ export class IndexProductoComponent implements OnInit {
             // Cerrar loading
             iziToast.destroy();
             
-            console.error('Error al eliminar:', error);
+            console.error('Error al eliminar:');
             
             let mensajeError = 'Error al eliminar el producto';
             
@@ -278,7 +278,7 @@ export class IndexProductoComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al exportar PDF:', error);
+      console.error('Error al exportar PDF:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo PDF',
@@ -385,7 +385,7 @@ export class IndexProductoComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al exportar Excel:', error);
+      console.error('Error al exportar Excel:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo Excel',

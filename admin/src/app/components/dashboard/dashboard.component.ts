@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../auth.interceptor';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { AdminService } from '../../services/admin.service';
 import { DashboardService } from '../../services/dashboard.service';
@@ -86,7 +87,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
 
     // Nuevas inicializaciones
-    this.token = localStorage.getItem('token');
+    this.token = sessionMarker();
     this.usuario = JSON.parse(localStorage.getItem('identity') || '{}');
     this.url = GLOBAL.url;
   }
@@ -122,13 +123,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.monthlyData = data.monthlyData;
       this.renderChart();
     }, error => {
-      console.error('Error cargando KPIs:', error);
+      console.error('Error cargando KPIs:');
       this.mostrar_error('Error al cargar métricas anuales');
     });
   }
 
   onImageError(event: any) {
-    console.error('Image not found:', event.target.src);
+    console.error('Image not found:');
     // Establecer imagen por defecto
     event.target.src = 'assets/img/01.jpg';
   }
@@ -216,7 +217,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       }, 500);
     }).catch(error => {
       this.load_data = false;
-      console.error('❌ Error al cargar métricas adicionales:', error);
+      console.error('❌ Error al cargar métricas adicionales:');
       this.mostrar_error('Error al cargar algunas métricas');
     });
   }
@@ -232,7 +233,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         },
         error => {
           this.loading_metricas = false;
-          console.error('❌ Error métricas generales:', error);
+          console.error('❌ Error métricas generales:');
           reject(error);
         }
       );
@@ -247,7 +248,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           resolve(response);
         },
         error => {
-          console.error('❌ Error productos más vendidos:', error);
+          console.error('❌ Error productos más vendidos:');
           reject(error);
         }
       );
@@ -262,7 +263,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           resolve(response);
         },
         error => {
-          console.error('❌ Error categorías más vendidas:', error);
+          console.error('❌ Error categorías más vendidas:');
           reject(error);
         }
       );
@@ -277,7 +278,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           resolve(response);
         },
         error => {
-          console.error('❌ Error actividad reciente:', error);
+          console.error('❌ Error actividad reciente:');
           reject(error);
         }
       );
@@ -303,7 +304,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           resolve(response);
         },
         error => {
-          console.error('❌ Error productos stock bajo dashboard:', error);
+          console.error('❌ Error productos stock bajo dashboard:');
           this.productos_stock_bajo = [];
           reject(error);
         }
@@ -321,7 +322,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         }
       },
       error => {
-        console.error('❌ Error sincronizando alertas:', error);
+        console.error('❌ Error sincronizando alertas:');
       }
     );
   }
@@ -348,7 +349,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         },
         error => {
           this.loading_resumen = false;
-          console.error('❌ Error resumen de hoy:', error);
+          console.error('❌ Error resumen de hoy:');
           reject(error);
         }
       );

@@ -22,7 +22,7 @@ export class IndexReviewComponent implements OnInit {
         this.load_data = false;
       },
       (error) => {
-        console.log(error);
+
         this.load_data = false;
       }
     )

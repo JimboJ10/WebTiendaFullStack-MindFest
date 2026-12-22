@@ -66,7 +66,7 @@ const listarPromociones = async (req, res) => {
         const result = await pool.query(query, params);
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar promociones:', err);
+        console.error('Error al listar promociones:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -157,7 +157,7 @@ const obtenerPromocion = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al obtener promoción:', err);
+        console.error('Error al obtener promoción:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -195,11 +195,7 @@ const crearPromocion = async (req, res) => {
         if (!usuarioid_creador) {
             await client.query('ROLLBACK');
             return res.status(401).json({ 
-                error: 'Usuario no autenticado correctamente',
-                debug: {
-                    user: req.user,
-                    headers: req.headers.authorization
-                }
+                error: 'Usuario no autenticado correctamente'
             });
         }
         
@@ -316,11 +312,9 @@ const crearPromocion = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al crear promoción:', err);
+        console.error('Error al crear promoción:');
         res.status(500).json({ 
-            error: 'Error en el servidor',
-            details: err.message,
-            stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+            error: 'Error en el servidor'
         });
     } finally {
         client.release();
@@ -414,7 +408,7 @@ const actualizarPromocion = async (req, res) => {
         
     } catch (err) {
         await client.query('ROLLBACK');
-        console.error('Error al actualizar promoción:', err);
+        console.error('Error al actualizar promoción:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
         client.release();
@@ -448,7 +442,7 @@ const eliminarPromocion = async (req, res) => {
         
         res.status(200).json({ message: 'Promoción eliminada con éxito' });
     } catch (err) {
-        console.error('Error al eliminar promoción:', err);
+        console.error('Error al eliminar promoción:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -474,7 +468,7 @@ const validarCodigoPromocion = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al validar código promoción:', err);
+        console.error('Error al validar código promoción:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -505,7 +499,7 @@ const listarPromocionesPublicas = async (req, res) => {
         const result = await pool.query(query);
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar promociones públicas:', err);
+        console.error('Error al listar promociones públicas:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -620,7 +614,7 @@ const validarPromocionInternal = async (codigo, carrito, usuario_id) => {
         };
         
     } catch (err) {
-        console.error('Error en validarPromocionInternal:', err);
+        console.error('Error en validarPromocionInternal:');
         return { valida: false, error: 'Error interno del servidor' };
     }
 };
@@ -738,7 +732,7 @@ const obtenerEstadisticasPromociones = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al obtener estadísticas:', err);
+        console.error('Error al obtener estadísticas:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -757,7 +751,7 @@ const verificarCodigoDisponible = async (req, res) => {
             mensaje: result.rows.length === 0 ? 'Código disponible' : 'Código ya existe'
         });
     } catch (err) {
-        console.error('Error al verificar código:', err);
+        console.error('Error al verificar código:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -795,7 +789,7 @@ const obtenerHistorialUsos = async (req, res) => {
         
         res.status(200).json(historial);
     } catch (err) {
-        console.error('Error al obtener historial:', err);
+        console.error('Error al obtener historial:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -839,7 +833,7 @@ const aplicarPromocionAutomatica = async (req, res) => {
         }
         
     } catch (err) {
-        console.error('Error al aplicar promoción automática:', err);
+        console.error('Error al aplicar promoción automática:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };

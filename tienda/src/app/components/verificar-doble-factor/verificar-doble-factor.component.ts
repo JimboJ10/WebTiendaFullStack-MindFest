@@ -12,7 +12,6 @@ declare var iziToast: any;
 export class VerificarDobleFactorComponent implements OnInit {
   twoFactorCode: string = '';
   email: string = '';
-  password: string = '';
 
   constructor(
     private clienteService: ClienteService,
@@ -21,12 +20,9 @@ export class VerificarDobleFactorComponent implements OnInit {
 
   ngOnInit() {
     this.email = sessionStorage.getItem('temp_email') || '';
-    this.password = sessionStorage.getItem('temp_password') || '';
-    
-    if (!this.email || !this.password) {
+
+    if (!this.email) {
       this.router.navigate(['/login']);
-    } else {
-      console.log('Credenciales temporales encontradas');
     }
   }
 
@@ -34,27 +30,18 @@ export class VerificarDobleFactorComponent implements OnInit {
     if (this.twoFactorCode.length === 6) {
       const loginData = {
         email: this.email,
-        password: this.password,
         twoFactorCode: this.twoFactorCode
       };
 
       this.clienteService.login(loginData).subscribe({
         next: (response) => {
-          console.log('Verificación exitosa:', response);
+
           sessionStorage.removeItem('temp_email');
-          sessionStorage.removeItem('temp_password');
-          
-          localStorage.setItem('token', response.token);
-          localStorage.setItem('authToken', response.token);
-          localStorage.setItem('usuarioid', response.usuarioid);
-          localStorage.setItem('rol', response.rol);
-          localStorage.setItem('nombres', response.nombres);
-          localStorage.setItem('email', response.email);
-          
+
           this.router.navigate(['/inicio']);
         },
         error: (error) => {
-          console.error('Error en verificación:', error);
+          console.error('Error en verificación:');
           iziToast.error({
             title: 'Error',
             message: 'Código incorrecto',

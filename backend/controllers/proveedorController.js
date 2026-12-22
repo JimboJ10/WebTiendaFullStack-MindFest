@@ -23,7 +23,7 @@ const listarProveedores = async (req, res) => {
         const result = await pool.query(query, params);
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al listar proveedores:', err);
+        console.error('Error al listar proveedores:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -44,7 +44,7 @@ const obtenerProveedor = async (req, res) => {
         
         res.status(200).json(result.rows[0]);
     } catch (err) {
-        console.error('Error al obtener proveedor:', err);
+        console.error('Error al obtener proveedor:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -92,7 +92,7 @@ const registrarProveedor = async (req, res) => {
             proveedor: result.rows[0]
         });
     } catch (err) {
-        console.error('Error al registrar proveedor:', err);
+        console.error('Error al registrar proveedor:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -148,7 +148,7 @@ const actualizarProveedor = async (req, res) => {
             proveedor: result.rows[0]
         });
     } catch (err) {
-        console.error('Error al actualizar proveedor:', err);
+        console.error('Error al actualizar proveedor:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -188,7 +188,7 @@ const eliminarProveedor = async (req, res) => {
             res.status(200).json({ message: 'Proveedor eliminado con éxito' });
         }
     } catch (err) {
-        console.error('Error al eliminar proveedor:', err);
+        console.error('Error al eliminar proveedor:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -209,7 +209,7 @@ const obtenerProductosProveedor = async (req, res) => {
 
         res.status(200).json(result.rows);
     } catch (err) {
-        console.error('Error al obtener productos del proveedor:', err);
+        console.error('Error al obtener productos del proveedor:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -234,7 +234,7 @@ const obtenerEstadisticasProveedor = async (req, res) => {
 
         res.status(200).json(estadisticas.rows[0]);
     } catch (err) {
-        console.error('Error al obtener estadísticas del proveedor:', err);
+        console.error('Error al obtener estadísticas del proveedor:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };

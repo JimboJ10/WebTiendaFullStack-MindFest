@@ -49,6 +49,7 @@ DB_PASSWORD=
 DB_DATABASE=
 DB_PORT=5432
 JWT_SECRET=
+API_HOST=127.0.0.1
 EMAIL_USER=
 EMAIL_PASS=
 FRONTEND_URL=http://localhost:4400
@@ -95,3 +96,17 @@ git push -u origin main
 - Mantener solo archivos necesarios para ejecutar y entender el proyecto.
 
 Este repositorio está organizado para mostrar de forma clara la lógica completa del sistema: backend, panel administrativo y tienda pública. La separación de carpetas facilita revisar el flujo entre autenticación, administración y experiencia de compra.
+
+### Configurar las sesiones
+
+- Genera una clave aleatoria privada para `JWT_SECRET` en `backend/.env`. El servidor requiere al menos 32 caracteres. Puedes generar 32 bytes con `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Conserva la clave fuera de Git.
+- Configura `ADMIN_FRONTEND_URL` y `FRONTEND_URL` como orígenes distintos sin barra final. Para desarrollo abre las aplicaciones en localhost con los puertos 4300 y 4400. Para producción usa HTTPS en ambos sitios y en la API, bajo el mismo dominio registrable, y establece `NODE_ENV=production`. Actualiza las direcciones locales de los servicios Angular y Socket.IO antes de desplegar.
+- Instala la API y los dos clientes juntos. La API autentica mediante cookies HttpOnly independientes. El cliente debe incluir credenciales y enviar la cabecera `X-MindFest` con el valor `admin` o `tienda` según su origen. Las llamadas anteriores con tokens Bearer requieren migración. El perfil para mostrar en pantalla se consulta en `GET /session`.
+- Al iniciar sesión con 2FA, el navegador conserva el desafío en una cookie durante cinco minutos. El segundo envío usa el mismo login con `twoFactorCode`. Solo hay cinco intentos por desafío. Para desactivar 2FA se requiere un código válido de la aplicación de autenticación.
+- `POST /logout` cierra la sesión actual. `POST /logout-all` cierra todas las sesiones de la cuenta. El panel permite hasta 8 horas por sesión y 30 minutos sin solicitudes autenticadas. La tienda permite 24 horas y 2 horas respectivamente. Las consultas automáticas también cuentan como actividad.
+- El registro de sesiones, desafíos y contadores reside en memoria en un único proceso. Reiniciar la API cierra las sesiones y reinicia los contadores. Para varias instancias se necesita un almacén compartido con caducidad y operaciones atómicas.
+- Los enlaces de recuperación caducan a los 30 minutos y se invalidan tras cambiar la contraseña. El envío requiere credenciales de correo válidas. Las pruebas no necesitan SMTP ni una base de datos real.
+
+### Verificación
+
+Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

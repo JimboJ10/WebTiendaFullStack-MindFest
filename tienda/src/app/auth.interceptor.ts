@@ -1,24 +1,90 @@
-import { Injectable } from '@angular/core';
-import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { APP_INITIALIZER, Injectable } from '@angular/core';
+import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent, HttpResponse } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
+import { GLOBAL } from './services/GLOBAL';
+
+const api = new URL(GLOBAL.url);
+const headers = { 'X-MindFest': 'tienda' };
+interface Profile {
+  usuarioid: number;
+  nombres: string;
+  apellidos: string;
+  email: string;
+  rol: string;
+  tipo_usuario: string;
+  empleadoid?: number;
+}
+let user: Profile | null = null;
+
+// Datos de presentación. El navegador gestiona la cookie y la API decide los permisos.
+export function sessionProfile(): Profile {
+  if (!user) throw new Error('Sesión no disponible');
+  return user;
+}
+
+// Compatibilidad con componentes que aún pasan una referencia de sesión a sus servicios.
+export function sessionMarker(): string | null {
+  return user ? String(user.usuarioid) : null;
+}
+
+function remember(value: Profile | null): void {
+  user = value;
+  for (const key of ['token', 'authToken', 'usuarioid', 'nombres', 'email', 'rol']) {
+    localStorage.removeItem(key);
+  }
+  if (user) {
+    for (const key of ['usuarioid', 'nombres', 'email', 'rol'] as const) {
+      localStorage.setItem(key, String(user[key] ?? ''));
+    }
+  } else {
+    localStorage.removeItem('carrito');
+  }
+}
+
+async function restore(): Promise<void> {
+  sessionStorage.removeItem('temp_password');
+  if (sessionStorage.getItem('loginTemporal')?.includes('"password"')) {
+    sessionStorage.removeItem('loginTemporal');
+  }
+  try {
+    const response = await fetch(new URL('session', api), {
+      credentials: 'include', headers, cache: 'no-store', signal: AbortSignal.timeout(8000)
+    });
+    remember(response.ok ? (await response.json()).usuario : null);
+  } catch { remember(null); }
+}
+
+export const initializeSession = { provide: APP_INITIALIZER, useValue: restore, multi: true };
+
+export async function signOut(all = false): Promise<void> {
+  const response = await fetch(new URL(all ? 'logout-all' : 'logout', api), { method: 'POST', credentials: 'include', headers });
+  if (!response.ok) throw new Error('No se pudo cerrar la sesión');
+  remember(null);
+  localStorage.clear();
+  sessionStorage.removeItem('loginTemporal');
+  sessionStorage.removeItem('temp_email');
+}
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    // Obtener el token del localStorage
-    const token = localStorage.getItem('authToken');
-
-    // Clona la solicitud para agregar el encabezado Authorization
-    let clonedRequest = req;
-    if (token) {
-      clonedRequest = req.clone({
-        setHeaders: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-    }
-
-    // Continuar con la solicitud
-    return next.handle(clonedRequest);
+    const url = new URL(req.url, location.origin);
+    if (url.origin !== api.origin) return next.handle(req);
+    const request = req.clone({
+      withCredentials: true,
+      headers: req.headers.delete('Authorization').set('X-MindFest', headers['X-MindFest'])
+    });
+    const login = ['/login', '/login-cliente'].includes(url.pathname);
+    return next.handle(request).pipe(tap({
+      next: event => {
+        if (login && event instanceof HttpResponse && event.body?.success) remember(event.body.usuario);
+      },
+      error: err => {
+        if (err.status === 401 && !login && user) {
+          remember(null);
+          location.replace('/login');
+        }
+      }
+    }));
   }
 }

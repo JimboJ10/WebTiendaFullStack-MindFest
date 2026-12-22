@@ -9,31 +9,14 @@ import { Observable } from 'rxjs';
 export class ClienteService {
 
   private apiUrl = 'http://localhost:3000';
-  private token: string | null = null;
 
   constructor(private http: HttpClient, private router:Router) {}
 
-  setToken(token: string): void {
-    this.token = token;
-    localStorage.setItem('authToken', token);
-  }
-
-  // Obtener token almacenado
-  getToken(): string | null {
-    if (!this.token) {
-      this.token = localStorage.getItem('authToken');
-    }
-    return this.token;
-  }
-  
   private getAuthHeaders(): HttpHeaders {
-    const token = this.getToken();
-    return new HttpHeaders({
-      Authorization: `Bearer ${token}`,
-    });
+    return new HttpHeaders();
   }
 
-  login(data: { email: string, password: string, twoFactorCode?: string }): Observable<any> {
+  login(data: { email: string, password: string } | { twoFactorCode: string }): Observable<any> {
     return this.http.post(`${this.apiUrl}/login-cliente`, data);
   }
 
@@ -169,12 +152,12 @@ export class ClienteService {
     });
   }
   
-  verificar2FA(token: string, secret: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/2fa/verificar`, { token, secret },);
+  verificar2FA(token: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/2fa/verificar`, { token });
   }
   
-  cambiarEstado2FA(email: string, enabled: boolean): Observable<any> {
-    return this.http.post(`${this.apiUrl}/2fa/cambiar-estado`, { email, enabled }, {
+  cambiarEstado2FA(email: string, enabled: boolean, code?: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/2fa/cambiar-estado`, { email, enabled, code }, {
       headers: this.getAuthHeaders()
     });
   }

@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { OrdenCompraService } from '../../../services/orden-compra.service';
 import { ProveedorService } from '../../../services/proveedor.service';
@@ -30,7 +31,7 @@ export class IndexOrdenCompraComponent implements OnInit {
     private _ordenCompraService: OrdenCompraService,
     private _proveedorService: ProveedorService
   ) {
-    this.token = localStorage.getItem('token');
+    this.token = sessionMarker();
   }
 
   ngOnInit(): void {
@@ -47,7 +48,7 @@ export class IndexOrdenCompraComponent implements OnInit {
         this.load_data = false;
       },
       error => {
-        console.log(error);
+
         this.load_data = false;
       }
     );
@@ -59,7 +60,7 @@ export class IndexOrdenCompraComponent implements OnInit {
         this.proveedores = response;
       },
       error => {
-        console.log(error);
+
       }
     );
   }
@@ -71,7 +72,7 @@ export class IndexOrdenCompraComponent implements OnInit {
         this.load_estadisticas = false;
       },
       error => {
-        console.log(error);
+
         this.load_estadisticas = false;
       }
     );
@@ -90,7 +91,7 @@ export class IndexOrdenCompraComponent implements OnInit {
         this.ordenesFiltradas = response;
       },
       error => {
-        console.log(error);
+
       }
     );
   }
@@ -172,7 +173,7 @@ export class IndexOrdenCompraComponent implements OnInit {
             return response;
           })
           .catch(error => {
-            console.log(error);
+
             Swal.showValidationMessage('Error al cancelar la orden. Intente nuevamente.');
             throw error;
           });

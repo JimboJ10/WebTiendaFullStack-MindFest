@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReportesService } from '../../../services/reportes.service';
@@ -34,7 +35,7 @@ export class ReporteVentasProductoComponent implements OnInit {
     private _productoService: ProductoService,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -52,7 +53,7 @@ export class ReporteVentasProductoComponent implements OnInit {
         this.productos = response.data || response || [];
       },
       error => {
-        console.log(error);
+
       }
     );
   }
@@ -61,7 +62,7 @@ export class ReporteVentasProductoComponent implements OnInit {
     if (!this.validar_fechas()) return;
     
     this.load_data = true;
-    console.log('Generando reporte con filtros:', this.filtros);
+
     
     this._reportesService.reporte_ventas_producto(
       this.filtros.fecha_inicio,
@@ -70,7 +71,7 @@ export class ReporteVentasProductoComponent implements OnInit {
       this.token
     ).subscribe(
       response => {
-        console.log('Respuesta del reporte:', response);
+
         this.reporte = response;
         this.load_data = false;
 
@@ -90,7 +91,7 @@ export class ReporteVentasProductoComponent implements OnInit {
         }
       },
       error => {
-        console.error('Error completo:', error);
+        console.error('Error completo:');
         this.load_data = false;
         this.reporte = null;
         
@@ -225,7 +226,7 @@ export class ReporteVentasProductoComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al exportar Excel:', error);
+      console.error('Error al exportar Excel:');
       Swal.fire({
         icon: 'error',
         title: 'Error al exportar',
@@ -458,7 +459,7 @@ export class ReporteVentasProductoComponent implements OnInit {
       });
   
     } catch (error) {
-      console.error('Error al generar PDF:', error);
+      console.error('Error al generar PDF:');
       Swal.fire({
         icon: 'error',
         title: 'Error al generar PDF',

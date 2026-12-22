@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReportesService } from '../../../services/reportes.service';
@@ -28,7 +29,7 @@ export class ReporteVentasPeriodoComponent implements OnInit {
     private _reportesService: ReportesService,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -64,7 +65,7 @@ export class ReporteVentasPeriodoComponent implements OnInit {
         }
       },
       error => {
-        console.error('Error al generar reporte:', error);
+        console.error('Error al generar reporte:');
         this.load_data = false;
         this.reporte = null;
         
@@ -204,7 +205,7 @@ export class ReporteVentasPeriodoComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al exportar Excel:', error);
+      console.error('Error al exportar Excel:');
       Swal.fire({
         icon: 'error',
         title: 'Error al exportar',
@@ -358,7 +359,7 @@ export class ReporteVentasPeriodoComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al generar PDF:', error);
+      console.error('Error al generar PDF:');
       Swal.fire({
         icon: 'error',
         title: 'Error al generar PDF',

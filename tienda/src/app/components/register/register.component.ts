@@ -31,7 +31,7 @@ export class RegisterComponent implements OnInit {
         this.paises = response;
       },
       error => {
-        console.log('Error al cargar países:', error);
+
       }
     );
   }

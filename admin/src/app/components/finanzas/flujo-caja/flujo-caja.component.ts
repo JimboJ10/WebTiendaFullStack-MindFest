@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { FinancieroService } from '../../../services/financiero.service';
@@ -31,7 +32,7 @@ export class FlujoCajaComponent implements OnInit {
     private _financieroService: FinancieroService,
     private _router: Router
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -54,7 +55,7 @@ export class FlujoCajaComponent implements OnInit {
         this.load_data = false;
       },
       error => {
-        console.log(error);
+
         this.load_data = false;
         iziToast.error({
           title: 'Error',
@@ -75,7 +76,7 @@ export class FlujoCajaComponent implements OnInit {
         this.resumen = response;
       },
       error => {
-        console.log(error);
+
       }
     );
   }

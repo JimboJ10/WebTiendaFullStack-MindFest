@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { EmpleadosService } from '../../../services/empleados.service';
@@ -10,7 +11,7 @@ import Swal from 'sweetalert2';
 })
 export class IndexEmpleadosComponent implements OnInit {
 
-  public token = localStorage.getItem('token');
+  public token = sessionMarker();
   public empleados: Array<any> = [];
   public departamentos: Array<any> = [];
   public cargos: Array<any> = [];
@@ -61,7 +62,7 @@ export class IndexEmpleadosComponent implements OnInit {
         this.load_data = false;
       },
       error => {
-        console.error('Error al listar empleados:', error);
+        console.error('Error al listar empleados:');
         this.load_data = false;
         Swal.fire({
           icon: 'error',
@@ -79,7 +80,7 @@ export class IndexEmpleadosComponent implements OnInit {
         this.departamentos = response;
       },
       error => {
-        console.error('Error al cargar departamentos:', error);
+        console.error('Error al cargar departamentos:');
       }
     );
   }
@@ -90,7 +91,7 @@ export class IndexEmpleadosComponent implements OnInit {
         this.cargos = response;
       },
       error => {
-        console.error('Error al cargar cargos:', error);
+        console.error('Error al cargar cargos:');
       }
     );
   }
@@ -103,7 +104,7 @@ export class IndexEmpleadosComponent implements OnInit {
         this.load_estadisticas = false;
       },
       error => {
-        console.error('Error al cargar estadísticas:', error);
+        console.error('Error al cargar estadísticas:');
         this.load_estadisticas = false;
       }
     );
@@ -257,7 +258,7 @@ export class IndexEmpleadosComponent implements OnInit {
           this.cargar_estadisticas();
         },
         error => {
-          console.error('Error al dar de baja:', error);
+          console.error('Error al dar de baja:');
           Swal.fire({
             icon: 'error',
             title: 'Error al dar de baja',

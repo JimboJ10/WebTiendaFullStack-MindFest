@@ -36,7 +36,7 @@ export class AplicarPromocionComponent implements OnInit {
         this.promocionesPublicas = response;
       },
       error: (error) => {
-        console.error('Error al cargar promociones públicas:', error);
+        console.error('Error al cargar promociones públicas:');
       }
     });
   }
@@ -56,7 +56,7 @@ export class AplicarPromocionComponent implements OnInit {
         }
       },
       error: (error) => {
-        console.error('Error al buscar promoción automática:', error);
+        console.error('Error al buscar promoción automática:');
       }
     });
   }

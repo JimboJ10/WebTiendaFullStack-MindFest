@@ -19,7 +19,7 @@ import { CreateProductoComponent } from './components/productos/create-producto/
 import { IndexProductoComponent } from './components/productos/index-producto/index-producto.component';
 import { UpdateProductoComponent } from './components/productos/update-producto/update-producto.component';
 import { InventarioProductoComponent } from './components/productos/inventario-producto/inventario-producto.component';
-import { AuthInterceptor } from './auth.interceptor';
+import { AuthInterceptor, initializeSession } from './auth.interceptor';
 import { IndexVentasComponent } from './components/ventas/index-ventas/index-ventas.component';
 import { DetalleVentasComponent } from './components/ventas/detalle-ventas/detalle-ventas.component';
 import { ReviewsProductoComponent } from './components/productos/reviews-producto/reviews-producto.component';
@@ -148,7 +148,7 @@ import { SolicitarCambioPasswordComponent } from './components/auth/solicitar-ca
     }),
     NgxPaginationModule
   ],
-  providers: [appRoutingProviders, AuthGuard, {provide: HTTP_INTERCEPTORS, useClass:AuthInterceptor, multi: true}],
+  providers: [initializeSession, appRoutingProviders, AuthGuard, {provide: HTTP_INTERCEPTORS, useClass:AuthInterceptor, multi: true}],
   bootstrap: [AppComponent]
 })
 export class AppModule { }

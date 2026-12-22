@@ -8,10 +8,7 @@ const {
     obtener_categorias_mas_vendidas,
     obtener_actividad_reciente,
     obtener_productos_stock_bajo,
-    obtener_resumen_ventas_hoy,
-    cambiarPasswordAdmin,
-    solicitarRestablecimientoAdmin,
-    restablecerPasswordAdmin
+    obtener_resumen_ventas_hoy
 
  } = require('../controllers/adminController');
 const { authMiddleware } = require('../middlewares/authMiddleware');
@@ -25,8 +22,5 @@ router.get('/actividad_reciente/:limite', authMiddleware, obtener_actividad_reci
 router.get('/productos_stock_bajo', authMiddleware, obtener_productos_stock_bajo);
 router.get('/resumen_ventas_hoy', authMiddleware, obtener_resumen_ventas_hoy);
 
-// router.post('/cambiar-password', authMiddleware, cambiarPasswordAdmin);
-// router.post('/solicitar-restablecimiento', solicitarRestablecimientoAdmin);
-// router.post('/restablecer-password', restablecerPasswordAdmin);
 
 module.exports = router;

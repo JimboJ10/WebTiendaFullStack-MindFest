@@ -1,3 +1,4 @@
+import { sessionMarker, sessionProfile, signOut } from '../../auth.interceptor';
 import { Component, HostListener, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
@@ -35,13 +36,13 @@ export class SidebarComponent implements OnInit {
   }
 
   cargar_usuario(): void {
-    this.token = localStorage.getItem('token');
+    this.token = sessionMarker();
     this.userRole = localStorage.getItem('rol') || '';
     
     if (this.token) {
       try {
-        // Decodificar el token para obtener información del usuario
-        const payload = JSON.parse(atob(this.token.split('.')[1]));
+
+        const payload = sessionProfile();
         this.usuario = {
           nombres: payload.nombres || 'Usuario',
           apellidos: payload.apellidos || '',
@@ -52,11 +53,9 @@ export class SidebarComponent implements OnInit {
         
         // Asegurar que el rol esté actualizado
         this.userRole = this.usuario.rol;
-        
-        console.log('👤 Usuario cargado en sidebar:', this.usuario);
-        console.log('🔐 Rol del usuario:', this.userRole);
+
       } catch (error) {
-        console.error('❌ Error al decodificar token:', error);
+        console.error('❌ Error al decodificar token:');
         this.usuario = { nombres: 'Usuario', apellidos: '' };
       }
     }
@@ -130,9 +129,11 @@ export class SidebarComponent implements OnInit {
     return nombres.substring(0, 2).toUpperCase();
   }
 
-  cerrarSesion(): void {
-    localStorage.clear();
-    this.router.navigate(['/login']);
+  async cerrarSesion(): Promise<void> {
+    try {
+      await signOut();
+      await this.router.navigate(['/login']);
+    } catch { window.alert('No se pudo cerrar la sesión. Inténtalo otra vez.'); }
   }
 
   ir_a_configuracion_2fa(): void {

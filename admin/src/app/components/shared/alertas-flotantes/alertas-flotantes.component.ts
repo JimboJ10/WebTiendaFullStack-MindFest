@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit, OnDestroy, EventEmitter, Output } from '@angular/core';
 import { AlertasService } from '../../../services/alertas.service';
 import { Router, NavigationEnd } from '@angular/router';
@@ -22,7 +23,7 @@ export class AlertasFlotantesComponent implements OnInit, OnDestroy {
   
   private alertasSubscription!: Subscription;
   private routerSubscription!: Subscription;
-  private token = localStorage.getItem('token');
+  private token = sessionMarker();
 
   constructor(
     private _alertasService: AlertasService,
@@ -50,7 +51,7 @@ export class AlertasFlotantesComponent implements OnInit, OnDestroy {
 
   // ✅ NUEVO: Verificar si el usuario está autenticado
   verificar_autenticacion(): void {
-    const token = localStorage.getItem('token');
+    const token = sessionMarker();
     const rutaActual = this.router.url;
     
     // Ocultar alertas en rutas públicas
@@ -58,13 +59,8 @@ export class AlertasFlotantesComponent implements OnInit, OnDestroy {
     const esRutaPublica = rutasPublicas.some(ruta => rutaActual.includes(ruta));
     
     this.mostrar_alertas = !!(token && !esRutaPublica);
-    
-    console.log('🔍 Verificación alertas:', {
-      token: !!token,
-      rutaActual,
-      esRutaPublica,
-      mostrar_alertas: this.mostrar_alertas
-    });
+
+
   }
 
   // ✅ NUEVO: Escuchar cambios de ruta
@@ -74,7 +70,7 @@ export class AlertasFlotantesComponent implements OnInit, OnDestroy {
         filter((event): event is NavigationEnd => event instanceof NavigationEnd)
       )
       .subscribe((event: NavigationEnd) => {
-        console.log('🔄 Cambio de ruta detectado:', event.url);
+
         
         // Re-verificar autenticación en cada cambio de ruta
         this.verificar_autenticacion();
@@ -92,7 +88,7 @@ export class AlertasFlotantesComponent implements OnInit, OnDestroy {
         }
         // Si pasamos a una ruta privada y no tenemos alertas iniciadas
         else if (this.mostrar_alertas && !this.alertasSubscription) {
-          this.token = localStorage.getItem('token'); // Actualizar token
+          this.token = sessionMarker(); // Actualizar token
           this.inicializar_alertas();
         }
       });
@@ -109,7 +105,7 @@ export class AlertasFlotantesComponent implements OnInit, OnDestroy {
       alertas => {
         this.alertas = alertas;
         this.conteo_no_leidas = alertas.filter(a => !a.leida).length;
-        console.log('📊 Alertas actualizadas:', this.alertas.length, 'no leídas:', this.conteo_no_leidas);
+
         
         // ✅ EMITIR: Notificar cambios al dashboard
         const productosStockBajo = alertas
@@ -125,11 +121,11 @@ export class AlertasFlotantesComponent implements OnInit, OnDestroy {
 
   forzar_verificacion_stock(): void {
     if (this.token && this.mostrar_alertas) {
-      console.log('🔄 Forzando verificación de stock...');
+
       this._alertasService.verificar_y_notificar_stock_con_callback(
         this.token,
         (productos) => {
-          console.log(`✅ Verificación forzada completada: ${productos.length} productos`);
+
           this.alertasActualizadas.emit(productos);
         }
       );

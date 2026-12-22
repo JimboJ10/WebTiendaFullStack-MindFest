@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { EmpleadosService } from '../../../services/empleados.service';
@@ -10,7 +11,7 @@ import Swal from 'sweetalert2';
 })
 export class ShowEmpleadosComponent implements OnInit {
 
-  public token = localStorage.getItem('token');
+  public token = sessionMarker();
   public id: any;
   
   // Datos del empleado
@@ -64,10 +65,10 @@ export class ShowEmpleadosComponent implements OnInit {
         this.cargar_historial_cargos();
         
         // Debug: Ver qué datos llegan
-        console.log('Datos del empleado:', this.empleado);
+
       },
       error => {
-        console.error('Error al cargar empleado:', error);
+        console.error('Error al cargar empleado:');
         this.load_data = false;
         Swal.fire({
           icon: 'error',
@@ -89,7 +90,7 @@ export class ShowEmpleadosComponent implements OnInit {
         this.load_historial = false;
       },
       error => {
-        console.error('Error al cargar historial de salarios:', error);
+        console.error('Error al cargar historial de salarios:');
         this.load_historial = false;
       }
     );
@@ -101,7 +102,7 @@ export class ShowEmpleadosComponent implements OnInit {
         this.historial_cargos = response;
       },
       error => {
-        console.error('Error al cargar historial de cargos:', error);
+        console.error('Error al cargar historial de cargos:');
       }
     );
   }
@@ -216,7 +217,7 @@ export class ShowEmpleadosComponent implements OnInit {
           });
         },
         error => {
-          console.error('Error al dar de baja:', error);
+          console.error('Error al dar de baja:');
           Swal.fire({
             icon: 'error',
             title: 'Error al dar de baja',

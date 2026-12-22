@@ -66,7 +66,7 @@ const reporteVentasPeriodo = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error en reporte de ventas por período:', err);
+        console.error('Error en reporte de ventas por período:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -137,8 +137,8 @@ const reporteVentasProductoSimple = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error en reporte simplificado:', err);
-        res.status(500).json({ error: 'Error en el servidor', details: err.message });
+        console.error('Error en reporte simplificado:');
+        res.status(500).json({ error: 'Error en el servidor' });
     }
 };
 
@@ -227,8 +227,8 @@ const reporteVentasCliente = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error en reporte de clientes:', err);
-        res.status(500).json({ error: 'Error en el servidor', details: err.message });
+        console.error('Error en reporte de clientes:');
+        res.status(500).json({ error: 'Error en el servidor' });
     }
 };
 
@@ -373,8 +373,8 @@ const reporteStockActual = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error en reporte de stock actual:', err);
-        res.status(500).json({ error: 'Error en el servidor', details: err.message });
+        console.error('Error en reporte de stock actual:');
+        res.status(500).json({ error: 'Error en el servidor' });
     }
 };
 
@@ -591,10 +591,9 @@ const reporteMovimientosInventario = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('❌ Error en reporte de movimientos de inventario:', err);
+        console.error('❌ Error en reporte de movimientos de inventario:');
         res.status(500).json({ 
-            error: 'Error en el servidor', 
-            details: err.message 
+            error: 'Error en el servidor'
         });
     }
 };
@@ -687,7 +686,7 @@ const reporteEstadoPagos = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error en reporte de estado de pagos:', err);
+        console.error('Error en reporte de estado de pagos:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -804,7 +803,7 @@ const reporteCuentasPorPagar = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error en reporte de cuentas por pagar:', err);
+        console.error('Error en reporte de cuentas por pagar:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -991,8 +990,8 @@ const reporteActividadUsuarios = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error en reporte de actividad de usuarios:', err);
-        res.status(500).json({ error: 'Error en el servidor', details: err.message });
+        console.error('Error en reporte de actividad de usuarios:');
+        res.status(500).json({ error: 'Error en el servidor' });
     }
 };
 
@@ -1062,7 +1061,7 @@ const dashboardReportes = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error en dashboard de reportes:', err);
+        console.error('Error en dashboard de reportes:');
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -1088,8 +1087,8 @@ const obtenerCategorias = async (req, res) => {
         });
         
     } catch (err) {
-        console.error('Error al obtener categorías:', err);
-        res.status(500).json({ error: 'Error en el servidor', details: err.message });
+        console.error('Error al obtener categorías:');
+        res.status(500).json({ error: 'Error en el servidor' });
     }
 };
 
@@ -1111,12 +1110,10 @@ const obtenerProductos = async (req, res) => {
         res.status(200).json(result.rows);
         
     } catch (err) {
-        console.error('Error al obtener productos:', err);
-        res.status(500).json({ error: 'Error en el servidor', details: err.message });
+        console.error('Error al obtener productos:');
+        res.status(500).json({ error: 'Error en el servidor' });
     }
 };
-
-
 
 module.exports = {
     // Reportes de ventas

@@ -24,17 +24,14 @@ export class AlertasService {
 
   // Verificar stock mínimo
   verificar_stock_minimo(token: any): Observable<any> {
-    let headers = new HttpHeaders({
-      'Content-Type': 'application/json',
-      'Authorization': token
-    });
+    let headers = new HttpHeaders({ 'Content-Type': 'application/json' });
 
     return this._http.get(this.url + 'productos/verificar_stock_minimo', { headers: headers });
   }
 
   // Iniciar monitoreo automático de stock
   iniciar_monitoreo_stock(token: any, intervalo: number = 60000): void {
-    console.log('🔄 Iniciando monitoreo de stock cada', intervalo / 1000, 'segundos');
+
     
     // Verificación inmediata
     this.verificar_y_notificar_stock(token);
@@ -57,7 +54,7 @@ export class AlertasService {
         }
       },
       error => {
-        console.error('❌ Error al verificar stock:', error);
+        console.error('❌ Error al verificar stock:');
       }
     );
   }
@@ -95,7 +92,7 @@ export class AlertasService {
     
     if (nuevasAlertas.length > 0) {
       this.alertasSubject.next([...this.alertasActivas]);
-      console.log('🚨 Nuevas alertas de stock:', nuevasAlertas.length);
+
     }
   }
 
@@ -126,7 +123,7 @@ export class AlertasService {
     if (alertasStock.length > 0) {
       this.alertasActivas = this.alertasActivas.filter(a => a.tipo !== 'stock_bajo');
       this.alertasSubject.next([...this.alertasActivas]);
-      console.log('✅ Alertas de stock limpiadas');
+
     }
   }
 
@@ -151,7 +148,7 @@ export class AlertasService {
 
   // ✅ AGREGAR: Método público para procesar alertas desde el dashboard
   procesar_alertas_stock_desde_dashboard(productos: any[]): void {
-    console.log('🔄 Procesando alertas desde dashboard:', productos.length);
+
     this.procesar_alertas_stock(productos);
   }
   
@@ -187,7 +184,7 @@ export class AlertasService {
         }
       },
       error => {
-        console.error('❌ Error al verificar stock:', error);
+        console.error('❌ Error al verificar stock:');
         if (callback) {
           callback([]);
         }

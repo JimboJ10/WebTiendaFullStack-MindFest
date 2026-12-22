@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../services/cliente.service';
 import { ActivatedRoute } from '@angular/router';
 import { GLOBAL } from '../../../services/GLOBAL';
-import { io } from 'socket.io-client';
 import { GuestService } from '../../../services/guest.service';
 
 declare var iziToast :any;
@@ -20,7 +19,6 @@ export class ShowProductoComponent implements OnInit{
   carrito_data : any = {
     cantidad: '1',
   };
-  socket = io('http://localhost:3000');
   reviews: Array<any> = [];
   rating: number = 0;
   starCount: number[] = [0, 0, 0, 0, 0];
@@ -43,7 +41,7 @@ export class ShowProductoComponent implements OnInit{
           this.obtenerResenas(this.producto.productoid);
         },
         error => {
-          console.error('Error al obtener el producto:', error);
+          console.error('Error al obtener el producto:');
         }
       );
     });
@@ -59,7 +57,7 @@ export class ShowProductoComponent implements OnInit{
         this.starCount = response.starCount;
       },
       error => {
-        console.error('Error al obtener las reseñas:', error);
+        console.error('Error al obtener las reseñas:');
       }
     );
   }
@@ -119,7 +117,6 @@ export class ShowProductoComponent implements OnInit{
             position: 'topRight',
             message: 'Se agregó el producto al carrito',
           });
-          this.socket.emit('add-carrito-add', { data: true })
         },
         error => {
           if (error.status === 400) {

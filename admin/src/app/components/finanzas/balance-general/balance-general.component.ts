@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { FinancieroService } from '../../../services/financiero.service';
 
@@ -18,7 +19,7 @@ export class BalanceGeneralComponent implements OnInit {
   constructor(
     private _financieroService: FinancieroService
   ) {
-    this.token = localStorage.getItem('token') || '';
+    this.token = sessionMarker() || '';
   }
 
   ngOnInit(): void {
@@ -33,7 +34,7 @@ export class BalanceGeneralComponent implements OnInit {
         this.load_data = false;
       },
       error => {
-        console.log(error);
+
         this.load_data = false;
         iziToast.error({
           title: 'Error',

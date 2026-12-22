@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit, ElementRef } from '@angular/core';
 import { ProveedorService } from '../../../services/proveedor.service';
 declare var iziToast: any;
@@ -27,7 +28,7 @@ export class IndexProveedorComponent implements OnInit {
     private _proveedorService: ProveedorService,
     private elementRef: ElementRef
   ) {
-    this.token = localStorage.getItem('token');
+    this.token = sessionMarker();
   }
 
   ngOnInit(): void {
@@ -42,7 +43,7 @@ export class IndexProveedorComponent implements OnInit {
         this.load_data = false;
       },
       error => {
-        console.log(error);
+
         this.load_data = false;
       }
     );
@@ -101,7 +102,7 @@ export class IndexProveedorComponent implements OnInit {
         this.init_Data();
       },
       error => {
-        console.log(error);
+
         this.load_data = false;
         iziToast.error({
           title: 'Error',
@@ -224,7 +225,7 @@ export class IndexProveedorComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al exportar PDF:', error);
+      console.error('Error al exportar PDF:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo PDF',
@@ -345,7 +346,7 @@ export class IndexProveedorComponent implements OnInit {
       });
 
     } catch (error) {
-      console.error('Error al exportar Excel:', error);
+      console.error('Error al exportar Excel:');
       iziToast.error({
         title: 'Error',
         message: 'Error al generar el archivo Excel',
