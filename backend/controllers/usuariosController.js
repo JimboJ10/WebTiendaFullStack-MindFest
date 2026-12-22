@@ -1,5 +1,5 @@
 const pool = require('../db/pool');
-const bcrypt = require('bcrypt-nodejs');
+const bcrypt = require('bcryptjs');
 const { solicitarRestablecimiento, restablecerPassword } = require('./recovery')('tienda');
 const saltRounds = 10;
 
@@ -32,8 +32,7 @@ const registerUserAdmin = async(req, res) => {
 
     let client;
     try {
-        const hashedPassword = await new Promise((resolve, reject) =>
-            bcrypt.hash(password, bcrypt.genSaltSync(saltRounds), null, (err, hash) => err ? reject(err) : resolve(hash)));
+        const hashedPassword = await bcrypt.hash(password, saltRounds);
 
         client = await pool.connect();
         await client.query('BEGIN');
@@ -94,8 +93,7 @@ const registerUser = async(req, res) => {
 
     let client;
     try {
-        const hashedPassword = await new Promise((resolve, reject) =>
-            bcrypt.hash(password, bcrypt.genSaltSync(saltRounds), null, (err, hash) => err ? reject(err) : resolve(hash)));
+        const hashedPassword = await bcrypt.hash(password, saltRounds);
 
         client = await pool.connect();
         await client.query('BEGIN');

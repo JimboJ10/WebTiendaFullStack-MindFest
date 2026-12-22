@@ -1,7 +1,6 @@
 const fs = require('fs');
 const ejs = require('ejs');
 const nodemailer = require('nodemailer');
-const smtpTransport = require('nodemailer-smtp-transport');
 const pool = require('../db/pool');
 
 
@@ -126,7 +125,8 @@ const enviarCorreoCompraCliente = async (req, res) => {
         const transporter = nodemailer.createTransport({
             host: 'smtp.gmail.com',
             port: 587,
-            secure: false, // true para 465, false para otros puertos
+            secure: false,
+            requireTLS: true,
             auth: {
                 user: process.env.EMAIL_USER,
                 pass: process.env.EMAIL_PASS
@@ -140,7 +140,7 @@ const enviarCorreoCompraCliente = async (req, res) => {
         await transporter.verify();
 
         // Leer la plantilla HTML
-        const template = await fs.promises.readFile(process.cwd() + '/mail.html', 'utf-8');
+        const template = await fs.promises.readFile(require('node:path').join(__dirname, '../mail.html'), 'utf-8');
         const renderedHtml = ejs.render(template, { venta });
 
         // Enviar el correo

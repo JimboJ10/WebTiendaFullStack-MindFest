@@ -1,5 +1,5 @@
 const pool = require('../db/pool');
-const bcrypt = require('bcrypt-nodejs');
+const bcrypt = require('bcryptjs');
 
 // ======================== GESTIÓN DE EMPLEADOS ========================
 
@@ -310,7 +310,7 @@ const crearEmpleado = async (req, res) => {
         }
         
         // Encriptar contraseña
-        const passwordHash = bcrypt.hashSync(password, bcrypt.genSaltSync(8), null);
+        const passwordHash = await bcrypt.hash(password, 10);
         
         // 1. Crear usuario
         const usuarioResult = await client.query(`
@@ -519,7 +519,7 @@ const actualizarEmpleado = async (req, res) => {
         
         // Si se proporciona nueva contraseña
         if (password && password.trim() !== '') {
-            const passwordHash = bcrypt.hashSync(password, bcrypt.genSaltSync(8), null);
+            const passwordHash = await bcrypt.hash(password, 10);
             updateUserQuery = `
                 UPDATE usuario SET
                     dni = $1, nombres = $2, apellidos = $3, email = $4,

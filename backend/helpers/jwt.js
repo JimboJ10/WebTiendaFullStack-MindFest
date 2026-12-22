@@ -1,17 +1,17 @@
 const jwt = require('jsonwebtoken');
-const moment = require('moment');
 
 const secret = process.env.JWT_SECRET;
 
 exports.createToken = function(user) {
+    const now = Math.floor(Date.now() / 1000);
     const payload = {
         sub: user.usuarioid,
         nombres: user.nombres,
         apellidos: user.apellidos,
         email: user.email,
         rol: user.rol,
-        iat: moment().unix(),
-        exp: moment().add(1, 'days').unix()
+        iat: now,
+        exp: now + 86400
     };
 
     return jwt.sign(payload, secret);

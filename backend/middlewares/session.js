@@ -1,6 +1,6 @@
 const { randomBytes, createHmac } = require('node:crypto');
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcrypt-nodejs');
+const bcrypt = require('bcryptjs');
 const pool = require('../db/pool');
 const { verifyTwoFactorCode } = require('../utils/twoFactorUtils');
 
@@ -192,8 +192,7 @@ function login(app) {
             const bucket = 'login:' + app + ':' + digest(normalized);
             if (!limit(bucket, 5, 15 * minute)) return throttled(res);
             const user = await account('email', normalized, app);
-            const matches = await new Promise((resolve, reject) =>
-                bcrypt.compare(password, user?.password || dummy, (err, ok) => err ? reject(err) : resolve(ok)));
+            const matches = await bcrypt.compare(password, user?.password || dummy);
             if (!matches || !user?.password) return invalid(res);
             counters.delete(bucket);
             challenges.delete(readCookie(req, name));

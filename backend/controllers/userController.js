@@ -1,5 +1,5 @@
 const pool = require('../db/pool');
-const bcrypt = require('bcrypt-nodejs');
+const bcrypt = require('bcryptjs');
 const { solicitarRestablecimiento, restablecerPassword } = require('./recovery')('admin');
 
 
@@ -51,17 +51,7 @@ const cambiarPassword = async (req, res) => {
             const user = userResult.rows[0];
 
 
-            // Verificar contraseña actual usando bcrypt-nodejs con callback
-            const validPassword = await new Promise((resolve, reject) => {
-                bcrypt.compare(currentPassword, user.password, (err, result) => {
-                    if (err) {
-                        console.error('❌ Error al comparar contraseñas:');
-                        reject(err);
-                    } else {
-                        resolve(result);
-                    }
-                });
-            });
+            const validPassword = await bcrypt.compare(currentPassword, user.password);
 
             if (!validPassword) {
                 return res.status(400).json({ 
@@ -69,17 +59,7 @@ const cambiarPassword = async (req, res) => {
                 });
             }
 
-            // Encriptar nueva contraseña usando bcrypt-nodejs
-            const hashedPassword = await new Promise((resolve, reject) => {
-                bcrypt.hash(newPassword, bcrypt.genSaltSync(10), null, (err, hash) => {
-                    if (err) {
-                        console.error('❌ Error al encriptar contraseña:');
-                        reject(err);
-                    } else {
-                        resolve(hash);
-                    }
-                });
-            });
+            const hashedPassword = await bcrypt.hash(newPassword, 10);
 
             // Actualizar contraseña
             const updateQuery = `

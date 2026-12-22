@@ -1,5 +1,5 @@
 const express = require('express');
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const { current, browserSession, logout, origins, limit, throttled } = require('./middlewares/session');
 const { protectHttp, protectedSocket } = require('./middlewares/transport');
 const audit = require('./middlewares/audit');

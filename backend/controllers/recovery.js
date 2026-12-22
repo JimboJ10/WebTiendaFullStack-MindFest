@@ -1,6 +1,6 @@
 const nodemailer = require('nodemailer');
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcrypt-nodejs');
+const bcrypt = require('bcryptjs');
 const pool = require('../db/pool');
 const { account, version, revokeUser, limit, digest } = require('../middlewares/session');
 
@@ -45,8 +45,7 @@ module.exports = function recovery(app, transport = mail) {
         try {
             const user = await account('id', claims.id, app);
             if (!user || claims.version !== version(user)) return invalid(res);
-            const hash = await new Promise((resolve, reject) => bcrypt.hash(newPassword, bcrypt.genSaltSync(10),
-                null, (err, result) => err ? reject(err) : resolve(result)));
+            const hash = await bcrypt.hash(newPassword, 10);
             const result = await pool.query(
                 'UPDATE usuario SET password=$1 WHERE usuarioid=$2 AND password IS NOT DISTINCT FROM $3 AND email=$4',
                 [hash, user.usuarioid, user.password, user.email]);

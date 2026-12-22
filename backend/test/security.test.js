@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
-const bcrypt = require('bcrypt-nodejs');
+const bcrypt = require('bcryptjs');
 const speakeasy = require('speakeasy');
 
 process.env.NODE_ENV = 'test';

@@ -1,5 +1,5 @@
 const pool = require('../db/pool');
-const bcrypt = require('bcrypt-nodejs');
+const bcrypt = require('bcryptjs');
 
 const listarClientes = async (req, res) => {
     try {
@@ -252,14 +252,14 @@ const cambiarPassword = async (req, res) => {
             return res.status(404).json({ error: 'Usuario no encontrado' });
         }
 
-        const validPassword = bcrypt.compareSync(currentPassword, userResult.rows[0].password);
+        const validPassword = await bcrypt.compare(currentPassword, userResult.rows[0].password);
         if (!validPassword) {
             client.release();
             return res.status(400).json({ error: 'Contraseña actual incorrecta' });
         }
 
         // Actualizar contraseña
-        const hashedPassword = bcrypt.hashSync(newPassword, bcrypt.genSaltSync(10));
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
         const updateQuery = 'UPDATE usuario SET password = $1 WHERE usuarioid = $2';
         await client.query(updateQuery, [hashedPassword, id]);
         require('../middlewares/session').revokeUser(req.user.id);

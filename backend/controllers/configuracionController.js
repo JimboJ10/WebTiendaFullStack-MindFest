@@ -968,14 +968,14 @@ const exportarConfiguraciones = async (req, res) => {
         const result = await pool.query(query, params);
         
         if (formato === 'csv') {
-            const csv = require('csv-stringify');
+            const { stringify } = require('csv-stringify');
             
             res.setHeader('Content-Type', 'text/csv');
             res.setHeader('Content-Disposition', 'attachment; filename="configuraciones.csv"');
             
             const columns = ['clave', 'valor', 'tipo', 'categoria', 'nombre', 'descripcion', 'requerido', 'fecha_modificacion'];
             
-            csv(result.rows, { header: true, columns }, (err, output) => {
+            stringify(result.rows, { header: true, columns, escape_formulas: true }, (err, output) => {
                 if (err) {
                     console.error('Error al generar CSV:');
                     return res.status(500).json({ error: 'Error al generar CSV' });
