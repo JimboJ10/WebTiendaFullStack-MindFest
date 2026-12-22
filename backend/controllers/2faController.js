@@ -1,19 +1,22 @@
 const { generateTwoFactorSecret, generateQRCode, verifyTwoFactorCode } = require('../utils/twoFactorUtils');
 const { account, version, revokeUser, limit, throttled } = require('../middlewares/session');
+const factor = require('../services/factor');
+const passwords = require('../services/passwords');
+const notify = require('../services/securityNotice');
 const pool = require('../db/pool');
 
-const invalid = res => res.status(400).json({ error: 'Código incorrecto o solicitud vencida' });
-const valid = (secret, code) => typeof code === 'string' && /^\d{6}$/.test(code) &&
-    Boolean(secret) && verifyTwoFactorCode({ base32: secret }, code);
+const invalid = res => res.status(400).json({ error: 'Revisa tu contraseña y el código o vuelve a iniciar el proceso' });
 
 async function configurar2FA(req, res, next) {
     try {
+        if (!limit('setup:' + req.user.id, 5, 600000)) return throttled(res);
         const user = await account('id', req.user.id, req.audience);
-        if (!user || user.two_factor_enabled) return invalid(res);
-        if (!limit('setup:' + req.user.id, 10, 600000)) return throttled(res);
+        if (!user || !await passwords.verify(req.body.password,user.password)) return invalid(res);
+        // Sustituir un autenticador exige demostrar posesión del anterior o usar un código de respaldo.
+        if (user.two_factor_enabled && !await factor.consume(user,req.body.code)) return invalid(res);
         const secret = generateTwoFactorSecret(user);
         const qrCode = await generateQRCode(secret);
-        req.sessionState.setup = { secret: secret.base32, expires: Date.now() + 300000 };
+        req.sessionState.setup = { secret: secret.base32, version:version(user), expires: Date.now() + 300000 };
         res.json({ secret: secret.base32, qrCode });
     } catch (err) { next(err); }
 }
@@ -21,36 +24,48 @@ async function configurar2FA(req, res, next) {
 function verificar2FA(req, res) {
     const pending = req.sessionState.setup;
     if (!limit('verify:' + req.user.id, 5, 300000)) return throttled(res);
-    if (!pending || pending.expires <= Date.now() || !valid(pending.secret, req.body.token)) return invalid(res);
+    if (!pending || pending.expires <= Date.now() || !/^\d{6}$/.test(req.body.token) ||
+        !verifyTwoFactorCode({ base32:pending.secret }, req.body.token)) return invalid(res);
     pending.verified = true;
     res.json({ success: true });
 }
 
 async function cambiarEstado2FA(req, res, next) {
     try {
-        const { enabled, code } = req.body;
+        const { enabled, code, password } = req.body;
         const pending = req.sessionState.setup;
         const user = await account('id', req.user.id, req.audience);
-        if (!user || typeof enabled !== 'boolean' || enabled === user.two_factor_enabled) return invalid(res);
+        if (!user || typeof enabled !== 'boolean') return invalid(res);
         if (!limit('mfa:' + req.user.id, 5, 300000)) return throttled(res);
-        if (enabled && (!pending?.verified || pending.expires <= Date.now())) return invalid(res);
-        if (!enabled && !valid(user.two_factor_secret, code)) return invalid(res);
+        if (enabled) {
+            if (!pending?.verified || pending.expires <= Date.now() || pending.version !== version(user)) return invalid(res);
+        } else {
+            if (factor.mandatory(user)) return res.status(403).json({ error:'El panel requiere 2FA' });
+            if (!await passwords.verify(password,user.password) || !await factor.consume(user,code)) return invalid(res);
+        }
         delete req.sessionState.setup;
-        const secret = enabled ? pending.secret : null;
-        const updated = await pool.query(
-            'UPDATE usuario SET two_factor_enabled=$1, two_factor_secret=$2 WHERE usuarioid=$3 AND two_factor_enabled=$4',
-            [enabled, secret, user.usuarioid, user.two_factor_enabled]);
+        const secret = enabled ? factor.encrypt(user.usuarioid,pending.secret) : null;
+        const backup = enabled ? factor.issue(user.usuarioid) : { hashes:[], codes:[] };
+        const updated = await pool.query(`WITH changed AS (
+            UPDATE usuario SET two_factor_enabled=$1, two_factor_secret=$2
+            WHERE usuarioid=$3 AND two_factor_enabled IS NOT DISTINCT FROM $4
+              AND two_factor_secret IS NOT DISTINCT FROM $5 AND password=$6 RETURNING usuarioid
+        )
+        INSERT INTO seguridad.factor(usuarioid,codigos) SELECT usuarioid,$7::text[] FROM changed
+        ON CONFLICT(usuarioid) DO UPDATE SET codigos=EXCLUDED.codigos, ultimo_paso=-1`,
+        [enabled,secret,user.usuarioid,user.two_factor_enabled,user.two_factor_secret,user.password,backup.hashes]);
         if (!updated.rowCount) return invalid(res);
         revokeUser(user.usuarioid, req.sessionState);
         req.sessionState.version = version({ ...user, two_factor_enabled: enabled, two_factor_secret: secret });
-        res.json({ success: true, message: enabled ? '2FA activado' : '2FA desactivado' });
+        notify(user, enabled ? 'Se configuró la autenticación en dos pasos' : 'Se desactivó la autenticación en dos pasos');
+        res.json({ success:true, recoveryCodes:backup.codes, message:enabled ? '2FA activado' : '2FA desactivado' });
     } catch (err) { next(err); }
 }
 
 async function obtenerEstado2FA(req, res, next) {
     try {
         const user = await account('id', req.user.id, req.audience);
-        res.json({ enabled: Boolean(user?.two_factor_enabled) });
+        res.json({ enabled:Boolean(user?.two_factor_enabled), mandatory:factor.mandatory(user) });
     } catch (err) { next(err); }
 }
 

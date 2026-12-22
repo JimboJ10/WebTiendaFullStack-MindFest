@@ -1,6 +1,6 @@
 const nodemailer = require('nodemailer');
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcryptjs');
+const passwords = require('../services/passwords');
 const pool = require('../db/pool');
 const { account, version, revokeUser, limit, digest } = require('../middlewares/session');
 
@@ -36,8 +36,8 @@ module.exports = function recovery(app, transport = mail) {
 
     async function restablecerPassword(req, res, next) {
         const { token, newPassword } = req.body || {};
-        if (req.audience !== app || typeof newPassword !== 'string' || newPassword.length < 8 ||
-            Buffer.byteLength(newPassword) > 72) return invalid(res);
+        if (req.audience !== app) return invalid(res);
+        if (!passwords.valid(newPassword)) return res.status(400).json({ error: passwords.message });
         let claims;
         try {
             claims = jwt.verify(token, key, { algorithms: ['HS256'], audience, issuer: 'mindfest' });
@@ -45,12 +45,13 @@ module.exports = function recovery(app, transport = mail) {
         try {
             const user = await account('id', claims.id, app);
             if (!user || claims.version !== version(user)) return invalid(res);
-            const hash = await bcrypt.hash(newPassword, 10);
+            const hash = await passwords.hash(newPassword);
             const result = await pool.query(
                 'UPDATE usuario SET password=$1 WHERE usuarioid=$2 AND password IS NOT DISTINCT FROM $3 AND email=$4',
                 [hash, user.usuarioid, user.password, user.email]);
             if (!result.rowCount) return invalid(res);
             revokeUser(user.usuarioid);
+            require('../services/securityNotice')(user,'Se restableció tu contraseña');
             res.json({ success: true, message: 'Contraseña restablecida. Inicia sesión nuevamente.' });
         } catch (err) { next(err); }
     }

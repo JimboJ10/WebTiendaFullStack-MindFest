@@ -61,10 +61,10 @@ export class VerificacionDobleFacComponent implements OnInit {
 
   verificar_codigo_2fa(): void {
     if (this.loading) return;
-    if (!this.codigo_2fa || this.codigo_2fa.length !== 6) {
+    if (!this.codigoValido) {
       iziToast.warning({
         title: 'Código Incompleto',
-        message: 'Ingresa el código de 6 dígitos de tu aplicación de autenticación',
+        message: 'Utiliza tu autenticador o un código de recuperación',
         position: 'topRight'
       });
       return;
@@ -175,17 +175,7 @@ export class VerificacionDobleFacComponent implements OnInit {
     this.limpiar_y_regresar();
   }
 
-  // Permitir solo números en el input
-  solo_numeros(event: any): void {
-    const charCode = event.which ? event.which : event.keyCode;
-    if (charCode < 48 || charCode > 57) {
-      event.preventDefault();
-    }
+  get codigoValido(): boolean {
+    return /^(?:[0-9]{6}|[a-f0-9]{20})$/i.test(this.codigo_2fa);
   }
-
-  on_codigo_change(): void {
-    // La verificación se envía una sola vez desde el formulario.
-    this.codigo_2fa = this.codigo_2fa.replace(/\D/g, '').slice(0, 6);
-  }
-
 }

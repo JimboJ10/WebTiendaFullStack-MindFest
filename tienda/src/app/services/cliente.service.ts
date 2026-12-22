@@ -154,8 +154,8 @@ export class ClienteService {
 
   // Funciones para el manejo de la autenticación de dos factores
 
-  configurar2FA(email: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/2fa/configurar`, { email }, {
+  configurar2FA(email: string, password: string, code: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/2fa/configurar`, { email, password, code }, {
       headers: this.getAuthHeaders()
     });
   }
@@ -164,8 +164,8 @@ export class ClienteService {
     return this.http.post(`${this.apiUrl}/2fa/verificar`, { token });
   }
   
-  cambiarEstado2FA(email: string, enabled: boolean, code?: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/2fa/cambiar-estado`, { email, enabled, code }, {
+  cambiarEstado2FA(email: string, enabled: boolean, code?: string, password?: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/2fa/cambiar-estado`, { email, enabled, code, password }, {
       headers: this.getAuthHeaders()
     });
   }

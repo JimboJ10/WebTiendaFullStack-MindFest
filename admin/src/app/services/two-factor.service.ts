@@ -15,10 +15,10 @@ export class TwoFactorService {
   }
 
   // Configurar 2FA - Generar QR y secret
-  configurar_2fa(email: string, token: string): Observable<any> {
+  configurar_2fa(email: string, token: string, password: string, code: string): Observable<any> {
     let headers = new HttpHeaders({ 'Content-Type': 'application/json' });
 
-    return this._http.post(`${this.url}2fa/configurar`, { email }, { headers });
+    return this._http.post(`${this.url}2fa/configurar`, { email, password, code }, { headers });
   }
 
   // Verificar código 2FA
@@ -33,12 +33,12 @@ export class TwoFactorService {
   }
 
   // Cambiar estado de 2FA (activar/desactivar)
-  cambiar_estado_2fa(email: string, enabled: boolean, token: string, code?: string): Observable<any> {
+  cambiar_estado_2fa(email: string, enabled: boolean, token: string, code?: string, password?: string): Observable<any> {
     let headers = new HttpHeaders({ 'Content-Type': 'application/json' });
 
     return this._http.post(`${this.url}2fa/cambiar-estado`, { 
       email, 
-      enabled, code
+      enabled, code, password
     }, { headers });
   }
 

@@ -5,6 +5,8 @@ const bcrypt = require('bcryptjs');
 const speakeasy = require('speakeasy');
 
 process.env.NODE_ENV = 'test';
+process.env.MFA_ENCRYPTION_KEY = randomBytes(32).toString('hex');
+process.env.ADMIN_REQUIRE_2FA = 'false';
 process.env.JWT_SECRET = randomBytes(32).toString('hex');
 process.env.FRONTEND_URL = 'http://localhost:4400';
 process.env.ADMIN_FRONTEND_URL = 'http://localhost:4300';
@@ -17,9 +19,27 @@ const hash = bcrypt.hashSync(password, bcrypt.genSaltSync(4));
 
 function fixture(t, app = 'tienda', role = 'Cliente') {
     const user = { usuarioid: 101, email: 'test@example.test', password: hash, rol: role, two_factor_enabled: false };
+    let recovery = [];
+    let last = -1;
     t.mock.method(pool, 'query', async (query, args) => {
         if (query.includes('FROM usuario u')) return { rows: [{ ...user }] };
+        if (query.includes('SET password=$1')) {
+            if (args[2] !== user.password) return { rowCount: 0 };
+            user.password = args[0];
+            return { rowCount: 1 };
+        }
+        if (query.startsWith('INSERT INTO seguridad.factor')) {
+            if (args[1] <= last) return { rowCount:0 };
+            last = args[1];
+            return { rowCount:1 };
+        }
+        if (query.startsWith('UPDATE seguridad.factor')) {
+            if (!recovery.includes(args[1])) return { rowCount:0 };
+            recovery = recovery.filter(x=>x!==args[1]);
+            return { rowCount:1 };
+        }
         if (query.includes('SET two_factor_enabled')) {
+            recovery = args[6];
             user.two_factor_enabled = args[0];
             user.two_factor_secret = args[1];
             return { rowCount: 1 };
@@ -58,6 +78,7 @@ test('El navegador recibe una cookie HttpOnly y un perfil sin credenciales', asy
     const { req, res, login, call } = fixture(t);
     assert.equal(await login(), 200);
     assert.ok(res.data.success);
+    assert.match((await auth.account('id',101,'tienda')).password,/^\$argon2id\$/);
     assert.ok(!res.data.token && !res.data.usuario.password);
     assert.equal(await call(gates.customer), 204);
     assert.equal(await call(gates.authMiddleware), 403);
@@ -113,6 +134,9 @@ test('2FA exige confirmación, emite un desafío de un solo uso y comprueba la d
     const { user, req, res, login, call } = fixture(t);
     await login();
     await call(gates.signedIn);
+    req.body = { password:'incorrecta' };
+    assert.equal(await call(mfa.configurar2FA),400);
+    req.body = { password };
     await call(mfa.configurar2FA);
     const secret = res.data.secret;
     req.body = { enabled: true };
@@ -122,6 +146,10 @@ test('2FA exige confirmación, emite un desafío de un solo uso y comprueba la d
     assert.equal(await call(mfa.verificar2FA), 200);
     req.body = { enabled: true };
     assert.equal(await call(mfa.cambiarEstado2FA), 200);
+    const backup = res.data.recoveryCodes;
+    assert.equal(backup.length,8);
+    assert.match(user.two_factor_secret,/^v1:/);
+    assert.ok(!user.two_factor_secret.includes(secret));
     await call(auth.logout);
     req.body = { email: user.email, password };
     await login();
@@ -133,8 +161,23 @@ test('2FA exige confirmación, emite un desafío de un solo uso y comprueba la d
     assert.equal(await call(gates.customer), 204);
     req.body = { enabled: false };
     assert.equal(await call(mfa.cambiarEstado2FA), 400);
-    req.body.code = code;
-    assert.equal(await call(mfa.cambiarEstado2FA), 200);
+    req.body = { enabled:false, code, password };
+    assert.equal(await call(mfa.cambiarEstado2FA),400);
+    await call(auth.logout);
+    req.body = { email:user.email, password };
+    await login();
+    req.body = { twoFactorCode:backup[0] };
+    assert.equal(await login(),200);
+    await call(auth.logout);
+    req.body = { email:user.email, password };
+    await login();
+    req.body = { twoFactorCode:backup[0] };
+    assert.equal(await login(),401);
+    req.body = { twoFactorCode:backup[1] };
+    assert.equal(await login(),200);
+    await call(gates.customer);
+    req.body = { enabled:false, code:backup[2], password };
+    assert.equal(await call(mfa.cambiarEstado2FA),200);
 });
 
 test('Las escrituras necesitan origen conocido y cabecera de la aplicación', t => {
@@ -201,7 +244,7 @@ test('La recuperación usa un enlace de un solo uso limitado a su aplicación, s
         return { rowCount: 1 };
     };
     try {
-        req.body = { token, newPassword: randomBytes(18).toString('hex') };
+        req.body = { token, newPassword: 'Az9!' + randomBytes(18).toString('hex') };
         req.audience = 'admin';
         assert.equal(await call(require('../controllers/recovery')('admin').restablecerPassword), 400);
         req.audience = 'tienda';
@@ -210,4 +253,62 @@ test('La recuperación usa un enlace de un solo uso limitado a su aplicación, s
         assert.equal(await call(recovery.restablecerPassword), 400);
         assert.equal(await call(gates.signedIn), 401);
     } finally { pool.query = query; }
+});
+
+test('Argon2id conserva contraseñas largas sin truncarlas y exige la política al crear', async () => {
+    const passwords = require('../services/passwords');
+    const value = 'Árbol9!' + 'a'.repeat(85);
+    assert.ok(passwords.valid(value));
+    assert.ok(!passwords.valid('Ab1!'));
+    for (const invalid of ['SinSimbolo1','solo-minúsculas-1','SinNumeros!','MAYUSCULA1!','A1!'+'a'.repeat(126)]) {
+        assert.equal(passwords.valid(invalid),false);
+    }
+    const hash = await passwords.hash(value);
+    assert.ok(await passwords.verify(value,hash));
+    assert.equal(await passwords.verify(value + 'x',hash),false);
+});
+
+test('El cifrado del segundo factor queda ligado a la cuenta y detecta modificaciones', () => {
+    const factor = require('../services/factor');
+    const value = randomBytes(20).toString('hex');
+    const sealed = factor.encrypt(12,value);
+    assert.equal(factor.decrypt(12,sealed),value);
+    assert.throws(()=>factor.decrypt(13,sealed));
+    assert.throws(()=>factor.decrypt(12,sealed.slice(0,-5)+'AAAAA'));
+});
+
+test('Un administrador con inscripción obligatoria solo accede a configuración hasta activar 2FA', async t => {
+    process.env.ADMIN_REQUIRE_2FA = 'true';
+    t.after(()=>{process.env.ADMIN_REQUIRE_2FA='false';});
+    const { login,req,res,call,user } = fixture(t,'admin','Admin');
+    user.usuarioid=234;
+    await login();
+    assert.equal(res.data.usuario.requiresEnrollment,true);
+    req.path='/listar_productos';
+    assert.equal(await call(gates.authMiddleware),403);
+    req.path='/2fa/configurar';
+    assert.equal(await call(gates.signedIn),204);
+    req.body={enabled:false};
+    assert.equal(await call(mfa.cambiarEstado2FA),403);
+    await call(auth.logout);
+});
+
+test('Revocar una sesión individual no cierra la actual ni expone su cookie', async t => {
+    const { login,req,res,call } = fixture(t);
+    await login();
+    const first = req.headers.cookie;
+    req.headers.cookie='';
+    await login();
+    const second = req.headers.cookie;
+    await call(gates.signedIn);
+    await call(auth.devices);
+    const other=res.data.find(item=>!item.current);
+    assert.ok(other);
+    assert.ok(!JSON.stringify(res.data).includes(first));
+    req.params.device=other.id;
+    assert.equal(await call(auth.removeDevice),204);
+    req.headers.cookie=first;
+    assert.equal(await call(gates.signedIn),401);
+    req.headers.cookie=second;
+    assert.equal(await call(gates.signedIn),204);
 });

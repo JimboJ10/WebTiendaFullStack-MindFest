@@ -85,24 +85,24 @@ export class AdminService {
   validarPasswordSegura(password: string): { valid: boolean, errors: string[] } {
     const errors: string[] = [];
     
-    if (password.length < 8) {
-      errors.push('Debe tener al menos 8 caracteres');
+    if (Array.from(password).length < 8 || Array.from(password).length > 128) {
+      errors.push('Debe tener de 8 a 128 caracteres');
     }
     
-    if (!/[a-z]/.test(password)) {
+    if (!/\p{Ll}/u.test(password)) {
       errors.push('Debe incluir al menos una letra minúscula');
     }
     
-    if (!/[A-Z]/.test(password)) {
+    if (!/\p{Lu}/u.test(password)) {
       errors.push('Debe incluir al menos una letra mayúscula');
     }
     
-    if (!/\d/.test(password)) {
+    if (!/\p{N}/u.test(password)) {
       errors.push('Debe incluir al menos un número');
     }
     
-    if (!/[@$!%*?&]/.test(password)) {
-      errors.push('Debe incluir al menos un símbolo especial (@$!%*?&)');
+    if (!/[\p{P}\p{S}]/u.test(password)) {
+      errors.push('Debe incluir al menos un símbolo especial');
     }
     
     return {
@@ -112,4 +112,3 @@ export class AdminService {
   }
 
 }
-

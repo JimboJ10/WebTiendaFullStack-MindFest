@@ -27,6 +27,10 @@ export class AuthGuard implements CanActivate {
       const currentPath = route.routeConfig?.path || '';
       const fullPath = route.pathFromRoot.map(r => r.routeConfig?.path).filter(p => p).join('/');
 
+      if (payload.requiresEnrollment && currentPath !== 'configuracion-2fa') {
+        this.router.navigate(['/panel/configuracion-2fa']);
+        return false;
+      }
       // ✅ ADMIN: Acceso completo
       if (userRole === 'Admin') {
         return true;

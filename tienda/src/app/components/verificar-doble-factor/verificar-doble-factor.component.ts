@@ -26,8 +26,12 @@ export class VerificarDobleFactorComponent implements OnInit {
     }
   }
 
+  get codigoValido(): boolean {
+    return /^(?:[0-9]{6}|[a-f0-9]{20})$/i.test(this.twoFactorCode);
+  }
+
   verifyCode() {
-    if (this.twoFactorCode.length === 6) {
+    if (this.codigoValido) {
       const loginData = {
         email: this.email,
         twoFactorCode: this.twoFactorCode

@@ -9,6 +9,7 @@ function permit(...roles) {
             const session = await current(req);
             if (!session) return res.status(401).json({ error: 'Inicia sesión nuevamente' });
             req.user = session.user;
+            if (req.user.requiresEnrollment && !req.path.startsWith('/2fa/') && req.path !== '/logout-all') return denied(res);
             if (!roles.includes(req.user.rol)) return denied(res);
             req.sessionState = session.state;
             next();

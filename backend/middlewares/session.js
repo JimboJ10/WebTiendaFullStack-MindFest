@@ -1,8 +1,8 @@
 const { randomBytes, createHmac } = require('node:crypto');
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcryptjs');
+const passwords = require('../services/passwords');
+const factor = require('../services/factor');
 const pool = require('../db/pool');
-const { verifyTwoFactorCode } = require('../utils/twoFactorUtils');
 
 const key = process.env.JWT_SECRET;
 if (!key || key.length < 32 || key === 'your_jwt_secret') {
@@ -103,7 +103,7 @@ function version(user) {
 
 function profile(user) {
     const { usuarioid, email, nombres, apellidos, rol, empleadoid, tipo_usuario } = user;
-    return { id: usuarioid, sub: usuarioid, usuarioid, email, nombres, apellidos, rol, empleadoid, tipo_usuario };
+    return { ...(factor.mandatory(user) && !user.two_factor_enabled ? { requiresEnrollment:true } : {}), id: usuarioid, sub: usuarioid, usuarioid, email, nombres, apellidos, rol, empleadoid, tipo_usuario };
 }
 
 function currentId(req, app) {
@@ -149,7 +149,8 @@ function start(req, res, user) {
         algorithm: 'HS256', issuer: 'mindfest', audience: app, jwtid: id, expiresIn: ttl / 1000
     });
     sessions.set(id, {
-        connections: new Set(),
+        connections: new Set(), deviceId: randomId(), createdAt: Date.now(),
+        agent: (req.headers['user-agent'] || 'Navegador').slice(0,160),
         app, userId: user.usuarioid, role: user.rol, version: version(user),
         expires: Date.now() + ttl, idleUntil: Date.now() + (app === 'admin' ? 30 : 120) * minute
     });
@@ -158,7 +159,47 @@ function start(req, res, user) {
     return res.json({ success: true, usuario: req.user });
 }
 
-const dummy = bcrypt.hashSync(randomId(), bcrypt.genSaltSync(10));
+// Solo crear el hash de comparación si se consulta una cuenta inexistente.
+let dummy;
+function dummyHash() {
+    dummy ??= passwords.hash(randomId()).catch(err => {
+        dummy = undefined;
+        throw err;
+    });
+    return dummy;
+}
+
+async function finishLogin(req,res,user,upgrade,method) {
+    if (upgrade) {
+        const result = await pool.query(
+            'UPDATE usuario SET password=$1 WHERE usuarioid=$2 AND password=$3 AND two_factor_enabled IS NOT DISTINCT FROM $4 AND two_factor_secret IS NOT DISTINCT FROM $5',
+            [upgrade,user.usuarioid,user.password,user.two_factor_enabled,user.two_factor_secret]);
+        if (!result.rowCount) return invalid(res);
+        user.password = upgrade;
+        revokeUser(user.usuarioid);
+    }
+    if (method === 'recovery') require('../services/securityNotice')(user,'Se utilizó un código de recuperación');
+    return start(req,res,user);
+}
+
+function devices(req,res) {
+    const items = [];
+    for (const state of sessions.values()) {
+        if (state.userId !== req.user.id || state.expires <= Date.now() || state.idleUntil <= Date.now()) continue;
+        items.push({ id:state.deviceId, current:state === req.sessionState, createdAt:state.createdAt, agent:state.agent });
+    }
+    res.json(items);
+}
+
+function removeDevice(req,res) {
+    for (const [id,state] of sessions) {
+        if (state.userId === req.user.id && state !== req.sessionState && state.deviceId === req.params.device) {
+            drop(id);
+            return res.sendStatus(204);
+        }
+    }
+    res.sendStatus(404);
+}
 const invalid = res => res.status(401).json({ error: 'Credenciales inválidas' });
 const throttled = res => res.status(429).json({ error: 'Espera unos minutos antes de volver a intentarlo' });
 
@@ -177,13 +218,14 @@ function login(app) {
                 challenges.delete(id);
                 const user = await account('id', challenge.userId, app);
                 if (challenge.expires <= Date.now() || !user || challenge.version !== version(user) || !user.two_factor_enabled) return invalid(res);
-                if (typeof twoFactorCode !== 'string' || !/^\d{6}$/.test(twoFactorCode) ||
-                    !verifyTwoFactorCode({ base32: user.two_factor_secret }, twoFactorCode)) {
+                if (!limit('login-factor:' + user.usuarioid, 10, 5 * minute)) return throttled(res);
+                const method = await factor.consume(user,twoFactorCode);
+                if (!method) {
                     if (++challenge.attempts < 5) challenges.set(id, challenge);
                     return invalid(res);
                 }
                 res.clearCookie(name, options);
-                return start(req, res, user);
+                return await finishLogin(req,res,user,challenge.upgrade,method);
             }
 
             if (typeof email !== 'string' || email.length > 100 || typeof password !== 'string' ||
@@ -192,15 +234,16 @@ function login(app) {
             const bucket = 'login:' + app + ':' + digest(normalized);
             if (!limit(bucket, 5, 15 * minute)) return throttled(res);
             const user = await account('email', normalized, app);
-            const matches = await bcrypt.compare(password, user?.password || dummy);
+            const matches = await passwords.verify(password, user?.password || await dummyHash());
             if (!matches || !user?.password) return invalid(res);
             counters.delete(bucket);
             challenges.delete(readCookie(req, name));
-            if (!user.two_factor_enabled) return start(req, res, user);
+            const upgrade = passwords.legacy(user.password) ? await passwords.hash(password) : null;
+            if (!user.two_factor_enabled) return await finishLogin(req,res,user,upgrade);
             if (challenges.size >= 5000) return throttled(res);
             const id = randomId();
             const ttl = 5 * minute;
-            challenges.set(id, { app, userId: user.usuarioid, version: version(user), attempts: 0, expires: Date.now() + ttl });
+            challenges.set(id, { app, upgrade, userId: user.usuarioid, version: version(user), attempts: 0, expires: Date.now() + ttl });
             res.cookie(name, id, { ...options, maxAge: ttl });
             return res.json({ requiresTwoFactor: true });
         } catch (err) { next(err); }
@@ -218,4 +261,4 @@ function logout(req, res) {
     res.sendStatus(204);
 }
 
-module.exports = { login, current, browserSession, logout, origins, limit, throttled, revokeUser, account, version, start, digest };
+module.exports = { devices, removeDevice, login, current, browserSession, logout, origins, limit, throttled, revokeUser, account, version, start, digest };

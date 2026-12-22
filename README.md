@@ -38,7 +38,8 @@ WebTienda/
 2. Crea tu archivo `.env` a partir de `.env.example`.
 3. Instala dependencias con `npm ci`, incluidas las dependencias opcionales de Sharp para tu plataforma.
 4. Aplica la [migración de permisos y auditoría](#permisos-y-auditoría), configura la cuenta de la API y ejecuta la [migración de ventas y pagos](#ventas-y-pagos-de-las-fases-7-a-9).
-5. Arranca el servidor con `npm start`.
+5. Completa la [configuración de contraseñas y segundo factor](#contraseñas-y-segundo-factor-de-la-fase-11).
+6. Arranca el servidor con `npm start`.
 
 Variables esperadas en el backend:
 
@@ -51,6 +52,8 @@ DB_PASSWORD=
 DB_DATABASE=
 DB_PORT=5432
 JWT_SECRET=
+MFA_ENCRYPTION_KEY=
+ADMIN_REQUIRE_2FA=false
 API_HOST=127.0.0.1
 EMAIL_USER=
 EMAIL_PASS=
@@ -104,7 +107,7 @@ Este repositorio está organizado para mostrar de forma clara la lógica complet
 - Genera una clave aleatoria privada para `JWT_SECRET` en `backend/.env`. El servidor requiere al menos 32 caracteres. Puedes generar 32 bytes con `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Conserva la clave fuera de Git.
 - Configura `ADMIN_FRONTEND_URL` y `FRONTEND_URL` como orígenes distintos sin barra final. Para desarrollo abre las aplicaciones en localhost con los puertos 4300 y 4400. Para producción usa HTTPS en ambos sitios y en la API, bajo el mismo dominio registrable, y establece `NODE_ENV=production`. Actualiza las direcciones locales de los servicios Angular y Socket.IO antes de desplegar.
 - Instala la API y los dos clientes juntos. La API autentica mediante cookies HttpOnly independientes. El cliente debe incluir credenciales y enviar la cabecera `X-MindFest` con el valor `admin` o `tienda` según su origen. Las llamadas anteriores con tokens Bearer requieren migración. El perfil para mostrar en pantalla se consulta en `GET /session`.
-- Al iniciar sesión con 2FA, el navegador conserva el desafío en una cookie durante cinco minutos. El segundo envío usa el mismo login con `twoFactorCode`. Solo hay cinco intentos por desafío. Para desactivar 2FA se requiere un código válido de la aplicación de autenticación.
+- Al iniciar sesión con 2FA, el navegador conserva el desafío en una cookie durante cinco minutos. El segundo envío usa el mismo login con `twoFactorCode`. Solo hay cinco intentos por desafío. Cuando se admite desactivar 2FA, se requiere la contraseña y un código nuevo del autenticador o de recuperación.
 - `POST /logout` cierra la sesión actual. `POST /logout-all` cierra todas las sesiones de la cuenta. El panel permite hasta 8 horas por sesión y 30 minutos sin solicitudes autenticadas. La tienda permite 24 horas y 2 horas respectivamente. Las consultas automáticas también cuentan como actividad.
 - El registro de sesiones, desafíos y contadores reside en memoria en un único proceso. Reiniciar la API cierra las sesiones y reinicia los contadores. Para varias instancias se necesita un almacén compartido con caducidad y operaciones atómicas.
 - Los enlaces de recuperación caducan a los 30 minutos y se invalidan tras cambiar la contraseña. El envío requiere credenciales de correo válidas. Las pruebas no necesitan SMTP ni una base de datos real.
@@ -153,6 +156,15 @@ Desde `backend/`, después de `db/security.sql`, haz una copia con `pg_dump -Fc`
 #### Pruebas de integración
 
 Para probar con datos ficticios, restaura una copia en el PostgreSQL local aislado de puerto 55432, con nombre `qa789_AAAAMMDD_HHMMSS` y permisos de la API. Aplica la migración sobre esa copia. En una consola PowerShell temporal dentro de `backend/`, establece `$env:QA_CHECKOUT_DB` con el nombre de la copia y ejecuta `npm test`. El ensayo guarda datos de prueba en la copia y sustituye las llamadas a PayPal. Sin esa variable se omite la prueba de integración PostgreSQL.
+
+### Contraseñas y segundo factor de la fase 11
+
+1. Guarda una copia privada de la base. Desde `backend/`, después de aplicar `security.sql` y `checkout.sql`, ejecuta `psql -X -v ON_ERROR_STOP=1 -h localhost -p 5432 -U propietario -d base_tienda -f db/identity.sql` ajustando los parámetros de conexión.
+2. Genera una clave aleatoria independiente de 32 bytes en hexadecimal para `MFA_ENCRYPTION_KEY`. Por ejemplo, en un terminal privado ejecuta `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Conserva la clave en el gestor de secretos y una copia protegida separada del respaldo de la base. Mantén el mismo valor al reiniciar o restaurar. Reemplazarlo directamente impide recuperar los factores. Nunca lo compartas ni lo incluyas en Git.
+3. Publica ambos clientes y la API juntos. La API comprueba la clave al iniciar y cifra los secretos TOTP anteriores con AES-256-GCM en una transacción. Las contraseñas existentes en bcrypt se migran a Argon2id al completar un acceso válido, incluido el segundo factor cuando corresponda. Las contraseñas nuevas admiten de 8 a 128 caracteres y requieren mayúscula, minúscula, número y símbolo. Se usan 19 MiB de memoria, dos iteraciones y un hilo por hash según [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+4. En producción el rol Admin requiere 2FA. Si no está inscrito, solo puede configurar el factor y gestionar las sesiones. Para ensayar este flujo en desarrollo usa `ADMIN_REQUIRE_2FA=true`. El resto de perfiles puede activarlo voluntariamente. Prueba el enrolamiento con una cuenta de prueba antes de desplegar.
+5. Al configurar el autenticador confirma tu contraseña, escanea el QR y verifica el código. Guarda los ocho códigos de recuperación en un lugar seguro. Se muestran una sola vez y la base conserva únicamente sus huellas. Cada código sustituye un TOTP una sola vez. Para cambiar de dispositivo confirma tu contraseña y un código válido. Si perdiste el autenticador, reserva un segundo código de recuperación para configurar el nuevo después de iniciar sesión. Cambiar de autenticador invalida los códigos anteriores.
+6. Desde la pantalla de seguridad puedes cerrar otra sesión o todas. La lista pertenece a la instancia actual de la API. Se envían avisos de seguridad por correo cuando hay credenciales SMTP configuradas. El restablecimiento por correo conserva el segundo factor. Para volver a la versión anterior hace falta una estrategia de restauración que contemple las altas y cambios posteriores al respaldo, incluido el nuevo formato de las credenciales.
 
 ### Verificación
 

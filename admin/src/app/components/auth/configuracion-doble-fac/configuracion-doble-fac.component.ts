@@ -1,8 +1,9 @@
+import { HttpClient } from '@angular/common/http';
+import { GLOBAL } from '../../../services/GLOBAL';
 import { sessionMarker, sessionProfile, signOut } from '../../../auth.interceptor';
 import { Component } from '@angular/core';
 import { TwoFactorService } from '../../../services/two-factor.service';
 import { Router } from '@angular/router';
-import Swal from 'sweetalert2';
 
 declare var iziToast: any;
 
@@ -12,6 +13,26 @@ declare var iziToast: any;
   styleUrls: ['./configuracion-doble-fac.component.css']
 })
 export class ConfiguracionDobleFacComponent {
+  passwordActual = '';
+  codigoActual = '';
+  respaldos: string[] = [];
+  obligatorio = false;
+  sesiones: {id:string; current:boolean; agent:string; createdAt:number}[] = [];
+
+  listarSesiones() {
+    this.http.get<typeof this.sesiones>(GLOBAL.url + '2fa/sesiones').subscribe({
+      next: items => this.sesiones = items,
+      error: () => iziToast.error({ message: 'No se pudieron consultar las sesiones' })
+    });
+  }
+
+  cerrarSesion(id:string) {
+    this.http.delete(GLOBAL.url + '2fa/sesiones/' + id).subscribe({
+      next: () => this.listarSesiones(),
+      error: () => this.listarSesiones()
+    });
+  }
+
   async cerrarTodas(): Promise<void> {
     if (!window.confirm('¿Cerrar la sesión en todos tus dispositivos?')) return;
     try {
@@ -37,12 +58,13 @@ export class ConfiguracionDobleFacComponent {
   public mostrar_secret: boolean = false;
   public verificacion_exitosa: boolean = false;
 
-  constructor(
+  constructor(private http: HttpClient,
     private _twoFactorService: TwoFactorService,
     private _router: Router
   ) { }
 
   ngOnInit(): void {
+    this.listarSesiones();
     this.cargar_usuario();
     this.verificar_estado_2fa();
   }
@@ -78,6 +100,7 @@ export class ConfiguracionDobleFacComponent {
     
     this._twoFactorService.obtener_estado_2fa(this.usuario.email, this.token).subscribe(
       response => {
+        this.obligatorio = response.mandatory;
         this.estado_2fa_actual = response.enabled || false;
         this.loading = false;
         
@@ -106,9 +129,10 @@ export class ConfiguracionDobleFacComponent {
     this.loading = true;
     this.paso_actual = 2;
 
-    this._twoFactorService.configurar_2fa(this.usuario.email, this.token).subscribe(
+    this._twoFactorService.configurar_2fa(this.usuario.email, this.token, this.passwordActual, this.codigoActual).subscribe(
       response => {
         
+        this.passwordActual = this.codigoActual = '';
         this.qr_code = response.qrCode;
         this.secret_key = response.secret;
         this.loading = false;
@@ -122,11 +146,11 @@ export class ConfiguracionDobleFacComponent {
       error => {
         console.error('❌ Error al configurar 2FA:');
         this.loading = false;
-        this.paso_actual = 1;
-        
+        this.paso_actual = this.estado_2fa_actual ? 4 : 1;
+        this.passwordActual = this.codigoActual = '';
         iziToast.error({
           title: 'Error',
-          message: 'No se pudo generar la configuración 2FA',
+          message: 'Revisa tu contraseña y, si ya tienes 2FA, usa un código nuevo',
           position: 'topRight'
         });
       }
@@ -184,6 +208,9 @@ export class ConfiguracionDobleFacComponent {
     this._twoFactorService.cambiar_estado_2fa(this.usuario.email, true, this.token!).subscribe(
       response => {
         
+        this.respaldos = response.recoveryCodes;
+        this.qr_code = this.secret_key = this.codigo_verificacion = '';
+        this.listarSesiones();
         this.estado_2fa_actual = true;
         this.paso_actual = 4;
         this.loading = false;
@@ -209,172 +236,18 @@ export class ConfiguracionDobleFacComponent {
   }
 
   desactivar_2fa(): void {
-    Swal.fire({
-      title: 'Desactivar autenticación 2FA',
-      input: 'text',
-      inputPlaceholder: 'Código de tu aplicación de autenticación',
-      inputValidator: value => /^\d{6}$/.test(value) ? null : 'Ingresa un código de seis dígitos',
-      html: `
-        <div class="text-center">
-          <i class="fas fa-shield-slash fa-4x text-warning mb-3"></i>
-          <p class="text-muted mb-3">
-            Estás a punto de <strong>desactivar</strong> la autenticación de dos factores.
-          </p>
-          <div class="alert alert-warning text-left">
-            <h6><i class="fas fa-exclamation-triangle me-2"></i>Esto significa que:</h6>
-            <ul class="mb-0">
-              <li>Tu cuenta tendrá <strong>menos seguridad</strong></li>
-              <li>Solo necesitarás email y contraseña para acceder</li>
-              <li>Serás más vulnerable a ataques</li>
-            </ul>
-          </div>
-          <p class="small text-muted mt-3">
-            ¿Estás seguro de que deseas continuar?
-          </p>
-        </div>
-      `,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#dc3545',
-      cancelButtonColor: '#6c757d',
-      confirmButtonText: '<i class="fas fa-shield-slash me-2"></i>Sí, Desactivar 2FA',
-      cancelButtonText: '<i class="fas fa-times me-2"></i>Cancelar',
-      reverseButtons: true,
-      focusCancel: true,
-      allowOutsideClick: false,
-      allowEscapeKey: true,
-      buttonsStyling: true,
-      customClass: {
-        popup: 'swal-popup-2fa',
-        title: 'swal-title-2fa',
-        htmlContainer: 'swal-html-2fa',
-        confirmButton: 'swal-confirm-danger',
-        cancelButton: 'swal-cancel-secondary'
-      },
-      backdrop: true,
-      heightAuto: false,
-      width: '500px',
-      padding: '2rem'
-    }).then((result) => {
-      if (result.isConfirmed) {
-        // Mostrar loading mientras se desactiva
-        Swal.fire({
-          title: 'Desactivando 2FA...',
-          html: `
-            <div class="text-center">
-              <div class="spinner-border text-warning mb-3" role="status">
-                <span class="sr-only">Cargando...</span>
-              </div>
-              <p class="text-muted">Desactivando la autenticación de dos factores...</p>
-            </div>
-          `,
-          allowOutsideClick: false,
-          allowEscapeKey: false,
-          showConfirmButton: false,
-          customClass: {
-            popup: 'swal-loading-popup'
-          }
-        });
-
-        this.loading = true;
-
-        this._twoFactorService.cambiar_estado_2fa(this.usuario.email, false, this.token!, result.value).subscribe(
-          response => {
-            
-            this.estado_2fa_actual = false;
-            this.paso_actual = 1;
-            this.loading = false;
-            
-            // Limpiar datos
-            this.qr_code = '';
-            this.secret_key = '';
-            this.codigo_verificacion = '';
-            this.verificacion_exitosa = false;
-            
-            // Cerrar loading y mostrar éxito
-            Swal.fire({
-              title: '✅ 2FA Desactivado',
-              html: `
-                <div class="text-center">
-                  <i class="fas fa-shield-slash fa-4x text-warning mb-3"></i>
-                  <h5 class="text-warning mb-3">Autenticación Desactivada</h5>
-                  <p class="text-muted mb-3">
-                    La autenticación de dos factores ha sido <strong>desactivada</strong> correctamente.
-                  </p>
-                  <div class="alert alert-info">
-                    <i class="fas fa-info-circle me-2"></i>
-                    Puedes reactivarla cuando quieras desde esta misma pantalla.
-                  </div>
-                </div>
-              `,
-              icon: 'success',
-              confirmButtonColor: '#007bff',
-              confirmButtonText: '<i class="fas fa-check me-2"></i>Entendido',
-              customClass: {
-                popup: 'swal-success-popup',
-                confirmButton: 'swal-confirm-primary'
-              },
-              timer: 5000,
-              timerProgressBar: true
-            });
-
-            // También mostrar toast para mayor claridad
-            iziToast.warning({
-              title: '2FA Desactivado',
-              message: 'La autenticación de dos factores ha sido desactivada',
-              position: 'topRight',
-              timeout: 4000
-            });
-          },
-          error => {
-            console.error('❌ Error al desactivar 2FA:');
-            this.loading = false;
-            
-            // Mostrar error con SweetAlert
-            Swal.fire({
-              title: '❌ Error al Desactivar',
-              html: `
-                <div class="text-center">
-                  <i class="fas fa-exclamation-triangle fa-4x text-danger mb-3"></i>
-                  <h5 class="text-danger mb-3">No se pudo desactivar</h5>
-                  <p class="text-muted mb-3">
-                    Ocurrió un error al intentar desactivar la autenticación de dos factores.
-                  </p>
-                  <div class="alert alert-danger">
-                    <strong>Error:</strong> ${error.error?.message || 'Error de conexión'}
-                  </div>
-                  <p class="small text-muted">
-                    Por favor, inténtalo nuevamente o contacta al administrador.
-                  </p>
-                </div>
-              `,
-              icon: 'error',
-              confirmButtonColor: '#dc3545',
-              confirmButtonText: '<i class="fas fa-redo me-2"></i>Intentar Nuevamente',
-              customClass: {
-                popup: 'swal-error-popup',
-                confirmButton: 'swal-confirm-danger'
-              }
-            });
-
-            // También mostrar toast de error
-            iziToast.error({
-              title: 'Error',
-              message: 'No se pudo desactivar la autenticación de dos factores',
-              position: 'topRight'
-            });
-          }
-        );
-      } else if (result.dismiss === Swal.DismissReason.cancel) {
-        // Usuario canceló - mostrar confirmación
-        iziToast.info({
-          title: 'Operación Cancelada',
-          message: 'La autenticación 2FA sigue activa',
-          position: 'topRight',
-          timeout: 3000
-        });
-      }
-    });
+    if (!window.confirm('¿Desactivar la autenticación en dos pasos?')) return;
+    this._twoFactorService.cambiar_estado_2fa(this.usuario.email, false, this.token!, this.codigoActual, this.passwordActual)
+      .subscribe({
+        next: () => {
+          this.estado_2fa_actual = false;
+          this.paso_actual = 1;
+          this.respaldos = [];
+          this.listarSesiones();
+        },
+        error: () => iziToast.error({ message: 'Revisa tu contraseña y usa un código nuevo' })
+      });
+    this.passwordActual = this.codigoActual = '';
   }
 
   toggle_mostrar_secret(): void {

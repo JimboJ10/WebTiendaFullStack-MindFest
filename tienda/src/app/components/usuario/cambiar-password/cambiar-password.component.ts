@@ -1,3 +1,4 @@
+import { validPassword } from '../../../services/password-policy';
 import { signOut } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
@@ -47,8 +48,7 @@ export class CambiarPasswordComponent implements OnInit {
   }
 
   validarPassword(password: string): boolean {
-    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-    return regex.test(password);
+    return validPassword(password);
   }
 
   cambiarPassword(form: any) {
@@ -60,7 +60,7 @@ export class CambiarPasswordComponent implements OnInit {
           color: '#FFF',
           class: 'text-danger',
           position: 'topRight',
-          message: 'La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial'
+          message: 'Usa de 8 a 128 caracteres con mayúscula, minúscula, número y símbolo.'
         });
         return;
       }

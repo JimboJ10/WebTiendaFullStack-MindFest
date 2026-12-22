@@ -1,3 +1,5 @@
+import { HttpClient } from '@angular/common/http';
+import { GLOBAL } from '../../../services/GLOBAL';
 import { signOut } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../services/cliente.service';
@@ -10,6 +12,26 @@ declare var iziToast: any;
   styleUrls: ['./doble-factor.component.css']
 })
 export class DobleFactorComponent implements OnInit{
+  passwordActual = '';
+  codigoActual = '';
+  respaldos: string[] = [];
+  obligatorio = false;
+  sesiones: {id:string; current:boolean; agent:string; createdAt:number}[] = [];
+
+  listarSesiones() {
+    this.http.get<typeof this.sesiones>(GLOBAL.url + '2fa/sesiones').subscribe({
+      next: items => this.sesiones = items,
+      error: () => iziToast.error({ message: 'No se pudieron consultar las sesiones' })
+    });
+  }
+
+  cerrarSesion(id:string) {
+    this.http.delete(GLOBAL.url + '2fa/sesiones/' + id).subscribe({
+      next: () => this.listarSesiones(),
+      error: () => this.listarSesiones()
+    });
+  }
+
   async cerrarTodas(): Promise<void> {
     if (!window.confirm('¿Cerrar la sesión en todos tus dispositivos?')) return;
     try {
@@ -23,9 +45,10 @@ export class DobleFactorComponent implements OnInit{
   verificationCode: string = '';
   showQR: boolean = false;
   
-  constructor(private clienteService: ClienteService) {}
+  constructor(private http: HttpClient, private clienteService: ClienteService) {}
   
-  ngOnInit() {
+  ngOnInit(): void {
+    this.listarSesiones();
     this.verificarEstado2FA();
   }
   
@@ -43,15 +66,16 @@ export class DobleFactorComponent implements OnInit{
   configurar2FA() {
     const email = localStorage.getItem('email');
     if (email) {
-      this.clienteService.configurar2FA(email).subscribe(
+      this.clienteService.configurar2FA(email, this.passwordActual, this.codigoActual).subscribe(
         response => {
+          this.passwordActual = this.codigoActual = '';
           this.qrCode = response.qrCode;
           this.showQR = true;
         },
         error => {
           iziToast.error({
             title: 'Error',
-            message: 'Error al configurar 2FA'
+            message: 'Revisa tu contraseña y, si ya tienes 2FA, usa un código nuevo'
           });
         }
       );
@@ -68,7 +92,10 @@ export class DobleFactorComponent implements OnInit{
             if (email) {
               // Activa 2FA en la cuenta del usuario
               this.clienteService.cambiarEstado2FA(email, true).subscribe(
-                () => {
+                result => {
+                  this.respaldos = result.recoveryCodes;
+                  this.listarSesiones();
+                  this.qrCode = '';
                   this.twoFactorEnabled = true;
                   this.showQR = false;
                   this.verificationCode = ''; // Limpia el código después de verificar
@@ -77,7 +104,7 @@ export class DobleFactorComponent implements OnInit{
                     message: '2FA activado correctamente',
                     position: 'topRight'
                   });
-                }
+                }, () => iziToast.error({ message: 'Vuelve a configurar el segundo factor' })
               );
             }
           }
@@ -96,11 +123,14 @@ export class DobleFactorComponent implements OnInit{
   desactivar2FA() {
     const email = localStorage.getItem('email');
     if (email) {
-      const code = window.prompt('Ingresa el código de seis dígitos de tu aplicación de autenticación');
-      if (!code) return;
-      this.clienteService.cambiarEstado2FA(email, false, code).subscribe(
+      if (!window.confirm('¿Desactivar la autenticación en dos pasos?')) return;
+      const call = this.clienteService.cambiarEstado2FA(email, false, this.codigoActual, this.passwordActual);
+      this.passwordActual = this.codigoActual = '';
+      call.subscribe(
         () => {
           this.twoFactorEnabled = false;
+          this.respaldos = [];
+          this.listarSesiones();
           iziToast.success({
             title: 'Éxito',
             message: '2FA desactivado correctamente'

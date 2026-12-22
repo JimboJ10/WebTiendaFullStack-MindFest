@@ -1,3 +1,4 @@
+import { validEmployeePassword } from '../../../services/employee-password';
 import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -337,8 +338,8 @@ export class EditEmpleadosComponent implements OnInit {
     if (this.empleado.cambiar_password) {
       if (!this.empleado.password.trim()) {
         this.errores.password = 'Contraseña es requerida';
-      } else if (this.empleado.password.length < 6) {
-        this.errores.password = 'Contraseña debe tener al menos 6 caracteres';
+      } else if (!validEmployeePassword(this.empleado.password)) {
+        this.errores.password = 'Usa de 8 a 128 caracteres con mayúscula, minúscula, número y símbolo.';
       }
 
       if (this.empleado.password !== this.empleado.confirm_password) {

@@ -1,5 +1,5 @@
 const pool = require('../db/pool');
-const bcrypt = require('bcryptjs');
+const passwords = require('../services/passwords');
 
 const listarClientes = async (req, res) => {
     try {
@@ -236,35 +236,31 @@ const cambiarPassword = async (req, res) => {
     try {
         const { id } = req.params;
         const { currentPassword, newPassword } = req.body;
-        if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' ||
-            newPassword.length < 8 || Buffer.byteLength(newPassword) > 72) {
-            return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres y como máximo 72 bytes' });
+        if (typeof currentPassword !== 'string' || !passwords.valid(newPassword)) {
+            return res.status(400).json({ error: passwords.message });
         }
-
-        const client = await pool.connect();
 
         // Verificar contraseña actual
         const userQuery = 'SELECT password FROM usuario WHERE usuarioid = $1';
-        const userResult = await client.query(userQuery, [id]);
+        const userResult = await pool.query(userQuery, [id]);
 
         if (userResult.rows.length === 0) {
-            client.release();
             return res.status(404).json({ error: 'Usuario no encontrado' });
         }
 
-        const validPassword = await bcrypt.compare(currentPassword, userResult.rows[0].password);
+        const validPassword = await passwords.verify(currentPassword, userResult.rows[0].password);
         if (!validPassword) {
-            client.release();
             return res.status(400).json({ error: 'Contraseña actual incorrecta' });
         }
 
         // Actualizar contraseña
-        const hashedPassword = await bcrypt.hash(newPassword, 10);
-        const updateQuery = 'UPDATE usuario SET password = $1 WHERE usuarioid = $2';
-        await client.query(updateQuery, [hashedPassword, id]);
+        const hashedPassword = await passwords.hash(newPassword);
+        const updateQuery = 'UPDATE usuario SET password = $1 WHERE usuarioid = $2 AND password = $3';
+        const changed = await pool.query(updateQuery, [hashedPassword,id,userResult.rows[0].password]);
+        if (!changed.rowCount) return res.status(409).json({ error: 'Vuelve a iniciar sesión' });
         require('../middlewares/session').revokeUser(req.user.id);
+        require('../services/securityNotice')(req.user,'Se cambió tu contraseña');
 
-        client.release();
         res.status(200).json({ message: 'Contraseña actualizada con éxito' });
     } catch (err) {
 

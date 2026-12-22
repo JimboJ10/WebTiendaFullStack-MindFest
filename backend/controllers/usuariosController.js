@@ -1,7 +1,6 @@
 const pool = require('../db/pool');
-const bcrypt = require('bcryptjs');
+const passwords = require('../services/passwords');
 const { solicitarRestablecimiento, restablecerPassword } = require('./recovery')('tienda');
-const saltRounds = 10;
 
 const listarUsuariosConRoles = async(req, res) => {
     try {
@@ -26,13 +25,13 @@ const registerUserAdmin = async(req, res) => {
     const { dni, nombres, apellidos, email, pais, password, telefono, fNacimiento, genero } = req.body;
 
     if (typeof email !== 'string' || !email.trim() || email.length > 100 ||
-        typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) {
-        return res.status(400).json({ error: 'Revisa el correo y la contraseña (mínimo 8 caracteres, máximo 72 bytes)' });
+        !passwords.valid(password)) {
+        return res.status(400).json({ error: 'Revisa tu correo. ' + passwords.message });
     }
 
     let client;
     try {
-        const hashedPassword = await bcrypt.hash(password, saltRounds);
+        const hashedPassword = await passwords.hash(password);
 
         client = await pool.connect();
         await client.query('BEGIN');
@@ -87,13 +86,13 @@ const registerUser = async(req, res) => {
     const { dni, nombres, apellidos, email, pais, password, telefono, fNacimiento, genero } = req.body;
 
     if (typeof email !== 'string' || !email.trim() || email.length > 100 ||
-        typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) {
-        return res.status(400).json({ error: 'Revisa el correo y la contraseña (mínimo 8 caracteres, máximo 72 bytes)' });
+        !passwords.valid(password)) {
+        return res.status(400).json({ error: 'Revisa tu correo. ' + passwords.message });
     }
 
     let client;
     try {
-        const hashedPassword = await bcrypt.hash(password, saltRounds);
+        const hashedPassword = await passwords.hash(password);
 
         client = await pool.connect();
         await client.query('BEGIN');

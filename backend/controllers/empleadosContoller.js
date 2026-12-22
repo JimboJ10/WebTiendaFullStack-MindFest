@@ -1,5 +1,5 @@
 const pool = require('../db/pool');
-const bcrypt = require('bcryptjs');
+const passwords = require('../services/passwords');
 
 // ======================== GESTIÓN DE EMPLEADOS ========================
 
@@ -231,6 +231,7 @@ const obtenerEmpleado = async (req, res) => {
 
 // Crear nuevo empleado
 const crearEmpleado = async (req, res) => {
+    if (!passwords.valid(req.body.password)) return res.status(400).json({ error: passwords.message });
     const client = await pool.connect();
     
     try {
@@ -310,7 +311,7 @@ const crearEmpleado = async (req, res) => {
         }
         
         // Encriptar contraseña
-        const passwordHash = await bcrypt.hash(password, 10);
+        const passwordHash = await passwords.hash(password);
         
         // 1. Crear usuario
         const usuarioResult = await client.query(`
@@ -417,6 +418,7 @@ const crearEmpleado = async (req, res) => {
 
 // Actualizar empleado
 const actualizarEmpleado = async (req, res) => {
+    if (req.body.password && !passwords.valid(req.body.password)) return res.status(400).json({ error: passwords.message });
     const client = await pool.connect();
     
     try {
@@ -519,7 +521,7 @@ const actualizarEmpleado = async (req, res) => {
         
         // Si se proporciona nueva contraseña
         if (password && password.trim() !== '') {
-            const passwordHash = await bcrypt.hash(password, 10);
+            const passwordHash = await passwords.hash(password);
             updateUserQuery = `
                 UPDATE usuario SET
                     dni = $1, nombres = $2, apellidos = $3, email = $4,
@@ -648,10 +650,12 @@ const actualizarEmpleado = async (req, res) => {
         `, [id, usuarioid_registro, 'Actualizar empleado', 'empleados', detalleActividad]);
         
         await client.query('COMMIT');
-        
-        // ======================= RESPUESTA =======================
-        
-        res.status(200).json({ 
+        if (password) {
+            require('../middlewares/session').revokeUser(usuarioid);
+            require('../services/securityNotice')({ email },'Se actualizó tu contraseña de empleado');
+        }
+
+        res.status(200).json({
             message: 'Empleado actualizado exitosamente',
             estado_sincronizado: {
                 empleado_estado: estado_empleado,

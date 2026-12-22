@@ -7,22 +7,22 @@
         <div class="card">
           <div class="card-body text-center">
             <h3 class="mb-4">Verificación de dos factores</h3>
-            <p>Por favor ingresa el código de 6 dígitos de tu aplicación autenticadora</p>
+            <p>Ingresa los 6 dígitos del autenticador o un código de recuperación de 20 caracteres.</p>
             
             <div class="form-group">
               <input 
                 type="text" 
                 class="form-control text-center" 
                 [(ngModel)]="twoFactorCode"
-                maxlength="6"
-                pattern="[0-9]*"
+                maxlength="20"
+                autocomplete="one-time-code"
                 placeholder="000000"
                 autofocus>
             </div>
 
             <button 
               class="btn btn-primary"
-              [disabled]="twoFactorCode.length !== 6"
+              [disabled]="!codigoValido"
               (click)="verifyCode()">
               Verificar
             </button>

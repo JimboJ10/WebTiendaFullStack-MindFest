@@ -84,6 +84,10 @@ export class LoginComponent implements OnInit {
     });
 
     // ✅ Redirigir según el rol del usuario
+    if (response.usuario.requiresEnrollment) {
+      this.router.navigate(['/panel/configuracion-2fa']);
+      return;
+    }
     const userRole = response.usuario.rol;
     if (userRole === 'Admin') {
       this.router.navigate(['/dashboard']);

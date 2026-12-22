@@ -6,6 +6,7 @@ import { GLOBAL } from './services/GLOBAL';
 const api = new URL(GLOBAL.url);
 const headers = { 'X-MindFest': 'admin' };
 interface Profile {
+  requiresEnrollment?: boolean;
   usuarioid: number;
   nombres: string;
   apellidos: string;
@@ -77,6 +78,9 @@ export class AuthInterceptor implements HttpInterceptor {
     const login = ['/login', '/login-cliente'].includes(url.pathname);
     return next.handle(request).pipe(tap({
       next: event => {
+        if (url.pathname === '/2fa/cambiar-estado' && event instanceof HttpResponse && event.body?.success && user) {
+          user.requiresEnrollment = false;
+        }
         if (login && event instanceof HttpResponse && event.body?.success) remember(event.body.usuario);
       },
       error: err => {

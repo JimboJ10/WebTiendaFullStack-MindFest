@@ -1,4 +1,4 @@
-import { sessionMarker } from '../../../auth.interceptor';
+import { sessionMarker, sessionProfile } from '../../../auth.interceptor';
 import { Component, OnInit, OnDestroy, EventEmitter, Output } from '@angular/core';
 import { AlertasService } from '../../../services/alertas.service';
 import { Router, NavigationEnd } from '@angular/router';
@@ -58,7 +58,7 @@ export class AlertasFlotantesComponent implements OnInit, OnDestroy {
     const rutasPublicas = ['/login', '/verificacion-2fa'];
     const esRutaPublica = rutasPublicas.some(ruta => rutaActual.includes(ruta));
     
-    this.mostrar_alertas = !!(token && !esRutaPublica);
+    this.mostrar_alertas = !!(token && !esRutaPublica && !sessionProfile().requiresEnrollment);
 
 
   }

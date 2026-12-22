@@ -43,6 +43,32 @@
   </div>
 
   <button type="button" class="btn btn-outline-danger btn-block my-3" (click)="cerrarTodas()">Cerrar sesión en todos los dispositivos</button>
+  <details class="mb-3 border rounded p-3">
+    <summary>Sesiones abiertas ({{ sesiones.length }})</summary>
+    <div *ngFor="let sesion of sesiones" class="border-top py-2 mt-2" style="overflow-wrap:anywhere">
+      <strong>{{ sesion.current ? 'Esta sesión' : 'Otra sesión' }}</strong> · {{ sesion.createdAt | date:'short' }}
+      <small class="d-block text-muted">{{ sesion.agent }}</small>
+      <button *ngIf="!sesion.current" type="button" class="btn btn-sm btn-outline-danger mt-2"
+              (click)="cerrarSesion(sesion.id)">Cerrar esta sesión</button>
+    </div>
+  </details>
+  <section *ngIf="respaldos.length" class="alert alert-success" role="status">
+    <h5>Guarda tus códigos de recuperación</h5>
+    <p>Se muestran una sola vez. Guarda cada código en un lugar seguro. Cada uno sirve para un único acceso.</p>
+    <div *ngFor="let codigo of respaldos"><code style="color:inherit;overflow-wrap:anywhere">{{ codigo }}</code></div>
+    <button type="button" class="btn btn-sm btn-primary mt-3" (click)="respaldos = []">Ya los guardé</button>
+  </section>
+  <div *ngIf="(paso_actual === 1 || paso_actual === 4) && !respaldos.length" class="border rounded p-3 mb-3">
+    <p *ngIf="obligatorio">El panel requiere autenticación en dos pasos. Configúrala para continuar.</p>
+    <label for="clave-factor">Confirma tu contraseña para modificar el segundo factor</label>
+    <input id="clave-factor" class="form-control" type="password" autocomplete="current-password" [(ngModel)]="passwordActual">
+    <div *ngIf="estado_2fa_actual" class="mt-2">
+      <label for="actual-factor">Nuevo código de tu autenticador o código de recuperación</label>
+      <input id="actual-factor" class="form-control" maxlength="20" autocomplete="one-time-code" [(ngModel)]="codigoActual">
+      <button type="button" class="btn btn-outline-primary mt-2" [disabled]="!passwordActual || !codigoActual"
+              (click)="iniciar_configuracion_2fa()">Cambiar autenticador y renovar códigos</button>
+    </div>
+  </div>
   <!-- ======================== CONTENIDO PRINCIPAL ======================== -->
   <div class="row">
     <div class="col-lg-10 mx-auto">
@@ -290,9 +316,9 @@
                   Volver al Dashboard
                 </button>
                 <button 
-                  class="btn btn-outline-danger"
+                  class="btn btn-outline-danger" *ngIf="!obligatorio && !respaldos.length"
                   (click)="desactivar_2fa()"
-                  [disabled]="loading">
+                  [disabled]="loading || !passwordActual || !codigoActual">
                   <i class="fas fa-shield-slash me-2"></i>
                   <span *ngIf="!loading">Desactivar 2FA</span>
                   <span *ngIf="loading">

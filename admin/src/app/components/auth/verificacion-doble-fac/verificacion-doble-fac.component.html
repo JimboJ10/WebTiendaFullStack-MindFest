@@ -20,7 +20,7 @@
               <i class="fas fa-user-circle fa-2x text-muted"></i>
             </div>
             <h6 class="text-muted mb-1">{{ email }}</h6>
-            <p class="small text-muted mb-0">Código de 6 dígitos</p>
+            <p class="small text-muted mb-0">6 dígitos o un código de recuperación de 20 caracteres</p>
           </div>
 
           <!-- Formulario de verificación compacto -->
@@ -34,23 +34,12 @@
                 name="codigo_2fa"
                 class="form-control form-control-lg text-center codigo-input-compact"
                 [(ngModel)]="codigo_2fa"
-                (input)="on_codigo_change()"
-                (keypress)="solo_numeros($event)"
-                placeholder="000000"
-                maxlength="6"
-                autocomplete="off"
+                placeholder="Código"
+                maxlength="20"
+                autocomplete="one-time-code"
                 [disabled]="loading"
                 required>
               
-              <!-- Progress bar más sutil -->
-              <div class="codigo-progress-compact mt-2">
-                <div class="progress">
-                  <div 
-                    class="progress-bar bg-success" 
-                    [style.width.%]="(codigo_2fa.length / 6) * 100">
-                  </div>
-                </div>
-              </div>
             </div>
 
             <!-- Botón de verificación -->
@@ -58,7 +47,7 @@
               <button 
                 type="submit" 
                 class="btn btn-primary btn-lg compact-btn"
-                [disabled]="loading || codigo_2fa.length !== 6">
+                [disabled]="loading || !codigoValido">
                 <span *ngIf="!loading">
                   <i class="fas fa-check me-2"></i>
                   Verificar Código

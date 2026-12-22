@@ -86,10 +86,11 @@ async function start() {
             OR NOT has_column_privilege('seguridad.eventos', 'metodo', 'INSERT') AS unsafe
         FROM pg_roles WHERE rolname = current_user`);
     if (rows[0]?.unsafe !== false) throw new Error('Permisos de base de datos inválidos');
+    await require('./services/factor').initialize();
     server.listen(port, process.env.API_HOST || undefined, () => console.log('Puerto ==> ', port));
 }
 
 start().catch(() => {
-    console.error('Comprueba la conexión, los permisos y las migraciones db/security.sql y db/checkout.sql');
+    console.error('Comprueba la conexión, los permisos y MFA_ENCRYPTION_KEY y las migraciones de db (security, checkout, identity)');
     process.exit(1);
 });

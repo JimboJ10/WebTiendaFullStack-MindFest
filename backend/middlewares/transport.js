@@ -58,7 +58,7 @@ function protectedSocket(server) {
     io.use(async (socket, next) => {
         try {
             const session = await current(socket.request, false);
-            if (!session || socket.conn.readyState !== 'open') return next(new Error('Sesión inválida'));
+            if (!session || session.user.requiresEnrollment || socket.conn.readyState !== 'open') return next(new Error('Sesión inválida'));
             const { connections } = session.state;
             if (connections.size >= 8) return next(new Error('Demasiadas conexiones'));
             const disconnect = () => socket.disconnect(true);

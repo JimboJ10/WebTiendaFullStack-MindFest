@@ -1,3 +1,4 @@
+import { validEmployeePassword } from '../../../services/employee-password';
 import { sessionMarker } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
@@ -231,10 +232,11 @@ export class CreateEmpleadosComponent implements OnInit {
 
   generar_password_temporal() {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@$';
-    let password = '';
-    for (let i = 0; i < 8; i++) {
-      password += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
+    let password: string;
+    do {
+      const bytes = crypto.getRandomValues(new Uint8Array(20));
+      password = Array.from(bytes, b => chars[b % chars.length]).join('');
+    } while (!validEmployeePassword(password));
     this.empleado.password = password;
     this.empleado.confirm_password = password;
   }
@@ -265,8 +267,8 @@ export class CreateEmpleadosComponent implements OnInit {
 
     if (!this.empleado.password.trim()) {
       this.errores.password = 'Contraseña es requerida';
-    } else if (this.empleado.password.length < 6) {
-      this.errores.password = 'Contraseña debe tener al menos 6 caracteres';
+    } else if (!validEmployeePassword(this.empleado.password)) {
+      this.errores.password = 'Usa de 8 a 128 caracteres con mayúscula, minúscula, número y símbolo.';
     }
 
     if (this.empleado.password !== this.empleado.confirm_password) {

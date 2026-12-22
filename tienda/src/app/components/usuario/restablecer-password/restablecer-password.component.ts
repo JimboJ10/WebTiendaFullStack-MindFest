@@ -1,3 +1,4 @@
+import { validPassword } from '../../../services/password-policy';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ClienteService } from '../../../services/cliente.service';
@@ -24,8 +25,7 @@ export class RestablecerPasswordComponent implements OnInit{
   ) { }
 
   validarPassword(password: string): boolean {
-    const regex = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]*$/;
-    return regex.test(password);
+    return validPassword(password);
   }
 
   ngOnInit() {
@@ -43,7 +43,7 @@ export class RestablecerPasswordComponent implements OnInit{
         color: '#FFF',
         class: 'text-danger',
         position: 'topRight',
-        message: 'La contraseña debe tener una mayúscula, números y al menos un carácter especial (@$!%*?&)'
+        message: 'Usa de 8 a 128 caracteres con mayúscula, minúscula, número y símbolo.'
       });
       return;
     }
