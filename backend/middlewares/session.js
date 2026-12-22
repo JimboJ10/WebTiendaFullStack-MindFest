@@ -150,11 +150,12 @@ function start(req, res, user) {
     });
     sessions.set(id, {
         connections: new Set(),
-        app, userId: user.usuarioid, version: version(user),
+        app, userId: user.usuarioid, role: user.rol, version: version(user),
         expires: Date.now() + ttl, idleUntil: Date.now() + (app === 'admin' ? 30 : 120) * minute
     });
     res.cookie(cookieName(app, 'session'), token, { ...options, maxAge: ttl });
-    return res.json({ success: true, usuario: profile(user) });
+    req.user = profile(user);
+    return res.json({ success: true, usuario: req.user });
 }
 
 const dummy = bcrypt.hashSync(randomId(), bcrypt.genSaltSync(10));
@@ -209,7 +210,10 @@ function login(app) {
 
 function logout(req, res) {
     const app = req.audience;
-    drop(currentId(req, app));
+    const id = currentId(req, app);
+    const state = sessions.get(id);
+    if (state) req.user = { id: state.userId, rol: state.role };
+    drop(id);
     challenges.delete(readCookie(req, cookieName(app, 'challenge')));
     for (const type of ['session', 'challenge']) res.clearCookie(cookieName(app, type), options);
     res.sendStatus(204);

@@ -8,8 +8,8 @@ function permit(...roles) {
         try {
             const session = await current(req);
             if (!session) return res.status(401).json({ error: 'Inicia sesión nuevamente' });
-            if (!roles.includes(session.user.rol)) return denied(res);
             req.user = session.user;
+            if (!roles.includes(req.user.rol)) return denied(res);
             req.sessionState = session.state;
             next();
         } catch (err) { next(err); }

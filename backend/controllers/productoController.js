@@ -1,14 +1,12 @@
 const pool = require('../db/pool');
-const fs = require('fs');
-const path = require('path');
+const { saveCover, discardCover, obtenerPortada } = require('../middlewares/uploadsMiddleware');
 
 const registrarProducto = async (req, res) => {
-    const client = await pool.connect();
-    
+    let client, portada;
     try {
         const { titulo, precio, stock, categoria, descripcion, contenido, proveedor } = req.body;
         
-        if (!req.files || !req.files.portada) {
+        if (!req.cover) {
             return res.status(400).json({ error: 'No se subió la imagen de portada' });
         }
 
@@ -16,7 +14,8 @@ const registrarProducto = async (req, res) => {
             return res.status(400).json({ error: 'Debe seleccionar un proveedor' });
         }
 
-        const portada = req.files.portada.path.split('\\').join('/');
+        portada = await saveCover(req.cover);
+        client = await pool.connect();
 
         await client.query('BEGIN');
 
@@ -45,6 +44,8 @@ const registrarProducto = async (req, res) => {
         );
 
         await client.query('COMMIT');
+        portada = null;
+        res.locals.auditResource = productoid;
 
         res.status(201).json({
             message: 'Producto registrado exitosamente',
@@ -54,11 +55,12 @@ const registrarProducto = async (req, res) => {
         });
 
     } catch (err) {
-        await client.query('ROLLBACK');
+        if (client) await client.query('ROLLBACK').catch(() => {});
         console.error('Error al registrar producto:');
         res.status(500).json({ error: 'Error en el servidor' });
     } finally {
-        client.release();
+        client?.release();
+        if (portada) await discardCover(portada);
     }
 };
 
@@ -104,13 +106,6 @@ const listarProductos = async (req, res) => {
     }
 };
 
-const obtenerPortada = (req, res) => {
-    const file = req.params.portada;
-    if (/[\\/]/.test(file) || file.startsWith('.')) return res.sendStatus(404);
-    res.sendFile(file, { root: path.resolve('uploads/productos'), dotfiles: 'deny' },
-        err => { if (err && !res.headersSent) res.sendStatus(404); });
-};
-
 const obtenerProducto = async (req, res) => {
     try {
         const { id } = req.params;
@@ -145,53 +140,47 @@ const obtenerProducto = async (req, res) => {
 };
 
 const actualizarProducto = async (req, res) => {
+    let client, portada, previous;
     try {
         const { id } = req.params;
         const { titulo, precio, stock, categoria, descripcion, contenido } = req.body;
-        
-        let portada = '';
-        if (req.files && req.files.portada) {
-            portada = req.files.portada.path.split('\\').join('/');
-        } else {
-            const existingProduct = await pool.query('SELECT portada FROM producto WHERE productoid = $1', [id]);
-            if (existingProduct.rows.length === 0) {
-                return res.status(404).json({ error: 'Producto no encontrado' });
-            }
-            portada = existingProduct.rows[0].portada;
+        if (req.cover) portada = await saveCover(req.cover);
+        client = await pool.connect();
+        await client.query('BEGIN');
+        const existing = await client.query('SELECT portada FROM producto WHERE productoid = $1 FOR UPDATE', [id]);
+        if (!existing.rowCount) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ error: 'Producto no encontrado' });
         }
-
-        // CORREGIDO: Query directo sin función
-        await pool.query(
-            `UPDATE producto SET 
-                titulo = $2, 
-                precio = $3, 
-                stock = $4, 
-                categoriaid = $5, 
-                descripcion = $6, 
-                contenido = $7, 
-                portada = $8 
-            WHERE productoid = $1`,
+        await client.query(
+            'UPDATE producto SET titulo=$2, precio=$3, stock=$4, categoriaid=$5, descripcion=$6, ' +
+            'contenido=$7, portada=COALESCE($8, portada) WHERE productoid=$1',
             [id, titulo, precio, stock, categoria, descripcion, contenido, portada]
         );
-
+        await client.query('COMMIT');
+        if (portada) previous = existing.rows[0].portada;
+        portada = null;
         res.status(200).json({ message: 'Producto actualizado correctamente' });
     } catch (err) {
-        console.error('Error en actualizarProducto:');
+        if (client) await client.query('ROLLBACK').catch(() => {});
         res.status(500).json({ error: 'Error en el servidor' });
+    } finally {
+        client?.release();
+        await discardCover(portada || previous);
     }
 };
 
 const eliminarProducto = async (req, res) => {
-    const client = await pool.connect(); // Usar transacción para seguridad
-    
+    let client, removed;
     try {
+        client = await pool.connect();
         const { id } = req.params;
 
         await client.query('BEGIN'); // Iniciar transacción
 
         // Verificar que el producto existe
         const existingProduct = await client.query(
-            'SELECT portada FROM producto WHERE productoid = $1', 
+            'SELECT portada FROM producto WHERE productoid = $1 FOR UPDATE',
             [id]
         );
         
@@ -266,14 +255,7 @@ const eliminarProducto = async (req, res) => {
 
         await client.query('COMMIT'); // Confirmar transacción
 
-        // Eliminar la imagen del servidor si existe
-        try {
-            if (portada && fs.existsSync(path.resolve(portada))) {
-                fs.unlinkSync(path.resolve(portada));
-            }
-        } catch (fsError) {
-
-        }
+        removed = portada;
 
         res.status(200).json({ 
             message: 'Producto eliminado correctamente',
@@ -281,7 +263,7 @@ const eliminarProducto = async (req, res) => {
         });
 
     } catch (err) {
-        await client.query('ROLLBACK'); // Revertir transacción en caso de error
+        if (client) await client.query('ROLLBACK').catch(() => {});
         console.error('Error en eliminarProducto:');
         
         // Mensaje de error más específico según el tipo de error
@@ -295,7 +277,8 @@ const eliminarProducto = async (req, res) => {
         
         res.status(500).json({ error: mensajeError });
     } finally {
-        client.release(); // Liberar conexión
+        client?.release();
+        if (removed) await discardCover(removed);
     }
 };
 

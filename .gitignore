@@ -25,3 +25,4 @@ backend/uploads/exports/*.pdf
 Thumbs.db
 .vscode/
 .idea/
+backend/uploads/productos/*.webp

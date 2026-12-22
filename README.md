@@ -26,9 +26,9 @@ WebTienda/
 
 ## Requisitos
 
-- Node.js 18 o superior
+- Node.js 22 para ejecutar la API y sus pruebas
 - npm
-- PostgreSQL
+- PostgreSQL 14 o superior. Se ha probado con PostgreSQL 16.
 
 ## Configuración local
 
@@ -36,15 +36,17 @@ WebTienda/
 
 1. Entra a `backend/`.
 2. Crea tu archivo `.env` a partir de `.env.example`.
-3. Instala dependencias con `npm install`.
-4. Arranca el servidor con `npm start`.
+3. Instala dependencias con `npm ci`, incluidas las dependencias opcionales de Sharp para tu plataforma.
+4. Aplica la [migración de permisos y auditoría](#permisos-y-auditoría) en la base de la aplicación y configura la cuenta de la API.
+5. Arranca el servidor con `npm start`.
 
 Variables esperadas en el backend:
 
 ```env
 PORT=3000
 DB_HOST=
-DB_USER=
+DB_USER=mindfest_api
+DB_SSL=false
 DB_PASSWORD=
 DB_DATABASE=
 DB_PORT=5432
@@ -106,6 +108,30 @@ Este repositorio está organizado para mostrar de forma clara la lógica complet
 - `POST /logout` cierra la sesión actual. `POST /logout-all` cierra todas las sesiones de la cuenta. El panel permite hasta 8 horas por sesión y 30 minutos sin solicitudes autenticadas. La tienda permite 24 horas y 2 horas respectivamente. Las consultas automáticas también cuentan como actividad.
 - El registro de sesiones, desafíos y contadores reside en memoria en un único proceso. Reiniciar la API cierra las sesiones y reinicia los contadores. Para varias instancias se necesita un almacén compartido con caducidad y operaciones atómicas.
 - Los enlaces de recuperación caducan a los 30 minutos y se invalidan tras cambiar la contraseña. El envío requiere credenciales de correo válidas. Las pruebas no necesitan SMTP ni una base de datos real.
+
+### Permisos y auditoría
+
+La API necesita el esquema de negocio ya restaurado. La migración [db/security.sql](backend/db/security.sql) agrega permisos, tablas de auditoría y disparadores. Antes de aplicarla en otro entorno, conserva una copia de la base y revisa los roles existentes. Los roles son comunes a todo el clúster PostgreSQL. Usa un clúster dedicado o nombres distintos por entorno.
+
+1. Desde `backend/`, ejecuta `psql -X -v ON_ERROR_STOP=1 -h localhost -p 5432 -U propietario -d base_tienda -f db/security.sql`. Sustituye host, puerto, usuario y base por los tuyos. El propietario debe poder crear roles y administrar los objetos. La migración se puede repetir.
+2. En una sesión de `psql` con el administrador de la base, crea una cuenta exclusiva para el backend una sola vez. Usa el comando interactivo para asignar la contraseña.
+
+```sql
+CREATE ROLE mindfest_api LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS IN ROLE mindfest_app;
+\password mindfest_api
+```
+
+3. Guarda el usuario y la contraseña en `backend/.env`. Activa `DB_SSL=true` para conexiones con TLS y certificado verificable. La cuenta de la API solo debe heredar `mindfest_app`. Reserva `mindfest_reports` para consultas de ventas y productos con columnas limitadas, y `mindfest_backup` para copias de lectura con acceso a datos sensibles. Ambos son roles sin inicio de sesión.
+4. Ejecuta `psql -X -v ON_ERROR_STOP=1 -h localhost -p 5432 -U mindfest_api -d base_tienda -f db/check-security.sql` con tus parámetros de conexión. Esta comprobación revierte la escritura de prueba. Si el esquema público heredó permisos de creación para todos, revisa los permisos de `PUBLIC` con el responsable de la base antes de cambiarlos. La API rechaza el arranque si falta la migración o detecta privilegios administrativos.
+5. Al agregar tablas o acciones, concede solo los permisos necesarios y vuelve a probar con la cuenta limitada. Para volver a una versión anterior del backend, conserva el historial y la cuenta limitada. Evita eliminar roles compartidos o tablas de auditoría durante la reversión.
+
+El propietario puede consultar las dos bitácoras en el esquema `seguridad`. La API agrega a `eventos` las escrituras, lecturas administrativas y errores de rutas identificadas, salvo las respuestas 429. Registra plantilla, estado, actor y recurso cuando se conocen. Omite cuerpos, cookies, parámetros privados y consultas. Este registro HTTP es asíncrono. Si falla, se avisa en la consola de la API. En `cambios`, los disparadores registran la tabla, operación, identificador, cuenta de conexión y hora de cambios críticos dentro de la transacción. Para conservar la trazabilidad, restringe el acceso de lectura y define la retención y las copias según tu entorno.
+
+### Límites, cabeceras y archivos
+
+- La API admite hasta 600 solicitudes y 120 escrituras por minuto por IP. Se mantienen límites adicionales por operación. Socket.IO admite 60 aperturas por minuto por IP y 8 conexiones simultáneas por sesión. Las salas se asignan según la sesión y los clientes solo reciben notificaciones. Los límites se aplican por proceso. Si hay un proxy inverso, configura los límites también en el proxy y valida la IP de origen antes de delegar su identificación.
+- Helmet protege las respuestas de la API. Las páginas Angular requieren sus propias cabeceras en el servidor web que las publica. CORS admite los dos orígenes configurados. La política de recursos exige que las aplicaciones y sus imágenes pertenezcan al mismo sitio.
+- Las portadas admiten JPEG, PNG, GIF y WebP de hasta 4 MiB, 24 millones de píxeles en total y 150 cuadros. La API comprueba y recodifica las imágenes nuevas como WebP con nombre aleatorio. Al reemplazar o eliminar una portada, solo retira archivos generados por este flujo que ya no tengan referencias. Mantén `backend/uploads/productos` en un volumen persistente con copia de seguridad. Se conservan las portadas anteriores.
 
 ### Verificación
 

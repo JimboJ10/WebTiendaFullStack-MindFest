@@ -5,11 +5,10 @@ const { registrarProducto, listarProductos, obtenerPortada, actualizarProducto, 
     obtenerReviewProductoPublico, buscarProductos, obtenerProducto, obtenerProveedoresActivos, verificar_stock_minimo
 } = require('../controllers/productoController');
 const { authMiddleware, purchasing } = require('../middlewares/authMiddleware');
-const multiparty = require('connect-multiparty');
-const path = multiparty({ uploadDir: './uploads/productos' });
+const { uploadCover } = require('../middlewares/uploadsMiddleware');
 
 // Ruta endpoint para registrar producto
-router.post('/registrar_producto', authMiddleware, path, registrarProducto);
+router.post('/registrar_producto', authMiddleware, uploadCover, registrarProducto);
 
 // Ruta endpoint para listar productos
 router.get('/listar_productos', purchasing, listarProductos);
@@ -23,7 +22,7 @@ router.get('/obtener_portada/:portada', obtenerPortada);
 router.get('/obtener_producto/:id', obtenerProducto);
 
 // Ruta para actualizar un producto
-router.put('/actuaizar_producto/:id', authMiddleware, path, actualizarProducto);
+router.put('/actuaizar_producto/:id', authMiddleware, uploadCover, actualizarProducto);
 
 // Ruta para eliminar un producto
 router.delete('/eliminar_producto/:id', authMiddleware, eliminarProducto);
