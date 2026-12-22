@@ -664,3 +664,10 @@ small {
 .resumen-icon-spacing {
   margin-right: 2rem !important; /* 32px de separación */
 }
+@media (min-width: 360px) and (max-width: 575.98px) {
+  .annual-metrics { margin-inline: -.375rem; }
+  .annual-metrics > div { flex: 0 0 50%; max-width: 50%; padding-inline: .375rem; }
+  .annual-metrics .card .card-body { padding: .75rem; }
+  .annual-metrics .card-title { font-size: .75rem; min-height: 2.4em; }
+  .annual-metrics .card-text { font-size: 1.18rem; overflow-wrap: anywhere; }
+}

@@ -86,8 +86,10 @@ export class AlertasService {
         nuevasAlertas.push(nuevaAlerta);
         this.alertasActivas.push(nuevaAlerta);
         
-        // Mostrar notificación toast
-        this.mostrar_notificacion_stock(producto);
+        // En pantallas pequeñas se consultan desde el botón de alertas.
+        if (window.matchMedia('(min-width: 992px) and (min-height: 600px)').matches) {
+          this.mostrar_notificacion_stock(producto);
+        }
       }
     });
     

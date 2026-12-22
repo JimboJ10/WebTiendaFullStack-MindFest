@@ -13,7 +13,6 @@ declare var iziToast: any;
 export class InicioComponent implements OnInit {
 
   productos: Array<any> = [];
-  productosFiltrados: Array<any> = [];
   url: string;
   productRatings: { [key: number]: number } = {};
 
@@ -32,8 +31,6 @@ export class InicioComponent implements OnInit {
     this._productoService.listarProductos().subscribe(
       response => {
         this.productos = response;
-        this.productosFiltrados = [...this.productos, ...this.productos, ...this.productos];
-        document.documentElement.style.setProperty('--product-count', this.productos.length.toString());
         
         // Cargar ratings para cada producto
         this.productos.forEach(producto => {

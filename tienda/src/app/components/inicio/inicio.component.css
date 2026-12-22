@@ -1,6 +1,6 @@
 /* Estilos base */
 .logo {
-  background: linear-gradient(to right, #1073BA 0%, #00DA55 100%);
+  background: linear-gradient(to right, #60ccff 0%, #64ffae 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -36,7 +36,10 @@
 .cs-hero-slide {
   background-size: cover;
   background-position: center;
-  height: 90vh;
+  min-height: clamp(20rem, 55svh, 36rem);
+  padding-block: clamp(2rem, 6vw, 5rem);
+  background-color: #10182855;
+  background-blend-mode: multiply;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -45,7 +48,7 @@
 }
 
 .cs-hero-content {
-  padding-top: 12rem;
+  text-wrap: balance;
 }
 
 .cs-hero-title {
@@ -131,44 +134,32 @@
 
 /* Productos Destacados */
 .cs-featured-products {
-  padding: 4rem 0;
+  padding: clamp(1.5rem, 4vw, 3rem) 0;
   background-color: #f5f5f5;
 }
 
 .cs-section-title {
   text-align: center;
-  font-size: 2.5rem;
-  margin-bottom: 2rem;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  margin-bottom: .75rem;
 }
 
-/* Carrusel */
-.carousel {
-  position: relative;
-  width: 100%;
-  margin: 0 auto;
-  overflow: hidden;
-}
-
-.carousel-container {
-  width: 100%;
-  padding: 20px 0;
-}
-
-.carousel-track {
+.featured-track {
   display: flex;
-  gap: 20px;
-  animation: scroll 25s linear infinite;
-  /* Calculamos el ancho exacto basado en el número de productos */
-  width: fit-content;
+  justify-content: safe center;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 1rem .5rem;
+  overscroll-behavior-inline: contain;
 }
 
-.carousel-track:hover {
-  animation-play-state: paused;
-}
-
-/* Tarjetas de Productos */
 .cs-product-card {
-  min-width: 250px;
+  flex: 0 0 min(82%, 17rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
   background-color: white;
   border-radius: 8px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
@@ -186,18 +177,19 @@
 
 .cs-product-image {
   height: 200px;
-  object-fit: cover;
+  object-fit: contain;
   width: 100%;
 }
 
 .cs-product-title {
-  font-size: 1.5rem;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
   margin: 1rem 0;
 }
 
 .cs-product-price {
   font-size: 1.4rem;
-  margin-bottom: 1rem;
+  margin: auto auto 1rem;
   color: #000;
   font-weight: 700;
   position: relative;
@@ -238,38 +230,6 @@
   box-shadow: 0 4px 8px rgba(16, 115, 186, 0.3);
 }
 
-/* Efectos de desvanecimiento del carrusel */
-.carousel::before,
-.carousel::after {
-  content: "";
-  position: absolute;
-  width: 200px;
-  height: 100%;
-  z-index: 2;
-  top: 0;
-}
-
-.carousel::before {
-  left: 0;
-  background: linear-gradient(to right, #f5f5f5 0%, transparent 100%);
-}
-
-.carousel::after {
-  right: 0;
-  background: linear-gradient(to left, #f5f5f5 0%, transparent 100%);
-}
-
-/* Animaciones */
-@keyframes scroll {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    /* Movemos exactamente la distancia de un conjunto de productos */
-    transform: translateX(calc(-250px * var(--product-count)));
-  }
-}
-
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -281,95 +241,17 @@
   }
 }
 
-/* Responsive */
-@media screen and (max-width: 992px) {
-  .cs-product-price {
-    font-size: 1.3rem;
-  }
-  
-  .cs-product-btn {
-    padding: 0.7rem 1.3rem;
-    font-size: 0.9rem;
-  }
+@media (max-width: 767.98px) {
+  .cs-hero-content .animated { animation: none; }
+  .cs-hero-title { font-size: clamp(1.75rem, 7vw, 2.5rem); }
+  .cs-hero-subtitle { font-size: 1rem; }
+  .cs-hero-btn { padding: .75rem 1.25rem; font-size: 1rem; }
+  .cs-product-image { height: 10rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animated { animation: none; }
 }
 
-@media screen and (max-width: 768px) {
-  .cs-product-card {
-    min-width: 200px;
-  }
-
-  .cs-product-price {
-    font-size: 1.2rem;
-  }
-
-  .cs-product-btn {
-    padding: 0.6rem 1.2rem;
-    font-size: 0.85rem;
-  }
-}
-
-@media screen and (max-width: 576px) {
-  .cs-product-card {
-    min-width: 160px;
-  }
-
-  .cs-product-price {
-    font-size: 1.1rem;
-  }
-
-  .cs-product-btn {
-    padding: 0.5rem 1rem;
-    font-size: 0.8rem;
-  }
-}
-
-@media screen and (max-width: 1200px) {
-  .cs-hero-title {
-    font-size: 2.5rem;
-  }
-
-  .cs-hero-btn {
-    font-size: 1rem;
-    padding: 0.8rem 1.5rem;
-  }
-}
-
-@media screen and (max-width: 992px) {
-  .cs-hero-title {
-    font-size: 2rem;
-  }
-
-  .cs-product-image {
-    height: 160px;
-  }
-}
-
-@media screen and (max-width: 768px) {
-  .carousel-track {
-    animation: scroll 20s linear infinite;
-  }
-
-  @keyframes scroll {
-    0% {
-      transform: translateX(0);
-    }
-    100% {
-      transform: translateX(calc(-180px * var(--product-count)));
-    }
-  }
-}
-
-@media screen and (max-width: 576px) {
-  .cs-hero-title {
-    font-size: 1.5rem;
-  }
-
-  .cs-product-card {
-    width: 180px;
-  }
-
-  .carousel::before,
-  .carousel::after {
-    width: 100px;
-  }
+@media (min-width: 768px) {
+  .service-list > div + div { border-left: 1px solid #e5e8ed; }
 }

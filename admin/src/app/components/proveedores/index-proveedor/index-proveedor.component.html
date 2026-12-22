@@ -76,25 +76,25 @@
     </div>
     <div class="card-header">
       <div class="row">
-        <div class="col-6">
+        <div class="col-12 col-md-6 mb-2 mb-md-0">
           <div class="input-group">
             <input class="form-control" type="text" placeholder="Buscar por nombre, email o contacto" 
                    [(ngModel)]="filtro" (keyup)="filtrar()">
             <div class="input-group-append">
-              <button class="btn btn-primary" type="button" (click)="filtrar()">
+              <button class="btn btn-primary" type="button" (click)="filtrar()" aria-label="Buscar proveedores">
                 <i class="fa fa-search"></i>
               </button>
             </div>
           </div>
         </div>
-        <div class="col-3">
+        <div class="col-12 col-sm-6 col-md-3 mb-2 mb-md-0">
           <select class="form-control" [(ngModel)]="estadoFiltro" (change)="filtrar()">
             <option value="">Todos los estados</option>
             <option value="Activo">Activo</option>
             <option value="Inactivo">Inactivo</option>
           </select>
         </div>
-        <div class="col-3">
+        <div class="col-12 col-sm-6 col-md-3 mb-2 mb-md-0">
           <button class="btn btn-success mr-2" type="button" (click)="resetear()">
             <i class="fa fa-reload"></i> Resetear
           </button>
@@ -110,6 +110,7 @@
         </div>
 
         <div *ngIf="!load_data">
+          <div class="table-responsive" tabindex="0" role="region" aria-label="Proveedores">
           <table class="table">
             <thead>
               <tr>
@@ -178,6 +179,7 @@
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
     </div>
     

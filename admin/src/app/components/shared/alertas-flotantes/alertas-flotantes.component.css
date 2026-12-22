@@ -345,3 +345,24 @@
 .alertas-lista::-webkit-scrollbar-thumb:hover {
   background: #a8a8a8;
 }
+.alertas-flotantes-container .alertas-panel {
+  max-height: calc(100dvh - 6rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 991.98px) {
+  .alertas-flotantes-container.posicion-inferior {
+    inset: 1rem 3.6rem auto auto;
+  }
+  .alertas-flotantes-container .alerta-boton-principal {
+    width: 44px;
+    height: 44px;
+    animation: none;
+    box-shadow: none;
+  }
+  .alertas-flotantes-container.posicion-inferior .alertas-panel {
+    position: fixed;
+    inset: 5rem .75rem auto auto;
+    width: min(24rem, calc(100vw - 1.5rem));
+  }
+}

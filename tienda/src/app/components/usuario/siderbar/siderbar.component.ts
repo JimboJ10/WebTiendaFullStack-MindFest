@@ -6,6 +6,7 @@ import { Component, OnInit } from '@angular/core';
   styleUrl: './siderbar.component.css'
 })
 export class SiderbarComponent implements OnInit {
+  accountOpen = false;
 
   nombres: string | null = null;
   email: string | null = null;

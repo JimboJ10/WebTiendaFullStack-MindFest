@@ -15,3 +15,13 @@
 .star-rating .fas.fa-star-half-alt {
   color: #ffc107;
 }
+body:has(#cart.show) { overflow: hidden; }
+.cs-page-wrapper :is(.col, .media-body, .card-body, .form-group) { min-width: 0; }
+.cs-page-wrapper :is(.breadcrumb, .pagination, .nav-tabs) { flex-wrap: wrap; }
+.cs-page-wrapper :is(.breadcrumb-item, .card-title, h1, h2, h3) { overflow-wrap: anywhere; }
+.cs-page-wrapper :is(video, iframe) { max-width: 100%; }
+@media (max-width: 991.98px) {
+  app-root :is(.form-control, .custom-select) { font-size: 1rem; }
+  app-root .btn-block { white-space: normal; line-height: 1.4; padding-block: .75rem; min-height: 44px; }
+  .cs-page-wrapper .modal-footer { flex-wrap: wrap; }
+}

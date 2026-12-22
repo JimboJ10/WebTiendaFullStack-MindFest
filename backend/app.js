@@ -78,6 +78,6 @@ app.use(require('./routes/empleados'));
 app.use(require('./routes/promocion'));
 app.use(require('./routes/configuracion'));
 
-server.listen(port, () => {
+server.listen(port, process.env.API_HOST || undefined, () => {
     console.log("Puerto ==> ", port);
 });

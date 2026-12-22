@@ -17,7 +17,7 @@
 
 <!-- Resumen por tipos de cuenta -->
 <div class="row mb-4" *ngIf="!load_data">
-    <div class="col" *ngFor="let tipo of tipos_cuenta">
+    <div class="col-6 col-sm-4 col-xl mb-2" *ngFor="let tipo of tipos_cuenta">
         <div class="card text-center" [ngClass]="getCardColorTipo(tipo)">
             <div class="card-body py-3">
                 <i [ngClass]="getIconoTipo(tipo)" class="fa-2x mb-2"></i>
@@ -42,7 +42,7 @@
     </div>
     <div class="card-body">
         <div class="row align-items-end">
-            <div class="col-lg-3">
+            <div class="col-sm-6 col-md-4 mb-2">
                 <label class="form-label text-primary">
                     <i class="fa fa-search"></i> Buscar cuenta
                 </label>
@@ -52,13 +52,13 @@
                            [(ngModel)]="filtro" 
                            (keyup.enter)="filtrar()">
                     <div class="input-group-append">
-                        <button class="btn btn-outline-secondary" type="button" (click)="filtrar()">
+                        <button class="btn btn-outline-secondary" aria-label="Buscar cuenta" type="button" (click)="filtrar()">
                             <i class="fa fa-search"></i>
                         </button>
                     </div>
                 </div>
             </div>
-            <div class="col-lg-2">
+            <div class="col-sm-6 col-md-4 mb-2">
                 <label class="form-label text-primary">
                     <i class="fa fa-tag"></i> Tipo de cuenta
                 </label>
@@ -71,7 +71,7 @@
                     <option value="Gasto">📉 Gastos</option>
                 </select>
             </div>
-            <div class="col-lg-2">
+            <div class="col-sm-6 col-md-4 mb-2">
                 <label class="form-label text-primary">
                     <i class="fa fa-layer-group"></i> Nivel
                 </label>
@@ -82,7 +82,7 @@
                     <option value="3">🔺 Nivel 3 (Cuenta)</option>
                 </select>
             </div>
-            <div class="col-lg-2">
+            <div class="col-sm-6 col-md-4 mb-2">
                 <label class="form-label text-primary">
                     <i class="fa fa-toggle-on"></i> Estado
                 </label>
@@ -92,7 +92,7 @@
                     <option value="Inactivo">❌ Inactivo</option>
                 </select>
             </div>
-            <div class="col-lg-3">
+            <div class="col-sm-6 col-md-8 mb-2">
                 <div class="btn-group w-100">
                     <button class="btn btn-primary" (click)="filtrar()">
                         <i class="fa fa-search"></i> Filtrar

@@ -1,0 +1,17 @@
+
+.admin-login {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #f3f6fc;
+}
+.login-panel {
+  width: min(100%, 27rem);
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  background: white;
+  border-radius: 1rem;
+  box-shadow: 0 10px 36px #1e3a8a14;
+}
+.login-brand { color: #234cb4; font-weight: 600; margin-bottom: .5rem; }

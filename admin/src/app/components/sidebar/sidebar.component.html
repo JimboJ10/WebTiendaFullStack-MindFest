@@ -1,8 +1,10 @@
 <header class="navbar navbar-expand navbar-light fixed-top navbar-box-shadow bg-light px-3 px-lg-4" data-scroll-header data-fixed-element>
   
-  <button class="navbar-toggler d-block d-lg-none mr-3 ml-auto" type="button" data-toggle="offcanvas" data-target="componentsNav">
+  <button class="navbar-toggler d-block d-lg-none" type="button" aria-label="Menú de administración"
+          aria-controls="componentsNav" [attr.aria-expanded]="menuOpen" (click)="menuOpen = !menuOpen">
     <span class="navbar-toggler-icon"></span>
   </button>
+  <strong class="d-lg-none ml-2">MindFest</strong>
   
   <ul class="navbar-nav ml-auto d-none d-lg-flex align-items-center">
     <!-- Saludo y nombre del usuario -->
@@ -73,14 +75,15 @@
   </ul>
   
   <!-- Versión móvil del usuario -->
-  <div class="d-lg-none ml-3">
+  <div class="d-lg-none ml-auto">
     <div class="user-avatar-sm">
       {{ obtener_iniciales() }}
     </div>
   </div>
 </header>
 
-<aside class="cs-offcanvas cs-offcanvas-expand sidebar-moderna" id="componentsNav">
+<div *ngIf="menuOpen" class="menu-backdrop" (click)="closeMenu()"></div>
+<aside [class.menu-open]="menuOpen" (click)="onMenuClick($event)" class="cs-offcanvas cs-offcanvas-expand sidebar-moderna" id="componentsNav">
     <!-- Header del sidebar con logo mejorado -->
     <div class="cs-offcanvas-cap d-none d-lg-block sidebar-header">
       <a class="navbar-brand py-3 d-flex align-items-center justify-content-center">
@@ -104,13 +107,14 @@
           <small class="text-muted">{{ usuario.rol }}</small>
         </div>
       </div>
-      <button class="close text-light" type="button" data-dismiss="offcanvas" aria-label="Close">
+      <button class="close text-light" type="button" aria-label="Cerrar menú">
         <span aria-hidden="true">&times;</span>
       </button>
     </div>
     
     <!-- Opciones de usuario en sidebar móvil -->
     <div class="d-flex d-lg-none align-items-center py-3 px-3 border-bottom border-light mobile-actions">
+      <a routerLink="/cambiar-password" class="btn btn-light btn-sm mr-2">Contraseña</a>
       <button class="btn btn-success btn-sm mr-2" 
               *ngIf="canAccess2FA()"
               (click)="ir_a_configuracion_2fa()">

@@ -9,11 +9,15 @@
             <h5 class="card-title mb-1">{{ nombres }}</h5>
             <p class="card-text text-muted mb-lg-0" href="mailto:support&#64;gmail.com">{{ email }}</p>
           </div>
-          <div id="account-menu" class="collapse d-lg-block">
+          <button type="button" class="btn btn-outline-primary d-lg-none btn-block" aria-controls="account-menu"
+                  [attr.aria-expanded]="accountOpen" (click)="accountOpen = !accountOpen">
+            {{ accountOpen ? 'Ocultar opciones' : 'Opciones de mi cuenta' }}
+          </button>
+          <div id="account-menu" class="collapse d-lg-block" [class.show]="accountOpen">
             <div class="list-group list-group-flush border-top">
-              <a [routerLink]="['/cuenta/perfil']" routerLinkActive="active"  class="list-group-item list-group-item-action d-flex align-items-center active">
+              <a [routerLink]="['/cuenta/perfil']" routerLinkActive="active"  class="list-group-item list-group-item-action d-flex align-items-center">
                 <i class="fas fa-user font-size-lg mr-2"></i>
-                <span>MI perfil</span>
+                <span>Mi perfil</span>
               </a>
               <a [routerLink]="['/cuenta/direcciones']" routerLinkActive="active"class="list-group-item list-group-item-action d-flex align-items-center">
                 <i class="fas fa-map-marker-alt font-size-lg mr-2"></i>
@@ -21,7 +25,7 @@
               </a>
               <a [routerLink]="['/cuenta/ordenes']" routerLinkActive="active"class="list-group-item list-group-item-action d-flex align-items-center">
                 <i class="fas fa-shopping-bag font-size-lg mr-2"></i>
-                <span>Mis ordenes</span>
+                <span>Mis órdenes</span>
               </a>
               <a [routerLink]="['/cuenta/reviews']" routerLinkActive="active"class="list-group-item list-group-item-action d-flex align-items-center">
                 <i class="fas fa-star font-size-lg mr-2"></i>

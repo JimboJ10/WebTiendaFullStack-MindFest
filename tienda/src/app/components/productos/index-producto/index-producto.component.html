@@ -26,14 +26,14 @@
           </div>
 
           <!-- Show / hide filters (off-canvas) on Mobile -->
-          <button type="button" class="btn btn-primary btn-block mt-0 d-lg-none" data-toggle="offcanvas" data-target="filtersOffcanvas">
+          <button type="button" class="btn btn-primary btn-block mt-0 d-lg-none" (click)="filtersOpen = !filtersOpen" [attr.aria-expanded]="filtersOpen" aria-controls="filtersOffcanvas">
             <i class="fas fa-filter mr-1"></i>
-            Ver Filtros
+            {{ filtersOpen ? 'Ocultar filtros' : 'Ver filtros' }}
           </button>
         </div>
 
         <div class="col-md-9">
-          <div class="d-flex align-items-center">
+          <div class="catalog-tools">
             <div class="form-inline flex-nowrap mr-3 mr-xl-5">
               <label for="sorting-top" class="font-weight-bold text-nowrap mr-2 pr-1 d-none d-lg-block">Ordenar por</label>
               <select id="sorting-top" class="custom-select" name="sort_by" [(ngModel)]="sort_by" (change)="orden_por()">
@@ -53,9 +53,9 @@
                 <option value="15">15</option>
                 <option value="25">25</option>
               </select>
-              <span class="font-size-sm text-muted text-nowrap ml-2 d-none d-lg-block">prodcutos por pagina</span>
+              <span class="font-size-sm text-muted text-nowrap ml-2 d-none d-lg-block">productos por página</span>
             </div>
-            <ngb-pagination
+            <ngb-pagination [maxSize]="3" [rotate]="true" [ellipses]="false"
               [(page)]="page"
               [pageSize]="pageSize"
               [collectionSize]="productosFiltrados.length">
@@ -67,15 +67,15 @@
       <div class="row flex-lg-nowrap">
 
         <!-- Filters (sidebar) -->
-        <div id="filtersSidebar" class="col-lg-3 pr-lg-4">
-          <div id="filtersOffcanvas" class="cs-offcanvas cs-offcanvas-collapse">
-            <div class="cs-offcanvas-cap align-items-center border-bottom mb-3">
-              <h2 class="h5 mb-0">Shop filters</h2>
-              <button class="close mr-n1" type="button" data-dismiss="offcanvas" aria-label="Close">
+        <div id="filtersSidebar" class="col-lg-3 pr-lg-4 d-lg-block" [class.d-none]="!filtersOpen">
+          <div id="filtersOffcanvas" class="catalog-filters">
+            <div class="d-lg-none d-flex align-items-center justify-content-between border-bottom mb-3">
+              <h2 class="h5 mb-0">Filtros</h2>
+              <button class="close mr-n1" type="button" (click)="filtersOpen = false" aria-label="Cerrar filtros">
                 <span class="h2 font-weight-normal mt-n1 mb-0" aria-hidden="true">&times;</span>
               </button>
             </div>
-            <div class="cs-offcanvas-body accordion-alt pb-4">
+            <div class="accordion-alt pb-4">
 
               <!--Busqueda-->
               <div class="card border-bottom">
@@ -89,11 +89,11 @@
                 </div>
                 <div class="collapse show" id="filter" aria-labelledby="filter-panel" >
                   <div class="cs-widget pl-1 pb-4 mt-n3" >
-                    <div class="input-group-overlay d-lg-block d-none order-lg-3 mt-3" >
-                      <input class="form-control appended-form-control" type="text" placeholder="Buscar producto..." name="filtro_producto" [(ngModel)]="filtro_producto">
-                      <div class="input-group-append-overlay" style="cursor: pointer; color: white !important; background: #17696a !important;" (click)="filtrar()">
-                        <span class="input-group-text" style="color: white;"><i class="fas fa-search"></i></span>
-                      </div>
+                    <div class="input-group-overlay mt-3" >
+                      <input class="form-control appended-form-control" type="text" placeholder="Buscar producto..." aria-label="Filtrar productos por nombre" (keyup.enter)="filtrar()" name="filtro_producto" [(ngModel)]="filtro_producto">
+                      <button type="button" class="input-group-append-overlay btn btn-primary px-2" (click)="filtrar()" aria-label="Buscar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -188,7 +188,7 @@
           </div>
         </div>
         <!-- Product grid -->
-        <div class="col">
+        <div class="col catalog-grid">
           <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-3" data-filters-columns>
 
             <!-- Item -->
@@ -205,7 +205,7 @@
                 <div class="card card-product mx-auto">
                   <div class="card-product-img">
                     <a [routerLink]="['/productos/',item.titulo]" routerLinkActive="router-link-active"  class="card-img-top">
-                      <img [src]="url + '' + item.portada" alt="Product image" style="max-width: 180px;">
+                      <img [src]="url + '' + item.portada" [alt]="item.titulo">
                       <div *ngIf="item.stock <= 0" class="badge badge-danger position-absolute" 
                         style="top: 10px; left: 10px; padding: 8px; font-size: 12px; z-index: 2;">
                         No disponible
@@ -221,7 +221,7 @@
                     
                   </div>
                   <div class="card-body pb-2">
-                    <h3 class="card-product-title text-truncate mb-2">
+                    <h3 class="card-product-title mb-2">
                       <a [routerLink]="['/productos/',item.titulo]" routerLinkActive="router-link-active" class="nav-link">{{item.titulo}}</a>
                     </h3>
                     <div class="d-flex align-items-center">
@@ -267,7 +267,7 @@
             </ng-container>
           </div>
           <!-- Toolbar + Pagination -->
-          <div class="d-flex align-items-center pt-md-4">
+          <div class="catalog-tools pt-md-4">
             <div class="form-inline flex-nowrap mr-3 mr-xl-5 pt-1">
               <label for="sorting-bottom" class="font-weight-bold text-nowrap mr-2 pr-1 d-none d-md-block">Ordenar por</label>
               <select id="sorting-bottom" class="custom-select" name="sort_by" [(ngModel)]="sort_by" (change)="orden_por()">
@@ -286,9 +286,9 @@
                 <option value="15">15</option>
                 <option value="25">25</option>
               </select>
-              <span class="font-size-sm text-muted text-nowrap ml-2 d-none d-md-block">prodcutos por pagina</span>
+              <span class="font-size-sm text-muted text-nowrap ml-2 d-none d-md-block">productos por página</span>
             </div>
-            <ngb-pagination
+            <ngb-pagination [maxSize]="3" [rotate]="true" [ellipses]="false"
               [(page)]="page"
               [pageSize]="pageSize"
               [collectionSize]="productosFiltrados.length">

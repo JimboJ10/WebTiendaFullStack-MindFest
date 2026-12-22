@@ -6,9 +6,9 @@
     <div>
       <h1 class="mt-2 mt-md-4 mb-3 pt-5">
         <i class="fas fa-tachometer-alt text-primary me-3"></i>
-        Dashboard de MindFest
+        Panel de control
       </h1>
-      <p class="text-muted mb-0">Panel de control y métricas en tiempo real</p>
+      <p class="text-muted mb-0">Métricas en tiempo real</p>
     </div>
     
     <!-- Controles del Dashboard -->
@@ -19,8 +19,8 @@
         (click)="toggle_auto_refresh()"
         [title]="auto_refresh ? 'Desactivar auto-actualización' : 'Activar auto-actualización'">
         <i class="fas" [class.fa-pause]="auto_refresh" [class.fa-play]="!auto_refresh"></i>
-        <span class="d-none d-md-inline ms-1">
-          {{ auto_refresh ? 'Auto-refresh ON' : 'Auto-refresh OFF' }}
+        <span class="ms-1">
+          {{ auto_refresh ? 'Pausar' : 'Reanudar' }}
         </span>
       </button>
       
@@ -30,7 +30,7 @@
         (click)="actualizar_dashboard()"
         title="Actualizar datos">
         <i class="fas fa-sync-alt"></i>
-        <span class="d-none d-md-inline ms-1">Actualizar</span>
+        <span class="ms-1">Actualizar</span>
       </button>
     </div>
   </div>
@@ -49,7 +49,7 @@
             </label>
             <select 
               id="yearSelect" 
-              class="form-select form-select-lg border-0 bg-light"
+              class="custom-select ml-sm-2 w-auto"
               [(ngModel)]="selectedYear" 
               (change)="onYearChange(selectedYear)">
               <option disabled>Seleccione un año</option>
@@ -91,9 +91,9 @@
   </div>
 </div>
 
-<!-- Métricas anuales (tu código existente mejorado) -->
-<div class="row mb-4">
-  <div class="col-lg-3 col-md-6 mb-3">
+<!-- Métricas anuales -->
+<div class="row annual-metrics mb-4">
+  <div class="col-xl-3 col-sm-6 mb-3">
     <div class="card h-100 border-0 shadow-sm">
       <div class="card-body text-center">
         <div class="d-flex justify-content-between align-items-start mb-2">
@@ -108,7 +108,7 @@
     </div>
   </div>
   
-  <div class="col-lg-3 col-md-6 mb-3">
+  <div class="col-xl-3 col-sm-6 mb-3">
     <div class="card h-100 border-0 shadow-sm">
       <div class="card-body text-center">
         <div class="d-flex justify-content-between align-items-start mb-2">
@@ -123,7 +123,7 @@
     </div>
   </div>
   
-  <div class="col-lg-3 col-md-6 mb-3">
+  <div class="col-xl-3 col-sm-6 mb-3">
     <div class="card h-100 border-0 shadow-sm">
       <div class="card-body text-center">
         <div class="d-flex justify-content-between align-items-start mb-2">
@@ -138,7 +138,7 @@
     </div>
   </div>
   
-  <div class="col-lg-3 col-md-6 mb-3">
+  <div class="col-xl-3 col-sm-6 mb-3">
     <div class="card h-100 border-0 shadow-sm">
       <div class="card-body text-center">
         <div class="d-flex justify-content-between align-items-start mb-2">
@@ -162,7 +162,7 @@
 
 <!-- ======================== MÉTRICAS ADICIONALES ======================== -->
 <div class="row mb-4" *ngIf="!loading_metricas && metricas_generales.productos">
-  <div class="col-lg-4 col-md-6 mb-3">
+  <div class="col-xl-4 col-md-6 mb-3">
     <div class="card h-100 border-0 shadow-sm">
       <div class="card-body text-center">
         <div class="d-flex justify-content-between align-items-start mb-2">
@@ -184,7 +184,7 @@
     </div>
   </div>
   
-  <div class="col-lg-4 col-md-6 mb-3">
+  <div class="col-xl-4 col-md-6 mb-3">
     <div class="card h-100 border-0 shadow-sm">
       <div class="card-body text-center">
         <div class="d-flex justify-content-between align-items-start mb-2">
@@ -203,7 +203,7 @@
     </div>
   </div>
   
-  <div class="col-lg-4 col-md-12 mb-3">
+  <div class="col-xl-4 col-md-12 mb-3">
     <div class="card h-100 border-0 shadow-sm">
       <div class="card-body text-center">
         <div class="d-flex justify-content-between align-items-start mb-2">
@@ -259,7 +259,7 @@
 <!-- ======================== GRÁFICOS ADICIONALES ======================== -->
 <div class="row mb-4">
   <!-- Gráfico de Categorías -->
-  <div class="col-lg-6 mb-4">
+  <div class="col-xl-6 mb-4">
     <div class="card shadow-sm border-0 h-100">
       <div class="card-header bg-white border-0 py-3">
         <div class="d-flex justify-content-between align-items-center">
@@ -300,7 +300,7 @@
   </div>
   
   <!-- Gráfico de Productos Más Vendidos -->
-  <div class="col-lg-6 mb-4">
+  <div class="col-xl-6 mb-4">
     <div class="card shadow-sm border-0 h-100">
       <div class="card-header bg-white border-0 py-3">
         <div class="d-flex justify-content-between align-items-center">
@@ -350,7 +350,7 @@
 <!-- ======================== SECCIÓN DE ALERTAS Y ACTIVIDAD ======================== -->
 <div class="row mb-4">
   <!-- Productos con Stock Bajo -->
-  <div class="col-lg-6 mb-4">
+  <div class="col-xl-6 mb-4">
     <div class="card shadow-sm border-0 h-100">
       <div class="card-header bg-white border-0 py-3">
         <div class="d-flex justify-content-between align-items-center">
@@ -414,7 +414,7 @@
   </div>
   
   <!-- Actividad Reciente -->
-  <div class="col-lg-6 mb-4">
+  <div class="col-xl-6 mb-4">
     <div class="card shadow-sm border-0 h-100">
       <div class="card-header bg-white border-0 py-3">
         <div class="d-flex justify-content-between align-items-center">

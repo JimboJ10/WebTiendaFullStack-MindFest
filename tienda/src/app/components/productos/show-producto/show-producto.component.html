@@ -11,19 +11,19 @@
             </li>
             <li>
               <a class="text-decoration-none" *ngIf="producto.categoria" [routerLink]="['/productos/categoria/',producto.categoria.toLowerCase()]" routerLinkActive="router-link-active" >{{producto.categoria}}</a>
-              <i class="fas fa-greater-than mx-3"></i>
+              <i class="fas fa-greater-than mx-3 d-none d-sm-inline"></i>
             </li>
             <li class="breadcrumb-item active" aria-current="page">{{producto.titulo}}</li>
           </ol>
         </div>
       </nav>
       <!-- Page title -->
-      <section class="container d-md-flex align-items-center justify-content-between py-3 py-md-4 mb-3">
+      <section class="container product-heading py-3">
         <h1 class="mb-2 mb-md-0">{{producto.titulo}}</h1>
         <span class="text-muted"><strong>Art. No.</strong> {{producto.productoid}}</span>
       </section>
       <!-- Single product -->
-      <section class="container py-md-6 py-5 mb-2">
+      <section class="container pt-2 pb-4 mb-2">
         <div class="row">
           <div class="col-md-6 mb-md-0 mb-4">
             <!-- Rating sobre la imagen del producto -->
@@ -39,19 +39,19 @@
             </div>
           </div>
           <div class="col-md-6 pl-xl-5">
-            <div class="d-sm-flex align-items-center justify-content-between mb-4">
+            <div class="product-summary">
 
               <!-- Price -->
-              <div class="d-flex align-items-center mb-sm-0 mb-4">
+              <div class="d-flex align-items-center">
                 <span class="h3 d-inline-block mb-0 ">${{producto.precio | number:'1.2-2'}}</span>
               </div>
 
               <!-- Indicador de stock -->
               <div class="ml-auto">
-                <span *ngIf="producto.stock > 5" class="badge badge-success mr-5">
+                <span *ngIf="producto.stock > 5" class="badge badge-success">
                   En stock
                 </span>
-                <span *ngIf="producto.stock > 0 && producto.stock <= 5" class="badge badge-warning mr-5">
+                <span *ngIf="producto.stock > 0 && producto.stock <= 5" class="badge badge-warning">
                   ¡Solo quedan {{producto.stock}} unidades!
                 </span>
                 <span *ngIf="producto.stock <= 0" class="badge badge-danger">
@@ -73,21 +73,13 @@
             </div>
 
             <!-- Ordering form -->
-            <form class="row">
-              <div class="col-sm-8 order-sm-1 order-2">
-              </div>
-              <div class="col-sm-4 order-sm-2 order-1 text-sm-right" >
-                <a data-toggle="modal" class="d-inline-block mt-sm-4 mb-sm-0 mb-4 pt-sm-3 font-weight-bold text-decoration-0 text-dark" style="margin-bottom: 15px !important; cursor: pointer;">
-                  <i class="fas fa-gamepad mr-2w"></i>
-                  Gaming
-                </a>
-              </div>
-              <div class="col-lg-2 col-4 order-lg-3 order-3">
+            <form class="order-controls">
+              <div>
                 <div class="form-group">
                     <input type="number" 
                            class="form-control form-control-sm bg-light mr-3" 
                            style="width: 4.5rem;" 
-                           name="cantidad" 
+                           aria-label="Cantidad" name="cantidad"
                            [(ngModel)]="carrito_data.cantidad"
                            [disabled]="producto.stock <= 0"
                            min="1"
@@ -95,24 +87,23 @@
                            [ngClass]="{'bg-secondary': producto.stock <= 0}">
                 </div>
               </div>
-              <div class="col-lg-6 order-lg-4 order-4">
+              <div class="order-action">
                 
                 <!-- Muestra mensaje cuando no hay stock -->
                 <div *ngIf="producto.stock <= 0" class="alert alert-danger text-center">
                   <i class="fas fa-exclamation-circle mr-2"></i>
                   Actualmente no disponible
                 </div>
-                <button class="btn btn-block btn-primary" (click)="agregar_producto()" *ngIf="nombres != undefined && producto.stock > 0">
+                <button type="button" class="btn btn-block btn-primary" (click)="agregar_producto()" *ngIf="nombres != undefined && producto.stock > 0">
                   <i class="fas fa-shopping-cart mr-2"></i>
                   Agregar al carrito
                 </button>
-                <button class="btn btn-block btn-primary" *ngIf="nombres == undefined && producto.stock > 0" [routerLink]="['/login']">
+                <button type="button" class="btn btn-block btn-primary" *ngIf="nombres == undefined && producto.stock > 0" [routerLink]="['/login']">
                   <i class="fas fa-shopping-cart mr-2"></i>
                   Agregar al carrito
                 </button>
               </div>
-              <div class="col-lg-4 col-8 order-lg-5 order-2">
-              </div>
+
             </form>
 
             <!-- Accordion made of cards -->
@@ -203,11 +194,11 @@
                   <div class="d-flex align-items-center">
                     <span class="h5 d-inline-block mb-0" style="margin-bottom: 15px !important;">${{producto.precio | number:'1.2-2'}}</span>
                   </div>
-                  <button class="btn btn-block btn-primary" (click)="agregar_producto()" *ngIf="nombres != undefined">
+                  <button type="button" class="btn btn-block btn-primary" (click)="agregar_producto()" *ngIf="nombres != undefined">
                     <i class="fas fa-shopping-cart mr-2"></i>
                     Agregar al carrito
                   </button>
-                  <button class="btn btn-block btn-primary" (click)="agregar_producto()" *ngIf="nombres == undefined" [routerLink]="['/login']">
+                  <button type="button" class="btn btn-block btn-primary" (click)="agregar_producto()" *ngIf="nombres == undefined" [routerLink]="['/login']">
                     <i class="fas fa-shopping-cart mr-2"></i>
                     Agregar al carrito
                   </button>

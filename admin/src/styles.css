@@ -1,1 +1,77 @@
 /* You can add global styles to this file, and also import other style files */
+
+/* La misma medida reserva el espacio lateral y dimensiona el menú. */
+.admin-shell {
+  --sidebar-width: 17rem;
+  --gutter: clamp(1rem, 2.5vw, 2.5rem);
+}
+app-root, app-root > router-outlet + * { display: block; min-width: 0; }
+.admin-shell:has(app-sidebar) {
+  padding: 4.9rem var(--gutter) 5rem;
+}
+.admin-shell:has(app-sidebar) app-root {
+  max-width: 100rem;
+  margin-inline: auto;
+}
+@media (min-width: 992px) {
+  .admin-shell:has(app-sidebar) { margin-left: var(--sidebar-width); }
+}
+@media (max-width: 991.98px) {
+  body:has(#componentsNav.menu-open) { overflow: hidden; }
+}
+.admin-shell app-sidebar + .border-bottom.pt-5 {
+  margin: 0 0 1.5rem !important;
+  padding-top: .5rem !important;
+}
+.admin-shell app-sidebar + .border-bottom h1 {
+  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+  overflow-wrap: anywhere;
+}
+.admin-shell app-sidebar + .border-bottom > .d-flex {
+  flex-wrap: wrap !important;
+  gap: .5rem;
+}
+.admin-shell .gap-2 { gap: .5rem; flex-wrap: wrap; }
+.admin-shell :is(.col, .card, .card-body, .input-group, .form-group) { min-width: 0; }
+.admin-shell .table-responsive { overscroll-behavior-x: contain; }
+.admin-shell .pagination, .admin-shell .nav-tabs { flex-wrap: wrap; }
+.admin-shell canvas { max-width: 100%; }
+.admin-shell .btn { white-space: normal; line-height: 1.4; padding-block: .65rem; }
+.admin-shell .btn-sm { padding-block: .45rem; }
+.admin-shell .btn-block { padding-inline: .65rem; }
+.admin-shell .card-header { flex-wrap: wrap; }
+.admin-shell :is(.stat-number, .card-title, .modal-title) { overflow-wrap: anywhere; }
+.iziToast-wrapper .iziToast { max-width: min(100%, 27rem); }
+@media (max-width: 767.98px) {
+  .admin-shell :is(.card-header, .card-body, .card-footer) { padding: 1rem; }
+  .admin-shell :is(.form-control, .custom-select) { font-size: 1rem; }
+  .admin-shell .btn:not(.btn-sm) { min-height: 44px; }
+  .admin-shell .stats-container .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: .5rem;
+  }
+  .admin-shell .stats-grid .stat-item { min-width: 0; padding: .7rem .25rem; }
+  .admin-shell .stats-grid .stat-number { font-size: clamp(1rem, 4vw, 1.25rem); }
+  .admin-shell .modal-footer { flex-wrap: wrap; }
+}
+
+body:has(#componentsNav.menu-open) app-alertas-flotantes { visibility: hidden; }
+@media (max-width: 767.98px) {
+  .admin-shell .card-header .input-group:has(.input-group-append .btn + .btn) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: .5rem;
+  }
+  .admin-shell .card-header .input-group:has(.btn + .btn) .form-control {
+    width: 100%;
+    border-radius: .35rem;
+  }
+  .admin-shell .card-header .input-group-append:has(.btn + .btn) .btn {
+    flex: 1;
+    padding-inline: .5rem;
+    border-radius: .35rem;
+  }
+}

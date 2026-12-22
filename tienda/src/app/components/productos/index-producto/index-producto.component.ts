@@ -16,6 +16,7 @@ declare var iziToast : any;
 })
 export class IndexProductoComponent implements OnInit{
 
+  filtersOpen = false;
   nombres: string | null = null;
   filtro_producto = '';
   categorias: any[] = []; 

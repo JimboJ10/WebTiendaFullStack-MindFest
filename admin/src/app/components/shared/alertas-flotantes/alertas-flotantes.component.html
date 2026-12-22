@@ -1,14 +1,16 @@
 <!-- Botón flotante de alertas -->
 <div class="alertas-flotantes-container posicion-inferior" *ngIf="mostrar_alertas">
   <!-- Botón principal -->
-  <div class="alerta-boton-principal" 
+  <button type="button" aria-label="Alertas del sistema" [attr.aria-expanded]="mostrar_panel" class="alerta-boton-principal border-0"
        [class.tiene-alertas]="conteo_no_leidas > 0"
        (click)="toggle_panel()"
        title="Alertas del sistema">
-    <i class="fas fa-bell"></i>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0"/>
+    </svg>
     <span class="badge badge-danger alerta-contador" 
           *ngIf="conteo_no_leidas > 0">{{ conteo_no_leidas > 99 ? '99+' : conteo_no_leidas }}</span>
-  </div>
+  </button>
 
   <!-- Panel de alertas -->
   <div class="alertas-panel" 
@@ -22,8 +24,8 @@
         Alertas del Sistema
         <span class="badge badge-secondary ml-2">{{ alertas.length }}</span>
       </h6>
-      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cerrar_panel()">
-        <i class="fas fa-times"></i>
+      <button type="button" aria-label="Cerrar alertas" class="btn btn-sm btn-outline-light px-2" (click)="cerrar_panel()">
+        <span aria-hidden="true">×</span>
       </button>
     </div>
 
@@ -65,7 +67,7 @@
                   class="btn btn-sm btn-outline-primary"
                   (click)="ir_a_producto(alerta)"
                   title="Ver producto">
-            <i class="fas fa-eye"></i>
+            Ver
           </button>
         </div>
       </div>

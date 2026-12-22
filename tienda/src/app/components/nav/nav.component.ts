@@ -1,6 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { ClienteService } from '../../services/cliente.service';
-import $, { param } from 'jquery';
 import { GLOBAL } from '../../services/GLOBAL';
 import { io } from 'socket.io-client';
 import { NavigationEnd, Router } from '@angular/router';
@@ -13,7 +12,7 @@ declare var iziToast:any;
   templateUrl: './nav.component.html',
   styleUrls: ['./nav.component.css']
 })
-export class NavComponent implements OnInit{
+export class NavComponent implements OnInit, OnDestroy {
 
   nombres: string | null = null;
   usuarioid: any;
@@ -32,28 +31,37 @@ export class NavComponent implements OnInit{
   // Añadir Subject para implementar debounce
   private searchSubject = new Subject<string>();
 
-  toggleNavbar() {
+  toggleNavbar(): void {
     this.isNavbarCollapsed = !this.isNavbarCollapsed;
-    if (this.isNavbarCollapsed) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    this.showResults = false;
   }
 
-  closeNavbar() {
-    if (this.isNavbarCollapsed) {
-      this.isNavbarCollapsed = false;
-      document.body.style.overflow = '';
-    }
+  @HostListener('document:keydown.escape')
+  closeNavbar(): void {
+    this.isNavbarCollapsed = false;
+    this.showResults = false;
+    this.op_cart = false;
   }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    if (window.innerWidth >= 992) this.isNavbarCollapsed = false;
+  }
+
+  ngOnDestroy(): void {
+    this.socket.disconnect();
+    this.searchSubject.complete();
+    this.routeChanges.unsubscribe();
+  }
+
+  private readonly routeChanges;
 
   constructor(private clienteService: ClienteService, private router: Router) {
     this.url = GLOBAL.url;
-    this.router.events.subscribe((event) => {
+    this.routeChanges = this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
         this.rutaActual = event.url;
-        this.isNavbarCollapsed = false; // Cerrar el menú al navegar
+        this.closeNavbar();
       }
     });
   }
@@ -137,17 +145,6 @@ export class NavComponent implements OnInit{
       );
     });
 
-    this.searchSubject.pipe(
-      debounceTime(300),
-      distinctUntilChanged()
-    ).subscribe(term => {
-      if (term.length >= 2) {
-          this.buscarProductos(term);
-      } else {
-          this.searchResults = [];
-          this.showResults = false;
-      }
-    });
   }
 
   // Nuevo método para configurar la funcionalidad de búsqueda
@@ -272,7 +269,7 @@ export class NavComponent implements OnInit{
       return;
     }
     this.op_cart = !this.op_cart;
-    $('#cart').toggleClass('show');
+    this.isNavbarCollapsed = false;
   }
 
 
