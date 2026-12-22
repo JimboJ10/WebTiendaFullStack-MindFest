@@ -1,0 +1,69 @@
+name: Seguridad
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [backend, admin, tienda]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Probar la API sin credenciales ni datos reales
+        if: matrix.app == 'backend'
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Compilar Angular sin modificar el archivo de bloqueo
+        if: matrix.app != 'backend'
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          node node_modules/@angular/cli/bin/ng.js build --configuration production --progress=false
+
+  dependencias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          path: actual
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Probar cabeceras, codificación y reglas de revisión
+        working-directory: actual
+        run: node --experimental-strip-types --test shared/*.test.mjs
+      - name: Revisar avisos de npm
+        working-directory: actual
+        env:
+          BASE_DIR: ${{ github.event_name == 'pull_request' && '../base' || '' }}
+        run: node shared/audit.mjs

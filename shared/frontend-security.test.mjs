@@ -21,6 +21,16 @@ test('Los avisos conservan los controles y codifican título y mensaje una vez',
 });
 
 for (const app of ['admin', 'tienda']) {
+  test(`Están presentes los scripts y estilos locales de ${app}`, () => {
+    const index = new URL(`../${app}/src/index.html`, import.meta.url);
+    const html = readFileSync(index, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const assets = [...html.matchAll(/(?:src|href)=["'](assets\/[^"']+\.(?:js|css))["']/g)];
+    assert.ok(assets.length);
+    for (const [, path] of assets) {
+      assert.ok(readFileSync(new URL(path, index)).length, path);
+    }
+  });
+
   test(`Cabeceras de desarrollo y producción de ${app}`, () => {
     const read = name => readFileSync(new URL(`../${app}/${name}`, import.meta.url), 'utf8');
     const { headers } = JSON.parse(read('angular.json')).projects[app].architect.serve.options;

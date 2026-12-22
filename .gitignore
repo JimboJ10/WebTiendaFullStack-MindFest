@@ -1,6 +1,22 @@
 # Dependencias y builds
 **/node_modules/
 **/dist/
+# Recursos de terceros usados por los index.html y los estilos de Angular.
+!/*/src/assets/vendor/*/dist/
+/*/src/assets/vendor/*/dist/**
+!/*/src/assets/vendor/*/dist/**/
+!/*/src/assets/vendor/jquery/dist/jquery.slim.min.js
+!/*/src/assets/vendor/bootstrap/dist/js/bootstrap.bundle.min.js
+!/*/src/assets/vendor/smooth-scroll/dist/smooth-scroll.polyfills.min.js
+!/admin/src/assets/vendor/simplebar/dist/simplebar.min.css
+!/admin/src/assets/vendor/simplebar/dist/simplebar.min.js
+!/tienda/src/assets/vendor/tiny-slider/dist/tiny-slider.css
+!/tienda/src/assets/vendor/tiny-slider/dist/min/tiny-slider.js
+!/tienda/src/assets/vendor/lightgallery.js/dist/css/lightgallery.min.css
+!/tienda/src/assets/vendor/lightgallery.js/dist/js/lightgallery.min.js
+!/tienda/src/assets/vendor/lightgallery.js/dist/fonts/lg.*
+!/tienda/src/assets/vendor/lightgallery.js/dist/img/loading.gif
+!/tienda/src/assets/vendor/lightgallery.js/dist/img/*-play.png
 **/coverage/
 **/out-tsc/
 **/.angular/cache/

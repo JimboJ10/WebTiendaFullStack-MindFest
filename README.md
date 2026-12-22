@@ -179,6 +179,20 @@ Reinicia ambos procesos de `ng serve` después de modificar las cabeceras de `an
 
 Desde la raíz, con Node.js 22.23, ejecuta `node --experimental-strip-types --test shared/frontend-security.test.mjs` para comprobar la codificación y las políticas de ambos clientes.
 
+### Comprobaciones automáticas de la fase 13
+
+El [flujo Seguridad](.github/workflows/seguridad.yml) utiliza Node.js 22 y permisos de lectura. Al abrir o actualizar una propuesta de cambio hacia `main`, al publicar en esa rama y al ejecutarlo desde Actions, instala los tres proyectos desde sus archivos de bloqueo, compila ambas aplicaciones y ejecuta las pruebas sin credenciales reales. La prueba de compras con PostgreSQL queda reservada al entorno local aislado descrito más arriba.
+
+La revisión de npm incluye dependencias de desarrollo. Distingue entre paquetes afectados y avisos originales, ya que un aviso puede afectar a varios paquetes.
+
+- En una propuesta de cambio se consultan los avisos de la rama base y de la versión propuesta. La comprobación falla si aparece un aviso alto o crítico nuevo para un paquete o si uno alto pasa a crítico. No detecta copias adicionales de un paquete que ya tenga el mismo aviso.
+- En `main` y en las ejecuciones manuales se publica el inventario completo de avisos altos y críticos en el resumen. Los lunes a las 09:23 UTC se programa una revisión que falla si persiste alguno. Un error al consultar npm siempre hace fallar la revisión.
+- [Dependabot](.github/dependabot.yml) propone semanalmente cambios de npm y GitHub Actions. Revisa cada propuesta y los resultados de las pruebas antes de integrarla. El flujo no fusiona cambios ni despliega aplicaciones.
+
+Desde la raíz ejecuta `node --experimental-strip-types --test shared/*.test.mjs` y `node shared/audit.mjs`. Para comparar con otra copia local, define `BASE_DIR` con su ruta antes de la auditoría. La consulta necesita acceso al registro npm.
+
+Tras publicar en GitHub comprueba la primera ejecución en Actions. Para exigir resultados satisfactorios antes de fusionar, configura las comprobaciones obligatorias en las reglas de la rama. Protege también la revisión de los cambios en `.github/` y en el código de las pruebas.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.
