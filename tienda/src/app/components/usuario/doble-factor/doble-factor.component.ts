@@ -1,6 +1,6 @@
+import { signOut, currentProfile } from '../../../auth.interceptor';
 import { HttpClient } from '@angular/common/http';
 import { GLOBAL } from '../../../services/GLOBAL';
-import { signOut } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../services/cliente.service';
 
@@ -54,7 +54,7 @@ export class DobleFactorComponent implements OnInit{
   }
   
   verificarEstado2FA() {
-    const email = localStorage.getItem('email');
+    const email = currentProfile()?.email ?? null;
     if (email) {
       this.clienteService.obtenerEstado2FA(email).subscribe(
         response => {
@@ -65,7 +65,7 @@ export class DobleFactorComponent implements OnInit{
   }
 
   configurar2FA() {
-    const email = localStorage.getItem('email');
+    const email = currentProfile()?.email ?? null;
     if (email) {
       this.clienteService.configurar2FA(email, this.passwordActual, this.codigoActual).subscribe(
         response => {
@@ -89,7 +89,7 @@ export class DobleFactorComponent implements OnInit{
       this.clienteService.verificar2FA(this.verificationCode).subscribe(
         response => {
           if (response.success) {
-            const email = localStorage.getItem('email');
+            const email = currentProfile()?.email ?? null;
             if (email) {
               // Activa 2FA en la cuenta del usuario
               this.clienteService.cambiarEstado2FA(email, true).subscribe(
@@ -122,7 +122,7 @@ export class DobleFactorComponent implements OnInit{
   }
 
   desactivar2FA() {
-    const email = localStorage.getItem('email');
+    const email = currentProfile()?.email ?? null;
     if (email) {
       if (!window.confirm('¿Desactivar la autenticación en dos pasos?')) return;
       const call = this.clienteService.cambiarEstado2FA(email, false, this.codigoActual, this.passwordActual);

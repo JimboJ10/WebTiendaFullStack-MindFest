@@ -1,3 +1,4 @@
+import { sessionMarker, currentProfile } from '../../auth.interceptor';
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { ClienteService } from '../../services/cliente.service';
 import { GLOBAL } from '../../services/GLOBAL';
@@ -40,8 +41,8 @@ export class CarritoComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.nombres = localStorage.getItem('nombres');
-    this.usuarioid = localStorage.getItem('usuarioid');
+    this.nombres = currentProfile()?.nombres ?? null;
+    this.usuarioid = sessionMarker();
 
     this.obtenerDireccionPrincipal(this.usuarioid);
     this.init_data();

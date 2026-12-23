@@ -2,7 +2,7 @@ import { APP_INITIALIZER, Injectable } from '@angular/core';
 import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent, HttpResponse } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { GLOBAL } from './services/GLOBAL';
-import { notifySessionChange, watchSession } from '../../../shared/session-sync';
+import { clearStoredProfile, notifySessionChange, watchSession } from '../../../shared/session-sync';
 
 const api = new URL(GLOBAL.url);
 const headers = { 'X-MindFest': 'tienda' };
@@ -17,6 +17,14 @@ interface Profile {
 }
 let user: Profile | null = null;
 
+export function currentProfile(): Readonly<Profile> | null {
+  return user;
+}
+
+export function updateSessionName(id: string, name: string): void {
+  if (user && String(user.usuarioid) === id) user.nombres = name;
+}
+
 // Datos de presentación. El navegador gestiona la cookie y la API decide los permisos.
 export function sessionProfile(): Profile {
   if (!user) throw new Error('Sesión no disponible');
@@ -30,16 +38,7 @@ export function sessionMarker(): string | null {
 
 function remember(value: Profile | null): void {
   user = value;
-  for (const key of ['token', 'authToken', 'usuarioid', 'nombres', 'email', 'rol']) {
-    localStorage.removeItem(key);
-  }
-  if (user) {
-    for (const key of ['usuarioid', 'nombres', 'email', 'rol'] as const) {
-      localStorage.setItem(key, String(user[key] ?? ''));
-    }
-  } else {
-    localStorage.removeItem('carrito');
-  }
+  clearStoredProfile(!user);
 }
 
 async function readSession(): Promise<Profile | null> {
@@ -72,7 +71,6 @@ export async function signOut(all = false): Promise<void> {
   const response = await fetch(new URL(all ? 'logout-all' : 'logout', api), { method: 'POST', credentials: 'include', headers });
   if (!response.ok) throw new Error('No se pudo cerrar la sesión');
   remember(null);
-  localStorage.clear();
   sessionStorage.removeItem('loginTemporal');
   sessionStorage.removeItem('temp_email');
   notifySessionChange();

@@ -1,5 +1,5 @@
+import { signOut, sessionMarker } from '../../../auth.interceptor';
 import { validPassword } from '../../../services/password-policy';
-import { signOut } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ClienteService } from '../../../services/cliente.service';
@@ -31,7 +31,7 @@ export class CambiarPasswordComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    this.usuarioid = localStorage.getItem('usuarioid');
+    this.usuarioid = sessionMarker();
   }
 
   togglePasswordVisibility(field: string) {

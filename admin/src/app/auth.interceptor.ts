@@ -3,7 +3,7 @@ import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent, HttpResponse } fr
 import { Observable, tap, catchError, from, switchMap, throwError, finalize } from 'rxjs';
 import { challengeFrom, OperationConfirmation } from './operation-confirmation';
 import { GLOBAL } from './services/GLOBAL';
-import { notifySessionChange, watchSession } from '../../../shared/session-sync';
+import { clearStoredProfile, notifySessionChange, watchSession } from '../../../shared/session-sync';
 
 const api = new URL(GLOBAL.url);
 const headers = { 'X-MindFest': 'admin' };
@@ -32,16 +32,7 @@ export function sessionMarker(): string | null {
 
 function remember(value: Profile | null): void {
   user = value;
-  for (const key of ['token', 'authToken', 'usuarioid', 'nombres', 'email', 'rol']) {
-    localStorage.removeItem(key);
-  }
-  if (user) {
-    for (const key of ['usuarioid', 'nombres', 'email', 'rol'] as const) {
-      localStorage.setItem(key, String(user[key] ?? ''));
-    }
-  } else {
-    localStorage.removeItem('carrito');
-  }
+  clearStoredProfile(!user);
 }
 
 async function readSession(): Promise<Profile | null> {
@@ -74,7 +65,6 @@ export async function signOut(all = false): Promise<void> {
   const response = await fetch(new URL(all ? 'logout-all' : 'logout', api), { method: 'POST', credentials: 'include', headers });
   if (!response.ok) throw new Error('No se pudo cerrar la sesión');
   remember(null);
-  localStorage.clear();
   sessionStorage.removeItem('loginTemporal');
   sessionStorage.removeItem('temp_email');
   notifySessionChange();

@@ -1,3 +1,4 @@
+import { currentProfile } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 
 @Component({
@@ -15,8 +16,8 @@ export class SiderbarComponent implements OnInit {
   constructor() {}
 
   ngOnInit(): void {
-    this.nombres = localStorage.getItem('nombres');
-    this.email = localStorage.getItem('email');
+    this.nombres = currentProfile()?.nombres ?? null;
+    this.email = currentProfile()?.email ?? null;
 
   }
 

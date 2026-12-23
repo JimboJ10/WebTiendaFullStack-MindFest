@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../../services/cliente.service';
 import { GLOBAL } from '../../../../services/GLOBAL';
@@ -27,7 +28,7 @@ export class IndexOrdenesComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const usuarioid = localStorage.getItem('usuarioid');
+    const usuarioid = sessionMarker();
     if (usuarioid) {
       this.orden.usuarioid = usuarioid; 
       this.init_data(usuarioid);

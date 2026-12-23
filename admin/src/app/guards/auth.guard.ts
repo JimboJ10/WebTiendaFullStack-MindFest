@@ -86,7 +86,6 @@ export class AuthGuard implements CanActivate {
       
     } catch (error) {
       console.error('Error al decodificar token:');
-      localStorage.clear();
       this.router.navigate(['/login']);
       return false;
     }

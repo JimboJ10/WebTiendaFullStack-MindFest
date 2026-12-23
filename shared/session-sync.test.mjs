@@ -1,9 +1,31 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
-import { notifySessionChange, watchSession } from './session-sync.ts';
+import { clearStoredProfile, notifySessionChange, watchSession } from './session-sync.ts';
 
 const account = { usuarioid: 12, rol: 'Admin' };
+
+test('Limpia el perfil anterior y solo retira indicadores de compra y reseña al salir', t => {
+  fixture(t,async () => account);
+  const storage = globalThis.localStorage;
+  storage.removeItem = key => { delete storage[key]; };
+  const keys = ['token','authToken','identity','usuarioid','nombres','email','rol','carrito'];
+  for (const key of [...keys,'resenaEmitida_42','compraRealizada','preferencia']) storage[key] = '1';
+  clearStoredProfile(false);
+  for (const key of keys) assert.equal(storage[key],undefined);
+  assert.equal(storage.resenaEmitida_42,'1');
+  assert.equal(storage.compraRealizada,'1');
+  clearStoredProfile(true);
+  assert.equal(storage.resenaEmitida_42,undefined);
+  assert.equal(storage.compraRealizada,undefined);
+  assert.equal(storage.preferencia,'1');
+});
+
+test('La limpieza tolera un navegador que deniega acceso al almacenamiento local', t => {
+  fixture(t,async () => account);
+  globalThis.localStorage.removeItem = () => { throw Error('Acceso denegado'); };
+  assert.doesNotThrow(() => clearStoredProfile(true));
+});
 
 function fixture(t, read) {
   let user = account;

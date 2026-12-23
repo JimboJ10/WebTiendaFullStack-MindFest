@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../../services/cliente.service';
 
@@ -17,7 +18,7 @@ export class IndexReviewComponent implements OnInit {
   constructor(private _clienteService:ClienteService) { }
 
   ngOnInit(): void {
-    this._clienteService.obtenerReviewCliente(localStorage.getItem('usuarioid')).subscribe(
+    this._clienteService.obtenerReviewCliente(sessionMarker()).subscribe(
       (response) => {
         this.reviews = response;
         this.load_data = false;

@@ -7,6 +7,22 @@ interface Identity {
 // No se transmite el perfil. Cada pestaña consulta su propia sesión en la API.
 const signalKey = 'mindfest:session-change';
 
+// Limpiar los datos persistentes que dejaron versiones anteriores.
+export function clearStoredProfile(signedOut: boolean): void {
+  try {
+    for (const key of ['token', 'authToken', 'identity', 'usuarioid', 'nombres', 'email', 'rol', 'carrito']) {
+      localStorage.removeItem(key);
+    }
+    if (signedOut) {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('resenaEmitida_') || ['compraRealizada', 'mensaje', 'mensajeTipo'].includes(key)) {
+          localStorage.removeItem(key);
+        }
+      }
+    }
+  } catch { /* No depender de localStorage para recuperar el perfil. */ }
+}
+
 export function notifySessionChange(): void {
   try {
     localStorage.setItem(signalKey, '1');

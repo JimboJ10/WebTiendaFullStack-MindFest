@@ -1,4 +1,4 @@
-import { sessionMarker } from '../../auth.interceptor';
+import { sessionMarker, sessionProfile } from '../../auth.interceptor';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { AdminService } from '../../services/admin.service';
 import { DashboardService } from '../../services/dashboard.service';
@@ -89,7 +89,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     // Nuevas inicializaciones
     this.token = sessionMarker();
-    this.usuario = JSON.parse(localStorage.getItem('identity') || '{}');
+    this.usuario = sessionMarker() ? sessionProfile() : {};
     this.url = GLOBAL.url;
   }
 

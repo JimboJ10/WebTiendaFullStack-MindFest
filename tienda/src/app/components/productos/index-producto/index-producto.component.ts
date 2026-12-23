@@ -1,4 +1,4 @@
-import { sessionMarker } from '../../../auth.interceptor';
+import { sessionMarker, currentProfile } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../services/cliente.service';
 import { ActivatedRoute, Route, Router } from '@angular/router';
@@ -45,7 +45,7 @@ export class IndexProductoComponent implements OnInit{
   }
 
   ngOnInit(): void {
-    this.nombres = localStorage.getItem('nombres');
+    this.nombres = currentProfile()?.nombres ?? null;
     this.obtenerCategorias();
     this.cargarProductos();
     this.route.params.subscribe(params => {
@@ -211,7 +211,7 @@ export class IndexProductoComponent implements OnInit{
   agregar_producto(producto: any) {
 
     // Verificar autenticación primero
-    const usuarioid = localStorage.getItem('usuarioid');
+    const usuarioid = sessionMarker();
     const token = sessionMarker();
     
     if (!usuarioid || usuarioid === 'null' || usuarioid === 'undefined') {

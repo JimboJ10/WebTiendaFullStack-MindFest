@@ -1,4 +1,4 @@
-import { sessionMarker, signOut } from '../../auth.interceptor';
+import { sessionMarker, signOut, currentProfile } from '../../auth.interceptor';
 import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { ClienteService } from '../../services/cliente.service';
 import { GLOBAL } from '../../services/GLOBAL';
@@ -70,8 +70,8 @@ export class NavComponent implements OnInit, OnDestroy {
 
 
   ngOnInit(): void {
-    this.nombres = localStorage.getItem('nombres');
-    this.usuarioid = localStorage.getItem('usuarioid');
+    this.nombres = currentProfile()?.nombres ?? null;
+    this.usuarioid = sessionMarker();
 
     // Cargar categorías y configurar búsqueda independientemente del inicio de sesión
     this.obtenerCategorias();
@@ -104,14 +104,10 @@ export class NavComponent implements OnInit, OnDestroy {
     if (!this.usuarioid || this.usuarioid === 'null' || this.usuarioid === 'undefined') {
       return;
     }
-    
-    this.guardarCarritoEnLocalStorage();
-  
     this.clienteService.obtenerCarritoCliente(this.usuarioid).subscribe({
         next: (response) => {
             this.carrito_arr = response;
             this.calcular_carrito();
-            this.guardarCarritoEnLocalStorage();
         },
         error: (error) => {
             console.error('Error al obtener el carrito:');
@@ -183,25 +179,12 @@ export class NavComponent implements OnInit, OnDestroy {
       this.clienteService.decrementarCantidadCarrito(item.carritoid).subscribe(
         response => {
           this.calcular_carrito();
-          this.guardarCarritoEnLocalStorage();
         },
         error => {
           item.cantidad += 1; // Revertir el decremento en caso de error
           console.error('Error al decrementar cantidad');
         }
       );
-    }
-  }
-
-  guardarCarritoEnLocalStorage(): void {
-    localStorage.setItem('carrito', JSON.stringify(this.carrito_arr));
-  }
-
-  cargarCarritoDesdeLocalStorage(): void {
-    const carritoGuardado = localStorage.getItem('carrito');
-    if (carritoGuardado) {
-      this.carrito_arr = JSON.parse(carritoGuardado);
-      this.calcular_carrito();  // Recalcular el subtotal después de cargar el carrito
     }
   }
 
@@ -221,7 +204,6 @@ export class NavComponent implements OnInit, OnDestroy {
           message: 'Se quito el producto correctamente',
         });
         this.calcular_carrito();  // Recalcular el subtotal después de eliminar un producto
-        this.guardarCarritoEnLocalStorage();
       }
     );
   }
@@ -243,7 +225,6 @@ export class NavComponent implements OnInit, OnDestroy {
     this.clienteService.incrementarCantidadCarrito(item.carritoid).subscribe(
       response => {
         this.calcular_carrito();
-        this.guardarCarritoEnLocalStorage();
       },
       error => {
         item.cantidad -= 1; // Revertir el incremento en caso de error

@@ -375,6 +375,12 @@ Cada pestaña con sesión consulta `GET /session` con su propia cookie y sin cac
 
 Para probarlo, abre dos pestañas del panel con la misma cuenta y cierra sesión en una. Comprueba que ambas salen de la vista protegida. Repite el ejercicio en la tienda. Los dos orígenes mantienen sus sesiones independientes. Las pruebas de sincronización se ejecutan con `node --experimental-strip-types --test shared/session-sync.test.mjs`.
 
+### Fase 28 · Perfil y carrito en memoria
+
+El panel y la tienda obtienen el perfil de la API al iniciar sesión y al recargar la página. El identificador, el nombre, el correo y el rol se mantienen en memoria en cada pestaña. La tienda vuelve a consultar el carrito del cliente en el servidor. Se eliminan las copias antiguas de estos datos en `localStorage` al recuperar la sesión.
+
+Al salir se retiran también los indicadores locales de compra, reseñas y mensajes de la aplicación. Se conservan las preferencias ajenas a la sesión. La señal entre pestañas de la fase 27 y los datos temporales del flujo de 2FA en `sessionStorage` siguen funcionando.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

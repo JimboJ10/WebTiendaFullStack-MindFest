@@ -38,7 +38,7 @@ export class SidebarComponent implements OnInit {
 
   cargar_usuario(): void {
     this.token = sessionMarker();
-    this.userRole = localStorage.getItem('rol') || '';
+    this.userRole = '';
     
     if (this.token) {
       try {

@@ -1,3 +1,4 @@
+import { sessionMarker, currentProfile } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../services/cliente.service';
 import { ActivatedRoute } from '@angular/router';
@@ -33,7 +34,7 @@ export class ShowProductoComponent implements OnInit{
 
 
   ngOnInit(): void {
-    this.nombres = localStorage.getItem('nombres');
+    this.nombres = currentProfile()?.nombres ?? null;
     this.route.params.subscribe(params => {
       const titulo = decodeURIComponent(params['titulo']);
       this.clienteService.obtenerProductoPorTitulo(encodeURIComponent(titulo)).subscribe(
@@ -104,7 +105,7 @@ export class ShowProductoComponent implements OnInit{
     if (this.carrito_data.cantidad <= this.producto.stock) {
       let data = {
         productoid: this.producto.productoid,
-        usuarioid: localStorage.getItem('usuarioid'),
+        usuarioid: sessionMarker(),
         cantidad: this.carrito_data.cantidad,
         precio: this.producto.precio,
       }

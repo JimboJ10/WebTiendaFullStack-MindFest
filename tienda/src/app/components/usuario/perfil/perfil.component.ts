@@ -1,3 +1,4 @@
+import { sessionMarker, updateSessionName } from '../../../auth.interceptor';
 import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../services/cliente.service';
 import { Router } from '@angular/router';
@@ -23,7 +24,7 @@ export class PerfilComponent implements OnInit {
   constructor(private clienteService: ClienteService, private router: Router) { }
 
   ngOnInit(): void {
-    this.usuarioid = localStorage.getItem('usuarioid');
+    this.usuarioid = sessionMarker();
     this.obtenerCliente(this.usuarioid);
     this.cargarPaises();
   }
@@ -175,10 +176,7 @@ export class PerfilComponent implements OnInit {
             });
           }
           
-          // Actualizar localStorage si el nombre cambió
-          if (this.cliente.nombres !== this.clienteInicial.nombres) {
-            localStorage.setItem('nombres', this.cliente.nombres);
-          }
+          updateSessionName(this.usuarioid, this.cliente.nombres);
           
           // Actualizar el cliente inicial para futuras comparaciones
           this.clienteInicial = { ...this.cliente };

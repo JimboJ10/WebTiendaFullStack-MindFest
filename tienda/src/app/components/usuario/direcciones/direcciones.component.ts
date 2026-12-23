@@ -1,3 +1,4 @@
+import { sessionMarker } from '../../../auth.interceptor';
 // import { Component, OnInit, ViewChild, ElementRef, NgZone } from '@angular/core';
 import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../services/cliente.service';
@@ -100,7 +101,7 @@ export class DireccionesComponent implements OnInit {
   // }
 
   ngOnInit(): void {
-    const usuarioid = localStorage.getItem('usuarioid');
+    const usuarioid = sessionMarker();
     if (usuarioid) {
       this.direccion.usuarioid = usuarioid; 
       this.obtenerDireccionesCliente(usuarioid);
