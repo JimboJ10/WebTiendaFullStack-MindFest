@@ -4,6 +4,7 @@ const path = require('node:path');
 const { info, report } = require('../services/securityMonitor');
 
 const checks = ['roles','permisos','auditoria','inventario','segundo_factor','pagos'];
+const apiChecks = ['api_cuenta','api_restricciones','api_auditoria','api_operaciones'];
 
 function checkTarget(database) {
     if (typeof database !== 'string' || !/^(restore_[a-f0-9]{16}|qa789_\d{8}_\d{6})$/.test(database)) {
@@ -11,34 +12,43 @@ function checkTarget(database) {
     }
 }
 
-async function validateRestore(client, database) {
+async function validateRestore(client, database, {asApi = false} = {}) {
     checkTarget(database);
     const sql = await fs.readFile(path.join(__dirname,'../db/validate-restore.sql'),'utf8');
+    const apiSql = asApi && await fs.readFile(path.join(__dirname,'../db/validate-api-access.sql'),'utf8');
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     try {
         await client.query("SET LOCAL search_path = pg_catalog; SET LOCAL statement_timeout = '10s'");
         const { rows } = await client.query("SELECT current_database() AS db, current_setting('transaction_read_only') AS ro");
         if (rows[0]?.db !== database || rows[0].ro !== 'on') throw Error('Destino inesperado');
         const result = await client.query(sql);
-        return checks.filter(name => result.rows[0]?.[name] !== true);
+        const failed = checks.filter(name => result.rows[0]?.[name] !== true);
+        if (asApi) {
+            const api = await client.query(apiSql);
+            failed.push(...apiChecks.filter(name => api.rows[0]?.[name] !== true));
+        }
+        return failed;
     } finally {
         await client.query('ROLLBACK');
     }
 }
 
 async function main() {
+    const args = process.argv.slice(2);
+    if (args.length && (args.length !== 1 || args[0] !== '--as-api')) throw Error('Opción desconocida');
+    const asApi = args.length === 1;
     const { PGHOST, PGUSER, PGDATABASE } = process.env;
     checkTarget(PGDATABASE);
     if (!PGHOST || !PGUSER) throw Error('Falta configuración de conexión');
     const client = new Client({database:PGDATABASE, connectionTimeoutMillis:5000});
     try {
         await client.connect();
-        const failed = await validateRestore(client,PGDATABASE);
+        const failed = await validateRestore(client,PGDATABASE,{asApi});
         if (failed.length) {
             console.log(JSON.stringify({failed}));
             throw Error('Controles pendientes');
         }
-        info('restore_validation_ok');
+        info(asApi ? 'restore_api_validation_ok' : 'restore_validation_ok');
     } finally {
         await client.end();
     }

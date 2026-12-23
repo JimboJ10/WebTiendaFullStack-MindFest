@@ -19,12 +19,13 @@ test('Rechaza bases ordinarias y nombres incompletos antes de consultar', async 
     assert.ok(!result.stderr.includes('privada'));
 });
 
-function fixture(db, ro, result) {
+function fixture(db, ro, result, apiResult) {
     const calls = [];
     return { calls, async query(sql) {
         calls.push(sql);
-        if (sql.includes('current_database()')) return {rows:[{db,ro}]};
+        if (sql.startsWith('SELECT current_database() AS db')) return {rows:[{db,ro}]};
         if (sql.includes('pg_trigger')) return result();
+        if (sql.includes('api_cuenta')) return apiResult();
     }};
 }
 
@@ -49,6 +50,27 @@ test('Informa solo de controles fallidos o ausentes y revierte incluso ante erro
     assert.equal(broken.calls.at(-1),'ROLLBACK');
 });
 
+test('La opción de la API conserva los controles anteriores y rechaza resultados incompletos', async () => {
+    const base = () => ({rows:[{roles:true, permisos:true, auditoria:true,
+        inventario:false, segundo_factor:true, pagos:true}]});
+    const api = () => ({rows:[{api_cuenta:true, api_restricciones:false,
+        api_auditoria:null, detalle:'privado'}]});
+    const client = fixture(database,'on',base,api);
+    assert.deepEqual(await validateRestore(client,database,{asApi:true}),
+        ['inventario','api_restricciones','api_auditoria','api_operaciones']);
+    assert.equal(client.calls.at(-1),'ROLLBACK');
+    assert.equal(client.calls.filter(sql => sql.includes('api_cuenta')).length,1);
+    const basic = fixture(database,'on',base);
+    assert.deepEqual(await validateRestore(basic,database),['inventario']);
+    assert.ok(!basic.calls.some(sql => sql.includes('api_cuenta')));
+});
+
+test('Si falla la consulta de permisos de la API, se cierra la transacción', async () => {
+    const client = fixture(database,'on',() => ({rows:[]}),() => { throw Error('Error de catálogo'); });
+    await assert.rejects(validateRestore(client,database,{asApi:true}),/Error de catálogo/);
+    assert.equal(client.calls.at(-1),'ROLLBACK');
+});
+
 test('PostgreSQL valida los controles en la copia aislada', {skip:!process.env.QA_CHECKOUT_DB}, async t => {
     const db = process.env.QA_CHECKOUT_DB;
     assert.match(db,/^qa789_\d{8}_\d{6}$/);
@@ -60,5 +82,6 @@ test('PostgreSQL valida los controles en la copia aislada', {skip:!process.env.Q
     const client = await pool.connect();
     try {
         assert.deepEqual(await validateRestore(client,db),[]);
+        assert.deepEqual(await validateRestore(client,db,{asApi:true}),[]);
     } finally { client.release(); }
 });

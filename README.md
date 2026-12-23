@@ -352,6 +352,21 @@ El evento `restore_validation_ok` y el código 0 indican que pasaron estos contr
 
 Estas comprobaciones de metadatos complementan la comparación de datos con el origen, las pruebas de acceso con las cuentas reales del servicio y las pruebas funcionales de la base restaurada. Un resultado correcto por sí solo no acredita una recuperación completa.
 
+### Fase 26 · Permisos efectivos de la cuenta de la API
+
+Después de restaurar una base de ensayo, configura la conexión de la fase 25 usando la cuenta de PostgreSQL que utilizará la API en ese entorno. Indica explícitamente la base de ensayo en `PGDATABASE`. Ejecuta desde la raíz `node backend/scripts/validate-restore.js --as-api`. El comando sigue sin cargar el archivo .env de la aplicación. La opción no cambia de rol ni concede permisos.
+
+El modo básico conserva los seis controles de la fase 25. Con `--as-api` se añaden cuatro comprobaciones sobre la conexión actual dentro de la misma transacción de solo lectura.
+
+| Control | Qué comprueba |
+| --- | --- |
+| `api_cuenta` | La cuenta de conexión tiene acceso efectivo al rol de aplicación, sin atributos administrativos ni pertenencia a los roles globales de lectura, escritura o al de respaldos. |
+| `api_restricciones` | La cuenta carece de permisos de creación en la base y los esquemas public y seguridad, así como de DELETE y TRUNCATE sobre usuario. |
+| `api_auditoria` | Puede insertar las seis columnas de eventos que usa la API, sin fijar el identificador ni la fecha. No puede leer, actualizar o borrar los registros de auditoría ni insertar directamente en cambios. |
+| `api_operaciones` | Tiene acceso a los esquemas y permisos seleccionados para consultar usuarios, gestionar existencias, procesar pagos y mantener el segundo factor. |
+
+El evento `restore_api_validation_ok` y el código 0 indican que pasaron los diez controles. Si alguno falla, revisa las categorías devueltas y los permisos de la cuenta antes de utilizar la base. Los errores mantienen el evento `restore_validation_failed` y el código 1. El verificador consulta el catálogo de PostgreSQL sin escribir registros ni simular operaciones de negocio.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.
