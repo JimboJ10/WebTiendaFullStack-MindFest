@@ -58,3 +58,32 @@ test('La CLI devuelve un código de salida y alerta sin revelar rutas ni necesit
     await fs.unlink(keyFile);
     assert.equal(JSON.parse(run().stderr).event,'backup_check_failed');
 });
+
+test('Windows verifica sin datos de PostgreSQL y devuelve error si falta la copia',
+    {skip:process.platform !== 'win32'}, async t => {
+        const {dir,key,file} = await fixture(t);
+        const config = path.join(dir,'configuración de prueba.json');
+        const keyFile = path.join(dir,'prueba.key');
+        await fs.writeFile(keyFile,key);
+        await fs.writeFile(config,JSON.stringify({
+            node:process.execPath, directory:dir, key:keyFile
+        }));
+        const shell = path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+        const run = () => spawnSync(shell,['-NoProfile','-NonInteractive','-File',
+            path.resolve(__dirname,'../scripts/backup-local.ps1'),'-Config',config,'-Mode','check-latest'],{
+            windowsHide:true, encoding:'utf8', timeout:20000,
+            env:{SystemRoot:process.env.SystemRoot, PATHEXT:'.EXE;.COM;.BAT;.CMD',
+                TEMP:os.tmpdir(), TMP:os.tmpdir(), NODE_ENV:'test'}
+        });
+        const ok = run();
+        assert.equal(ok.status,0,ok.stderr);
+        assert.match(ok.stdout,/backup_check_ok/);
+        await fs.unlink(file);
+        const missing = run();
+        assert.equal(missing.status,1);
+        assert.match(missing.stdout,/backup_missing/);
+        const log = await fs.readFile(path.join(dir,'backup.log'),'utf8');
+        assert.match(log,/backup_check_ok/);
+        assert.match(log,/backup_missing/);
+        assert.ok(!log.includes(path.basename(dir)));
+    });

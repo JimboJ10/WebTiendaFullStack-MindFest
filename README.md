@@ -299,6 +299,22 @@ Usa un directorio privado por base y conserva los nombres originales. La antigü
 
 Los fallos devuelven código 1 y activan el monitor de la fase 18. Configura las variables de correo en el proceso de comprobación si necesitas avisos por correo. Supervisa desde otro sistema la ausencia de `backup_check_ok` si el equipo o la tarea pueden permanecer apagados.
 
+### Fase 23 · Automatización opcional de la comprobación en Windows
+
+El script prepara una tarea independiente llamada `MindFest-Verificar-Respaldo`. Por defecto solo devuelve su definición en memoria. Para revisar el horario y los permisos desde la raíz del repositorio, usa PowerShell con la ruta del JSON privado de la fase 17.
+
+```powershell
+$tarea = & .\backend\scripts\schedule-backup-check.ps1 -Config 'C:\Ruta privada\backup-settings.json'
+$tarea.Triggers | Select-Object StartBoundary, DaysInterval
+$tarea.Principal | Select-Object LogonType, RunLevel
+```
+
+La comprobación se programa para las 04:00 locales de cada día. Windows puede mostrar la hora en UTC. Se ejecuta con la sesión interactiva del usuario y permisos limitados. Si se omite una ejecución, Windows intentará recuperarla cuando sea posible. La tarea evita ejecuciones simultáneas y limita cada comprobación a dos horas. No modifica la tarea que crea las copias a las 02:00.
+
+La instalación requiere añadir explícitamente `-Install`. El script no reemplaza una tarea existente. Conserva el repositorio, el JSON y la clave en rutas protegidas contra modificaciones de terceros. Usa rutas absolutas en el JSON. La comprobación solo necesita los campos `node`, `directory`, `key` y, opcionalmente, `securityLog`. No lee el archivo de contraseña de PostgreSQL.
+
+Si se instala, comprueba `LastTaskResult` con `Get-ScheduledTaskInfo -TaskName MindFest-Verificar-Respaldo` y revisa el evento de la fase 22 en `backup.log`. Un resultado 0 indica que el verificador terminó correctamente. Si el usuario no inicia sesión, el equipo por sí solo no puede garantizar el aviso.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

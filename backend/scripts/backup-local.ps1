@@ -4,21 +4,24 @@ param(
     [string]$File
 )
 $ErrorActionPreference = 'Stop'
-$settings = Get-Content -LiteralPath $Config -Raw | ConvertFrom-Json
-$env:PGHOST = '127.0.0.1'
-$env:PGPORT = $settings.port
-$env:PGDATABASE = $settings.database
-$env:PGUSER = $settings.user
-$env:BACKUP_ROLE = $settings.role
+$settings = Get-Content -LiteralPath $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 $env:BACKUP_DIR = $settings.directory
 $env:BACKUP_KEY_FILE = $settings.key
-$env:Path = "$($settings.postgresBin);$env:Path"
-$env:PGCONNECT_TIMEOUT = '10'
 $env:SECURITY_LOG_FILE = $settings.securityLog
 $log = Join-Path $settings.directory 'backup.log'
+$previousPassword = $env:PGPASSWORD
 try {
     if ($Mode -in @('create','restore-test')) {
+        $env:PGHOST = '127.0.0.1'
+        $env:PGPORT = $settings.port
+        $env:PGDATABASE = $settings.database
+        $env:PGUSER = $settings.user
+        $env:BACKUP_ROLE = $settings.role
+        $env:Path = "$($settings.postgresBin);$env:Path"
+        $env:PGCONNECT_TIMEOUT = '10'
         $env:PGPASSWORD = (Get-Content -LiteralPath $settings.passwordFile -Raw).Trim()
+    } else {
+        Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
     }
     & $settings.node (Join-Path $PSScriptRoot 'backup.js') $Mode $File |
         ForEach-Object {
@@ -32,5 +35,5 @@ try {
     }
     throw
 } finally {
-    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    $env:PGPASSWORD = $previousPassword
 }
