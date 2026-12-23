@@ -1,4 +1,4 @@
-import { endSecondFactor, maxAttempts, pendingSecondFactor, recordFailedCode } from '../../../../../../shared/second-factor';
+import { endSecondFactor, maxAttempts, mustRestartLogin, pendingSecondFactor, recordFailedCode } from '../../../../../../shared/second-factor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AdminService } from '../../../services/admin.service';
@@ -91,6 +91,11 @@ export class VerificacionDobleFacComponent implements OnInit {
         console.error('❌ Error en verificación 2FA:');
         this.loading = false;
         this.codigo_2fa = '';
+        if (mustRestartLogin(error)) {
+          iziToast.warning({title:'Verificación finalizada', position:'topRight',
+            message:error.status === 429 ? 'Espera unos minutos antes de iniciar sesión de nuevo.' : 'Inicia sesión de nuevo para continuar.'});
+          return this.limpiar_y_regresar();
+        }
         if (error.status !== 401) {
           iziToast.error({title:'Verificación', position:'topRight',
             message:error.status === 429 ? 'Espera antes de volver a intentarlo.' : 'No se pudo verificar el código. Inténtalo de nuevo.'});

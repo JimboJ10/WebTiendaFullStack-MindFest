@@ -180,6 +180,51 @@ test('2FA exige confirmación, emite un desafío de un solo uso y comprueba la d
     assert.equal(await call(mfa.cambiarEstado2FA),200);
 });
 
+test('2FA conserva la verificación mientras haya intentos y la cierra al quinto rechazo', async t => {
+    const { req, res, user, login } = fixture(t);
+    user.usuarioid = 3001;
+    user.two_factor_enabled = true;
+    t.mock.method(require('../services/factor'), 'consume', async () => false);
+    const clear = t.mock.method(res,'clearCookie');
+    assert.equal(await login(),200);
+    req.body = { twoFactorCode:'prueba' };
+    for (let i=1;i<5;i++) {
+        assert.equal(await login(),401);
+        assert.equal(res.data.restartLogin,undefined);
+        assert.equal(clear.mock.callCount(),0);
+    }
+    assert.equal(await login(),401);
+    assert.deepEqual(res.data,{error:'Credenciales inválidas',restartLogin:true});
+    assert.deepEqual(clear.mock.calls.map(c => c.arguments[0]),['mf_tienda_challenge']);
+});
+
+test('2FA descarta un desafío vencido sin consultar el segundo factor', async t => {
+    const { req, res, user, login } = fixture(t,'admin','Admin');
+    user.usuarioid = 3002;
+    user.two_factor_enabled = true;
+    const consume = t.mock.method(require('../services/factor'),'consume',async () => false);
+    const clear = t.mock.method(res,'clearCookie');
+    assert.equal(await login(),200);
+    const later = Date.now() + 301000;
+    t.mock.method(Date,'now',() => later);
+    req.body = { twoFactorCode:'prueba' };
+    assert.equal(await login(),401);
+    assert.equal(res.data.restartLogin,true);
+    assert.equal(consume.mock.callCount(),0);
+    assert.deepEqual(clear.mock.calls.map(c => c.arguments[0]),['mf_admin_challenge']);
+});
+
+test('2FA indica que debe reiniciarse el acceso cuando se alcanza el límite de la cuenta', async t => {
+    const { req, res, user, login } = fixture(t);
+    user.usuarioid = 3003;
+    user.two_factor_enabled = true;
+    assert.equal(await login(),200);
+    for (let i=0;i<10;i++) await auth.limit('login-factor:3003',10,300000);
+    req.body = { twoFactorCode:'prueba' };
+    assert.equal(await login(),429);
+    assert.equal(res.data.restartLogin,true);
+});
+
 test('Las escrituras necesitan origen conocido y cabecera de la aplicación', t => {
     const { req, res } = fixture(t);
     req.method = 'POST';

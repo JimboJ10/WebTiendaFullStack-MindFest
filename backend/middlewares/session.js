@@ -244,6 +244,16 @@ async function removeDevice(req,res) {
 const invalid = res => res.status(401).json({ error: 'Credenciales inválidas' });
 const throttled = res => res.status(429).json({ error: 'Espera unos minutos antes de volver a intentarlo' });
 
+// El segundo paso terminó. No invalidar la cookie de una sesión ya iniciada.
+async function closeChallenge(res, name, id, limited = false) {
+    if (id) await removeChallenge(id);
+    res.clearCookie(name, options);
+    return res.status(limited ? 429 : 401).json({
+        restartLogin: true,
+        error: limited ? 'Espera unos minutos antes de volver a intentarlo' : 'Credenciales inválidas'
+    });
+}
+
 function login(app) {
     return async (req, res, next) => {
         try {
@@ -254,22 +264,28 @@ function login(app) {
             if (twoFactorCode !== undefined) {
                 const id = challengeId(req, name);
                 const challenge = shared ? await shared.read(id) : challenges.get(id);
-                if (!challenge || challenge.busy || challenge.deviceId || challenge.app !== app || challenge.expires <= Date.now()) return invalid(res);
+                if (!challenge || challenge.deviceId || challenge.app !== app) return closeChallenge(res,name);
+                if (challenge.busy) return invalid(res);
+                if (challenge.expires <= Date.now()) return await closeChallenge(res,name,id);
                 if (shared) {
                     challenge.busy = true;
                     try { await shared.save(id, challenge); }
                     catch (err) { if (err.status === 409) return invalid(res); throw err; }
                 } else challenges.delete(id);
                 const user = await account('id', challenge.userId, app);
-                if (challenge.expires <= Date.now() || !user || challenge.version !== version(user) || !user.two_factor_enabled) return invalid(res);
-                if (!await limit('login-factor:' + user.usuarioid, 10, 5 * minute)) return throttled(res);
+                if (challenge.expires <= Date.now() || !user || challenge.version !== version(user) || !user.two_factor_enabled) {
+                    return await closeChallenge(res,name,id);
+                }
+                if (!await limit('login-factor:' + user.usuarioid, 10, 5 * minute)) {
+                    return await closeChallenge(res,name,id,true);
+                }
                 const method = await factor.consume(user,twoFactorCode);
+                if (challenge.expires <= Date.now()) return await closeChallenge(res,name,id);
                 if (!method) {
-                    if (++challenge.attempts < 5) {
-                        challenge.busy = false;
-                        if (shared) await shared.save(id, challenge);
-                        else challenges.set(id, challenge);
-                    }
+                    if (++challenge.attempts >= 5) return await closeChallenge(res,name,id);
+                    challenge.busy = false;
+                    if (shared) await shared.save(id, challenge);
+                    else challenges.set(id, challenge);
                     return invalid(res);
                 }
                 if (shared) await shared.remove(id);

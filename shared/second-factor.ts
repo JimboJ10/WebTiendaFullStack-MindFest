@@ -42,6 +42,10 @@ export function pendingSecondFactor(): Pending | null {
   return { expires: state.expires, attempts: state.attempts };
 }
 
+export function mustRestartLogin(error: { status: number; error?: { restartLogin?: boolean } }): boolean {
+  return (error.status === 401 || error.status === 429) && error.error?.restartLogin === true;
+}
+
 export function recordFailedCode(): number {
   const state = pendingSecondFactor();
   if (!state || state.attempts + 1 >= maxAttempts) {

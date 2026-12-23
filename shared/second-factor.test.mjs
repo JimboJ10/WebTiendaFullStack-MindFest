@@ -2,6 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as factor from './second-factor.ts';
 
+test('Solo se reinicia el acceso si la API marca el segundo paso como finalizado', () => {
+  for (const status of [401,429]) {
+    assert.equal(factor.mustRestartLogin({status,error:{restartLogin:true}}),true);
+    assert.equal(factor.mustRestartLogin({status,error:{restartLogin:'false'}}),false);
+    assert.equal(factor.mustRestartLogin({status}),false);
+  }
+  for (const status of [0,403,500]) {
+    assert.equal(factor.mustRestartLogin({status,error:{restartLogin:true}}),false);
+  }
+});
+
 function setup(t) {
   const previous = Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
   const data = new Map();

@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { endSecondFactor, maxAttempts, pendingSecondFactor, recordFailedCode } from '../../../../../shared/second-factor';
+import { endSecondFactor, maxAttempts, mustRestartLogin, pendingSecondFactor, recordFailedCode } from '../../../../../shared/second-factor';
 import { Router } from '@angular/router';
 import { ClienteService } from '../../services/cliente.service';
 
@@ -61,11 +61,12 @@ export class VerificarDobleFactorComponent implements OnInit {
         error: (error) => {
           this.loading = false;
           this.twoFactorCode = '';
-          const exhausted = error.status === 401 && recordFailedCode() >= maxAttempts;
+          const exhausted = mustRestartLogin(error) || (error.status === 401 && recordFailedCode() >= maxAttempts);
           const expired = exhausted || !pendingSecondFactor();
           iziToast.error({
             title: 'Error',
-            message: expired ? 'Inicia sesión de nuevo para continuar.' :
+            message: expired && error.status === 429 ? 'Espera unos minutos antes de iniciar sesión de nuevo.' :
+              expired ? 'Inicia sesión de nuevo para continuar.' :
               error.status === 429 ? 'Espera antes de volver a intentarlo.' :
               error.status === 401 ? 'Código incorrecto' : 'No se pudo verificar el código. Inténtalo de nuevo.',
             position: 'topRight'

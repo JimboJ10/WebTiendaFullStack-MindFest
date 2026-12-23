@@ -389,6 +389,12 @@ La clave `mindfest:2fa` de `sessionStorage` conserva únicamente el vencimiento 
 
 Si el navegador bloquea el almacenamiento, se puede completar el segundo paso en memoria. Recargar en ese caso requiere iniciar sesión de nuevo. Al actualizar desde versiones anteriores se eliminan `loginTemporal`, `temp_email` y `temp_password`. Una verificación antigua en curso debe reiniciarse.
 
+### Fase 30 · Finalización del segundo paso de acceso
+
+Cuando la verificación de 2FA ya no puede continuar, la API responde con `restartLogin: true` y retira la cookie del desafío de esa aplicación. La cookie de una sesión iniciada se conserva. Si el desafío vence, la cuenta cambia de estado o se alcanza el quinto rechazo, se descarta la verificación pendiente. El límite de 10 comprobaciones por cuenta en cinco minutos sigue vigente aunque se reinicie el acceso.
+
+El panel y la tienda reconocen esta indicación en respuestas 401 y 429 del segundo paso, limpian el estado temporal de la pestaña y vuelven al formulario de acceso. Un 401 ordinario permite reintentar mientras queden intentos. Un 429 sin la indicación de reinicio o un error de red conserva el contador local. La API sigue aplicando los límites de forma independiente.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.
