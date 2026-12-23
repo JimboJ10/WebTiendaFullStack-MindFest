@@ -312,3 +312,113 @@ test('Revocar una sesión individual no cierra la actual ni expone su cookie', a
     req.headers.cookie=second;
     assert.equal(await call(gates.signedIn),204);
 });
+
+const { sensitive, confirm } = require('../middlewares/confirmation');
+
+test('La confirmación pertenece a la sesión y a una sola operación', async t => {
+    const { req,res,login,call } = fixture(t,'admin','Admin');
+    await login();
+    const first = req.headers.cookie;
+    assert.equal(await call(gates.authMiddleware),204);
+    const protect = sensitive('Actualizar empleado');
+    req.get = key => req.headers[key];
+    req.method = 'PUT';
+    req.originalUrl = '/actualizar_empleado/42';
+    const changes = { cargo:'Compras' };
+    req.body = changes;
+    assert.equal(await call(protect),428);
+    const { challenge } = res.data;
+    assert.equal(res.data.twoFactor,false);
+    req.body = { challenge, password:'incorrecta' };
+    assert.equal(await call(confirm),403);
+    req.body = { challenge, password };
+    assert.equal(await call(confirm),200);
+    const { proof } = res.data;
+    req.headers.cookie = '';
+    req.body = { email:'test@example.test',password };
+    await login();
+    await call(gates.authMiddleware);
+    req.headers['X-MindFest-Confirmation'] = proof;
+    req.body = changes;
+    assert.equal(await call(protect),409);
+    req.headers.cookie = first;
+    await call(gates.authMiddleware);
+    req.body = { cargo:'Otro' };
+    assert.equal(await call(protect),409);
+    req.body = changes;
+    req.originalUrl = '/actualizar_empleado/43';
+    assert.equal(await call(protect),409);
+    req.originalUrl = '/actualizar_empleado/42';
+    let accepted = 0;
+    const submit = () => protect(req,res,err => { if (err) throw err; accepted++; });
+    await Promise.all([submit(), submit()]);
+    assert.equal(accepted,1);
+    assert.equal(await call(protect),409);
+});
+
+test('Con 2FA activo se requiere otro código y se limita la confirmación', async t => {
+    const { req, res, login, call, user } = fixture(t,'admin','Admin');
+    // Cada cuenta tiene su propio límite de cambios de 2FA.
+    user.usuarioid = 1901;
+    await login();
+    await call(gates.authMiddleware);
+    req.body = { password };
+    await call(mfa.configurar2FA);
+    const code = speakeasy.totp({secret:res.data.secret, encoding:'base32'});
+    req.body = { token:code };
+    assert.equal(await call(mfa.verificar2FA),200);
+    req.body = { enabled:true };
+    assert.equal(await call(mfa.cambiarEstado2FA),200);
+    const recoveryCode = res.data.recoveryCodes[0];
+    await call(gates.authMiddleware);
+    req.get = key => req.headers[key];
+    const protect = sensitive('Aprobar asiento');
+    req.body = {};
+    assert.equal(await call(protect),428);
+    assert.equal(res.data.twoFactor,true);
+    req.body = {challenge:res.data.challenge,password};
+    assert.equal(await call(confirm),403);
+    req.body.code = recoveryCode;
+    assert.equal(await call(confirm),200);
+    req.body = {};
+    await call(protect);
+    req.body = {challenge:res.data.challenge,password,code:recoveryCode};
+    for (let i=0; i<5; i++) assert.equal(await call(confirm),403);
+    assert.equal(await call(confirm),429);
+});
+
+test('El permiso temporal caduca y los clientes conservan el flujo de perfil', async t => {
+    const { req,res,login,call } = fixture(t,'admin','Admin');
+    await login();
+    await call(gates.authMiddleware);
+    req.get = key => req.headers[key];
+    const protect = sensitive('Eliminar producto');
+    req.body = {};
+    assert.equal(await call(protect),428);
+    req.body = {challenge:res.data.challenge,password};
+    assert.equal(await call(confirm),200);
+    req.headers['X-MindFest-Confirmation'] = res.data.proof;
+    req.body = {};
+    const now = Date.now();
+    t.mock.method(Date,'now',()=>now+31000);
+    assert.equal(await call(protect),409);
+    req.audience = 'tienda';
+    req.user = {rol:'Cliente'};
+    assert.equal(await call(sensitive('Perfil',true)),204);
+    assert.equal(await call(protect),403);
+});
+
+test('Los cambios sensibles conservan el rol antes de la confirmación', () => {
+    const routes = ['empleados','financiero','ordenCompra','proveedor','producto','promocion',
+        'cliente','categoria','usuarios','configuracion','nventa'];
+    const expected = [9,5,5,3,5,4,3,1,1,6,1];
+    for (const [i,name] of routes.entries()) {
+        const guarded = require('../routes/'+name).stack.filter(({route}) =>
+            route?.stack.some(layer=>layer.handle.name==='requireConfirmation'));
+        assert.equal(guarded.length,expected[i],name);
+        for (const {route} of guarded) {
+            assert.ok([gates.authMiddleware,gates.adminOrCustomer,gates.purchasing].includes(route.stack[0].handle));
+            assert.equal(route.stack.at(-2).handle.name,'requireConfirmation');
+        }
+    }
+});

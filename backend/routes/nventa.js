@@ -1,3 +1,4 @@
+const { sensitive } = require('../middlewares/confirmation');
 const { Router } = require('express');
 const router = Router();
 
@@ -11,6 +12,6 @@ router.post('/registrar_venta', customer, checkout.confirm);
 router.get('/obtener_ventas/:desde?/:hasta?', authMiddleware, ObtenerVentas);
 router.post('/enviar_correo_compra/:ventaid', adminOrCustomer, owns('sale'), enviarCorreoCompraCliente);
 router.get('/estados-venta', authMiddleware, obtenerEstadosVenta);
-router.put('/venta-estado/:ventaid', authMiddleware, checkout.updateStatus);
+router.put('/venta-estado/:ventaid', authMiddleware, sensitive('Cambiar estado de venta'), checkout.updateStatus);
 
 module.exports = router;

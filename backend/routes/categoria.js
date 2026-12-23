@@ -1,3 +1,4 @@
+const { sensitive } = require('../middlewares/confirmation');
 const { Router } = require('express');
 const router = Router();
 const { listarCategorias, registrarCategoria, obtenerCategoria, actualizarCategoria, eliminarCategoria } = require('../controllers/categoriaController');
@@ -10,6 +11,6 @@ router.get('/categorias', listarCategorias);
 router.post('/registrar_categoria', authMiddleware, registrarCategoria);
 router.get('/obtener_categoria/:id', authMiddleware, obtenerCategoria);
 router.put('/actualizar_categoria/:id', authMiddleware, actualizarCategoria);
-router.delete('/eliminar_categoria/:id', authMiddleware, eliminarCategoria);
+router.delete('/eliminar_categoria/:id', authMiddleware, sensitive('Eliminar categoría'), eliminarCategoria);
 
 module.exports = router;

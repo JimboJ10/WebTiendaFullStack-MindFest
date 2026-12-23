@@ -240,6 +240,16 @@ El envío de correo requiere `SECURITY_ALERT_EMAIL`, `EMAIL_USER` y `EMAIL_PASS`
 
 Para ejecutar las pruebas adicionales usa `TEST_REDIS_URL` con una instancia de prueba y `QA_CHECKOUT_DB` con la copia aislada indicada anteriormente. Ejecuta `npm test` dentro de `backend/`. Sin esas variables se omiten las integraciones correspondientes.
 
+### Fase 19 · Confirmación de operaciones administrativas
+
+Despliega la API y el panel juntos. En 43 rutas sensibles, entre ellas la gestión de roles, las operaciones contables y la exportación de configuraciones, el panel pide la contraseña actual y, si la cuenta tiene 2FA, un código nuevo o uno de recuperación. Al cancelar, la operación queda sin ejecutar. El cliente puede seguir editando su propio perfil en la tienda.
+
+Tras validar los permisos, la API responde con HTTP 428 y un desafío válido durante 3 minutos. El panel lo confirma mediante `POST /admin/confirmar-operacion` y repite la solicitud con la cabecera `X-MindFest-Confirmation`. La autorización dura 30 segundos y sirve una sola vez para la misma sesión, método, URL, datos e imagen de portada. Si hay un proxy, debe permitir esta cabecera y conservar el estado 428.
+
+Se admiten 5 intentos por desafío y 10 por cuenta en 5 minutos. Una confirmación correcta reinicia el contador de la cuenta. Los fallos se registran en el monitor como `confirmation_failed`.
+
+Si se restauraron roles con identificadores explícitos, ejecuta `psql -X -v ON_ERROR_STOP=1 -d NOMBRE_BD -f backend/db/role-sequence.sql` desde la raíz como propietario de la secuencia. El script solo la adelanta cuando el próximo identificador ya está ocupado. No modifica roles ni permisos.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

@@ -1,3 +1,4 @@
+const { sensitive } = require('../middlewares/confirmation');
 const { Router } = require('express');
 const router = Router();
 
@@ -13,18 +14,18 @@ const { authMiddleware, customer, adminOrCustomer, ownId, ownerBody, owns } = re
 router.get('/listar_clientes/:tipo/:filtro?', authMiddleware, listarClientes);
 
 // Ruta endpoint para registrar cliente
-router.post('/registrar_cliente', authMiddleware, registrarCliente);
+router.post('/registrar_cliente', authMiddleware, sensitive('Registrar cliente'), registrarCliente);
 
 // Ruta endpoint para obtener cliente por ID
 router.get('/obtener_cliente/:id', authMiddleware, owns('client'), obtenerCliente);
 
 // Ruta endpoint para actualizar cliente
-router.put('/actualizar_cliente/:id', adminOrCustomer, ownId, owns('client'), actualizarCliente);
+router.put('/actualizar_cliente/:id', adminOrCustomer, ownId, owns('client'), sensitive('Modificar cuenta de cliente', true), actualizarCliente);
 
 router.post('/cambiar_password/:id', customer, ownId, cambiarPassword);
 
 // Ruta endpoint para eliminar cliente
-router.delete('/eliminar_cliente/:id', authMiddleware, owns('client'), eliminarCliente);
+router.delete('/eliminar_cliente/:id', authMiddleware, owns('client'), sensitive('Eliminar cliente'), eliminarCliente);
 
 // Ruta endpoint para obtener cliente con rol Cliente
 router.get('/obtener_cliente_con_rol/:id', adminOrCustomer, ownId, obtenerClienteConRol);

@@ -93,6 +93,10 @@ function limit(id, maximum, duration) {
     return ++entry.count <= maximum;
 }
 
+function resetLimit(id) {
+    return shared ? shared.reset(id) : counters.delete(id);
+}
+
 function browserSession(req, res, next) {
     req.audience = audience(req.get('origin'));
     // Una cabecera no simple obliga al navegador a comprobar CORS antes de escribir.
@@ -169,6 +173,7 @@ async function current(req, touch = true) {
         delete state.setup;
         await save(state);
     }
+    state.twoFactor = Boolean(user.two_factor_enabled);
     return { user: profile(user), state, id };
 }
 
@@ -280,8 +285,7 @@ function login(app) {
             const user = await account('email', normalized, app);
             const matches = await passwords.verify(password, user?.password || await dummyHash());
             if (!matches || !user?.password) return invalid(res);
-            if (shared) await shared.reset(bucket);
-            else counters.delete(bucket);
+            await resetLimit(bucket);
             await removeChallenge(challengeId(req, name));
             const upgrade = passwords.legacy(user.password) ? await passwords.hash(password) : null;
             if (!user.two_factor_enabled) return await finishLogin(req,res,user,upgrade);
@@ -310,4 +314,4 @@ async function logout(req, res) {
 }
 
 module.exports = { shared, save, live, connections, devices:handler(devices), removeDevice:handler(removeDevice),
-    login, current, browserSession, logout:handler(logout), origins, limit, throttled, revokeUser, account, version, start, digest };
+    login, current, browserSession, logout:handler(logout), origins, limit, resetLimit, throttled, revokeUser, account, version, start, digest };

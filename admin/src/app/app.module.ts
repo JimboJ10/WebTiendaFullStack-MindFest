@@ -7,6 +7,7 @@ import { TinymceComponent, provideTinymce } from 'ngx-tinymce';
 import { NgxPaginationModule } from 'ngx-pagination';
 
 import { AppRoutingModule } from './app-routing.module';
+import { ConfirmDialogComponent } from './confirm-dialog.component';
 import { AppComponent } from './app.component';
 import { routing, appRoutingProviders } from './app.routing';
 import { SidebarComponent } from './components/sidebar/sidebar.component';
@@ -137,6 +138,7 @@ import { SolicitarCambioPasswordComponent } from './components/auth/solicitar-ca
     
   ],
   imports: [
+    ConfirmDialogComponent,
     BrowserModule,
     AppRoutingModule,
     FormsModule,

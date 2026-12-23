@@ -1,3 +1,4 @@
+import { OperationConfirmation } from './operation-confirmation';
 import { Component } from '@angular/core';
 
 @Component({
@@ -7,5 +8,6 @@ import { Component } from '@angular/core';
   styleUrls: ['./app.component.css']
 })
 export class AppComponent {
+  constructor(readonly confirmation: OperationConfirmation) {}
   title = 'admin';
 }

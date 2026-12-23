@@ -1,3 +1,4 @@
+const { sensitive } = require('../middlewares/confirmation');
 const { Router } = require('express');
 const router = Router();
 
@@ -11,7 +12,7 @@ router.get('/usuarios', authMiddleware, listarUsuariosConRoles);
 router.post('/register', registerUser);
 
 // Ruta endpoint para registrar un administrador
-router.post('/registerAdmin', authMiddleware, registerUserAdmin)
+router.post('/registerAdmin', authMiddleware, sensitive('Crear una cuenta de administrador'), registerUserAdmin)
 
 router.post('/forgot-password', solicitarRestablecimiento);
 

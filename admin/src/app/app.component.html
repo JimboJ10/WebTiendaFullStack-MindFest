@@ -1,3 +1,7 @@
 <router-outlet></router-outlet>
 
 <app-alertas-flotantes ></app-alertas-flotantes>
+
+@if (confirmation.operation()) {
+  <app-confirm-dialog></app-confirm-dialog>
+}

@@ -8,7 +8,7 @@ const corsOptions = {
     origin: origins,
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'X-MindFest']
+    allowedHeaders: ['Content-Type', 'X-MindFest', 'X-MindFest-Confirmation']
 };
 
 const headers = helmet({

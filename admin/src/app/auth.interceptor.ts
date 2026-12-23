@@ -1,6 +1,7 @@
 import { APP_INITIALIZER, Injectable } from '@angular/core';
 import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent, HttpResponse } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, catchError, from, switchMap, throwError, finalize } from 'rxjs';
+import { challengeFrom, OperationConfirmation } from './operation-confirmation';
 import { GLOBAL } from './services/GLOBAL';
 
 const api = new URL(GLOBAL.url);
@@ -68,6 +69,8 @@ export async function signOut(all = false): Promise<void> {
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
+  constructor(private confirmation: OperationConfirmation) {}
+
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     const url = new URL(req.url, location.origin);
     if (url.origin !== api.origin) return next.handle(req);
@@ -76,7 +79,17 @@ export class AuthInterceptor implements HttpInterceptor {
       headers: req.headers.delete('Authorization').set('X-MindFest', headers['X-MindFest'])
     });
     const login = ['/login', '/login-cliente'].includes(url.pathname);
-    return next.handle(request).pipe(tap({
+    return next.handle(request).pipe(catchError(err => {
+      const challenge = challengeFrom(err);
+      if (!challenge) return throwError(() => err);
+      // Solo se repite el 428 emitido antes de ejecutar el controlador.
+      return from(this.confirmation.request(challenge)).pipe(
+        switchMap(proof => next.handle(request.clone({ setHeaders: { 'X-MindFest-Confirmation': proof } }))),
+        finalize(() => {
+          if (this.confirmation.operation() === challenge) this.confirmation.cancel();
+        })
+      );
+    }), tap({
       next: event => {
         if (url.pathname === '/2fa/cambiar-estado' && event instanceof HttpResponse && event.body?.success && user) {
           user.requiresEnrollment = false;

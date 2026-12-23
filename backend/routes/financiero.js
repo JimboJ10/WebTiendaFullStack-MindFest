@@ -1,3 +1,4 @@
+const { sensitive } = require('../middlewares/confirmation');
 const { Router } = require('express');
 const router = Router();
 
@@ -31,18 +32,18 @@ const { authMiddleware } = require('../middlewares/authMiddleware');
 // ======================== PLAN DE CUENTAS ========================
 router.get('/listar_plan_cuentas', authMiddleware, listarPlanCuentas);
 router.get('/obtener_cuenta_contable/:id', authMiddleware, obtenerCuentaContable);
-router.post('/crear_cuenta_contable', authMiddleware, crearCuentaContable);
-router.put('/actualizar_cuenta_contable/:id', authMiddleware, actualizarCuentaContable);
+router.post('/crear_cuenta_contable', authMiddleware, sensitive('Crear cuenta contable'), crearCuentaContable);
+router.put('/actualizar_cuenta_contable/:id', authMiddleware, sensitive('Modificar cuenta contable'), actualizarCuentaContable);
 
 // ======================== ASIENTOS CONTABLES ========================
 router.get('/listar_asientos_contables', authMiddleware, listarAsientosContables);
 router.get('/obtener_asiento_contable/:id', authMiddleware, obtenerAsientoContable);
-router.post('/crear_asiento_contable', authMiddleware, crearAsientoContable);
-router.put('/aprobar_asiento_contable/:id', authMiddleware, aprobarAsientoContable);
+router.post('/crear_asiento_contable', authMiddleware, sensitive('Crear asiento contable'), crearAsientoContable);
+router.put('/aprobar_asiento_contable/:id', authMiddleware, sensitive('Aprobar asiento contable'), aprobarAsientoContable);
 
 // ======================== FLUJO DE CAJA ========================
 router.get('/listar_flujo_caja', authMiddleware, listarFlujoCaja);
-router.post('/registrar_movimiento_caja', authMiddleware, registrarMovimientoCaja);
+router.post('/registrar_movimiento_caja', authMiddleware, sensitive('Registrar movimiento de caja'), registrarMovimientoCaja);
 router.get('/obtener_resumen_flujo_caja', authMiddleware, obtenerResumenFlujoCaja);
 
 // ======================== ÓRDENES DE COMPRA ========================
