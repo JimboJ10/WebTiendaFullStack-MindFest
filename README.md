@@ -333,6 +333,25 @@ El comando selecciona la última copia publicada, comprueba su antigüedad y ver
 
 Los errores de la fase 22 mantienen sus eventos. Los fallos activan el monitor y devuelven código 1. La inspección es opcional y la tarea de la fase 23 sigue usando `check-latest`. Para comprobar permisos, dependencias y datos restaurados, realiza además una restauración de ensayo en un entorno aislado.
 
+### Fase 25 · Controles después de una restauración de ensayo
+
+Tras ejecutar `restore-test` en un entorno aislado, anota el nombre de la base nueva. En una terminal separada configura `PGHOST`, `PGPORT`, `PGUSER` y `PGDATABASE` para esa base con una cuenta de acceso limitado. Usa un archivo privado de contraseñas de PostgreSQL. Desde la raíz ejecuta `node backend/scripts/validate-restore.js`. El comando no carga el archivo .env de la API ni necesita la clave de los respaldos.
+
+El verificador admite los nombres generados por `restore-test` (`restore_` seguido de 16 caracteres hexadecimales en minúscula) y las copias de integración `qa789_AAAAMMDD_HHMMSS`. Comprueba el nombre de la conexión y el modo de solo lectura antes de consultar el catálogo de PostgreSQL. Finaliza la transacción con `ROLLBACK`. No crea ni elimina bases, no corrige permisos y no consulta filas de negocio.
+
+| Control | Qué comprueba |
+| --- | --- |
+| Roles | Los tres roles de grupo existen, sin inicio de sesión directo ni atributos administrativos. |
+| Permisos | Permisos seleccionados de la API, informes y respaldos sobre auditoría, usuarios, ventas y productos. |
+| Auditoría | Los 13 disparadores de cambios están habilitados y apuntan a la función esperada. |
+| Inventario | El disparador de historial de existencias está habilitado. |
+| Segundo factor | Existe una clave foránea validada hacia usuarios con borrado en cascada. |
+| Pagos | Presencia y estado de los tres índices únicos y las cuatro restricciones de importes. |
+
+El evento `restore_validation_ok` y el código 0 indican que pasaron estos controles. Ante un fallo, el proceso devuelve código 1 y emite `restore_validation_failed`. Si la consulta termina, muestra los nombres de los controles fallidos. Si faltan objetos necesarios para la consulta o no hay conexión, el fallo puede ser general. Comprueba el destino, las migraciones y los roles del clúster antes de repetir.
+
+Estas comprobaciones de metadatos complementan la comparación de datos con el origen, las pruebas de acceso con las cuentas reales del servicio y las pruebas funcionales de la base restaurada. Un resultado correcto por sí solo no acredita una recuperación completa.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.
