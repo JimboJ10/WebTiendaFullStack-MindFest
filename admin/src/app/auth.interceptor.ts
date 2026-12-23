@@ -4,6 +4,7 @@ import { Observable, tap, catchError, from, switchMap, throwError, finalize } fr
 import { challengeFrom, OperationConfirmation } from './operation-confirmation';
 import { GLOBAL } from './services/GLOBAL';
 import { clearStoredProfile, notifySessionChange, watchSession } from '../../../shared/session-sync';
+import { clearLegacyLogin, endSecondFactor } from '../../../shared/second-factor';
 
 const api = new URL(GLOBAL.url);
 const headers = { 'X-MindFest': 'admin' };
@@ -32,6 +33,7 @@ export function sessionMarker(): string | null {
 
 function remember(value: Profile | null): void {
   user = value;
+  if (user) endSecondFactor();
   clearStoredProfile(!user);
 }
 
@@ -45,16 +47,12 @@ async function readSession(): Promise<Profile | null> {
 }
 
 async function restore(): Promise<void> {
-  sessionStorage.removeItem('temp_password');
-  if (sessionStorage.getItem('loginTemporal')?.includes('"password"')) {
-    sessionStorage.removeItem('loginTemporal');
-  }
+  clearLegacyLogin();
   try { remember(await readSession()); } catch { remember(null); }
   watchSession(() => user, readSession, () => {
     // No borrar el almacenamiento compartido de una cuenta recién iniciada.
     user = null;
-    sessionStorage.removeItem('loginTemporal');
-    sessionStorage.removeItem('temp_email');
+    endSecondFactor();
     location.replace('/login');
   });
 }
@@ -65,8 +63,7 @@ export async function signOut(all = false): Promise<void> {
   const response = await fetch(new URL(all ? 'logout-all' : 'logout', api), { method: 'POST', credentials: 'include', headers });
   if (!response.ok) throw new Error('No se pudo cerrar la sesión');
   remember(null);
-  sessionStorage.removeItem('loginTemporal');
-  sessionStorage.removeItem('temp_email');
+  endSecondFactor();
   notifySessionChange();
 }
 

@@ -15,12 +15,9 @@ export class AdminService {
   }
 
   login(data: any): Observable<any> {
-    // Si incluye código 2FA, enviarlo en el body
-    const loginData = {
-      email: data.email,
-      password: data.password,
-      ...(data.twoFactorCode && { twoFactorCode: data.twoFactorCode })
-    };
+    const loginData = data.twoFactorCode
+      ? { twoFactorCode: data.twoFactorCode }
+      : { email: data.email, password: data.password };
 
     return this.http.post(`${this.apiUrl}/login`, loginData);
   }

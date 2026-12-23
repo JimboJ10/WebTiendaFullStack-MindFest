@@ -1,3 +1,4 @@
+import { endSecondFactor, maxAttempts, pendingSecondFactor, recordFailedCode } from '../../../../../../shared/second-factor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AdminService } from '../../../services/admin.service';
@@ -15,8 +16,8 @@ export class VerificacionDobleFacComponent implements OnInit {
   public codigo_2fa: string = '';
   public loading: boolean = false;
   public intentos_fallidos: number = 0;
-  public max_intentos: number = 5;
-  public email: string = '';
+  public max_intentos = maxAttempts;
+  private expires = 0;
   public tiempo_restante: number = 300; // 5 minutos
   private timer: any;
 
@@ -26,7 +27,11 @@ export class VerificacionDobleFacComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    this.cargar_datos_temporales();
+    const state = pendingSecondFactor();
+    if (!state) return this.limpiar_y_regresar();
+    this.expires = state.expires;
+    this.intentos_fallidos = state.attempts;
+    this.tiempo_restante = Math.ceil((this.expires - Date.now()) / 1000);
     this.iniciar_temporizador();
   }
 
@@ -36,32 +41,9 @@ export class VerificacionDobleFacComponent implements OnInit {
     }
   }
 
-  cargar_datos_temporales(): void {
-    // Obtener datos del login temporal
-    const loginData = sessionStorage.getItem('loginTemporal');
-    
-    if (!loginData) {
-      iziToast.error({
-        title: 'Error',
-        message: 'Sesión expirada. Inicia sesión nuevamente.',
-        position: 'topRight'
-      });
-      this._router.navigate(['/login']);
-      return;
-    }
-
-    try {
-      const data = JSON.parse(loginData);
-      this.email = data.email;
-      this.intentos_fallidos = data.intentos || 0;
-    } catch (error) {
-      console.error('❌ Error al cargar datos temporales:');
-      this._router.navigate(['/login']);
-    }
-  }
-
   verificar_codigo_2fa(): void {
     if (this.loading) return;
+    if (!pendingSecondFactor()) return this.limpiar_y_regresar();
     if (!this.codigoValido) {
       iziToast.warning({
         title: 'Código Incompleto',
@@ -85,17 +67,15 @@ export class VerificacionDobleFacComponent implements OnInit {
 
     // Realizar login completo con 2FA
     const loginData = {
-      email: this.email,
       twoFactorCode: this.codigo_2fa
     };
 
     this._adminService.login(loginData).subscribe(
       response => {
         
-        // Limpiar datos temporales
-        sessionStorage.removeItem('loginTemporal');
-
-        // Guardar token y datos de usuario
+        endSecondFactor();
+        clearInterval(this.timer);
+        this.codigo_2fa = '';
         this.loading = false;
         
         iziToast.success({
@@ -110,13 +90,13 @@ export class VerificacionDobleFacComponent implements OnInit {
       error => {
         console.error('❌ Error en verificación 2FA:');
         this.loading = false;
-        this.intentos_fallidos++;
-        
-        // Actualizar intentos en sessionStorage
-        const loginTemp = JSON.parse(sessionStorage.getItem('loginTemporal') || '{}');
-        loginTemp.intentos = this.intentos_fallidos;
-        sessionStorage.setItem('loginTemporal', JSON.stringify(loginTemp));
-
+        this.codigo_2fa = '';
+        if (error.status !== 401) {
+          iziToast.error({title:'Verificación', position:'topRight',
+            message:error.status === 429 ? 'Espera antes de volver a intentarlo.' : 'No se pudo verificar el código. Inténtalo de nuevo.'});
+          return;
+        }
+        this.intentos_fallidos = recordFailedCode();
         if (this.intentos_fallidos >= this.max_intentos) {
           iziToast.error({
             title: 'Bloqueado',
@@ -124,9 +104,7 @@ export class VerificacionDobleFacComponent implements OnInit {
             position: 'topRight'
           });
           
-          setTimeout(() => {
-            this.limpiar_y_regresar();
-          }, 3000);
+          this.limpiar_y_regresar();
         } else {
           const intentos_restantes = this.max_intentos - this.intentos_fallidos;
           iziToast.error({
@@ -136,17 +114,15 @@ export class VerificacionDobleFacComponent implements OnInit {
           });
         }
 
-        // Limpiar código para nuevo intento
-        this.codigo_2fa = '';
       }
     );
   }
 
   iniciar_temporizador(): void {
     this.timer = setInterval(() => {
-      this.tiempo_restante--;
+      this.tiempo_restante = Math.max(0, Math.ceil((this.expires - Date.now()) / 1000));
       
-      if (this.tiempo_restante <= 0) {
+      if (!this.loading && this.tiempo_restante <= 0) {
         clearInterval(this.timer);
         iziToast.warning({
           title: 'Tiempo Agotado',
@@ -165,7 +141,7 @@ export class VerificacionDobleFacComponent implements OnInit {
   }
 
   limpiar_y_regresar(): void {
-    sessionStorage.removeItem('loginTemporal');
+    endSecondFactor();
     if (this.timer) {
       clearInterval(this.timer);
     }

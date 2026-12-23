@@ -381,6 +381,14 @@ El panel y la tienda obtienen el perfil de la API al iniciar sesión y al recarg
 
 Al salir se retiran también los indicadores locales de compra, reseñas y mensajes de la aplicación. Se conservan las preferencias ajenas a la sesión. La señal entre pestañas de la fase 27 y los datos temporales del flujo de 2FA en `sessionStorage` siguen funcionando.
 
+### Fase 29 · Privacidad durante la verificación en dos pasos
+
+El panel y la tienda envían únicamente `twoFactorCode` en el segundo paso del inicio de sesión. La API identifica el desafío mediante su cookie HttpOnly y sigue validando la caducidad, el código y los límites de intentos. No se requieren cambios en el servidor ni en PostgreSQL.
+
+La clave `mindfest:2fa` de `sessionStorage` conserva únicamente el vencimiento y el número de intentos fallidos de la interfaz. Recargar la página no reinicia los cinco minutos. El contador local avanza ante un rechazo HTTP 401. Los errores de red y las respuestas 429 no incrementan ese contador. Al completar el acceso, volver al formulario de inicio, agotar los intentos o detectar que venció el plazo, se descarta el estado pendiente.
+
+Si el navegador bloquea el almacenamiento, se puede completar el segundo paso en memoria. Recargar en ese caso requiere iniciar sesión de nuevo. Al actualizar desde versiones anteriores se eliminan `loginTemporal`, `temp_email` y `temp_password`. Una verificación antigua en curso debe reiniciarse.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { beginSecondFactor, endSecondFactor } from '../../../../../shared/second-factor';
 import { ClienteService } from '../../services/cliente.service';
 import { Router } from '@angular/router';
 
@@ -15,6 +16,8 @@ export class LoginComponent {
   showPassword = false; 
 
   constructor(private clienteService: ClienteService, private router: Router) {}
+
+  ngOnInit(): void { endSecondFactor(); }
 
   login(loginForm: { valid: any; }) {
     // Validar campos vacíos
@@ -33,10 +36,8 @@ export class LoginComponent {
         password: this.user.password 
       }).subscribe({
         next: (response) => {
-           // Para debug
-
           if (response.requiresTwoFactor) {
-            sessionStorage.setItem('temp_email', this.user.email);
+            beginSecondFactor();
             this.user.password = '';
             this.router.navigate(['/verify-2fa']);
             return;

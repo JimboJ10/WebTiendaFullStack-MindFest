@@ -1,4 +1,5 @@
 import { sessionMarker } from '../../auth.interceptor';
+import { beginSecondFactor, endSecondFactor } from '../../../../../shared/second-factor';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AdminService } from '../../services/admin.service';
@@ -19,7 +20,7 @@ export class LoginComponent implements OnInit {
 
   ngOnInit(): void {
     // Limpiar datos temporales previos
-    sessionStorage.removeItem('loginTemporal');
+    endSecondFactor();
     
     // Verificar si ya está logueado
     const token = sessionMarker();
@@ -101,15 +102,7 @@ export class LoginComponent implements OnInit {
 
   private manejar2FARequerido(): void {
     
-    // Guardar datos temporales para la verificación 2FA
-    const loginTemporal = {
-      email: this.user.email,
-
-      timestamp: Date.now(),
-      intentos: 0
-    };
-    
-    sessionStorage.setItem('loginTemporal', JSON.stringify(loginTemporal));
+    beginSecondFactor();
 
     this.user.password = "";
     this.loading = false;
