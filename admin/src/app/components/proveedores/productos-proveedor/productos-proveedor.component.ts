@@ -4,6 +4,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { ProveedorService } from '../../../services/proveedor.service';
 
 @Component({
+  standalone: false,
   selector: 'app-productos-proveedor',
   templateUrl: './productos-proveedor.component.html',
   styleUrls: ['./productos-proveedor.component.css']

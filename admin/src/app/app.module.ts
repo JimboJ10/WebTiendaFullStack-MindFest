@@ -1,9 +1,9 @@
-import { NgModule } from '@angular/core';
+import { NgModule, provideZoneChangeDetection } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { HTTP_INTERCEPTORS, HttpClient, HttpClientModule } from '@angular/common/http';
 import { NgbPaginationModule } from '@ng-bootstrap/ng-bootstrap';
-import { NgxTinymceModule } from 'ngx-tinymce';
+import { TinymceComponent, provideTinymce } from 'ngx-tinymce';
 import { NgxPaginationModule } from 'ngx-pagination';
 
 import { AppRoutingModule } from './app-routing.module';
@@ -143,12 +143,13 @@ import { SolicitarCambioPasswordComponent } from './components/auth/solicitar-ca
     HttpClientModule,
     routing,
     NgbPaginationModule,
-    NgxTinymceModule.forRoot({
-      baseURL: '../../../assets/tinymce/'
-    }),
+    TinymceComponent,
     NgxPaginationModule
   ],
-  providers: [initializeSession, appRoutingProviders, AuthGuard, {provide: HTTP_INTERCEPTORS, useClass:AuthInterceptor, multi: true}],
+  providers: [
+    provideZoneChangeDetection(),
+    provideTinymce({ baseURL: '/assets/tinymce/' }),
+    initializeSession, appRoutingProviders, AuthGuard, {provide: HTTP_INTERCEPTORS, useClass:AuthInterceptor, multi: true}],
   bootstrap: [AppComponent]
 })
 export class AppModule { }

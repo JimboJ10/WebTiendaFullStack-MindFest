@@ -9,6 +9,7 @@ import Swal from 'sweetalert2';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-reporte-ventas-producto',
   templateUrl: './reporte-ventas-producto.component.html',
   styleUrls: ['./reporte-ventas-producto.component.css']

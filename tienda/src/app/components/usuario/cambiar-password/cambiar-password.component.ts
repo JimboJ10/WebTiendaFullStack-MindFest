@@ -7,6 +7,7 @@ import { ClienteService } from '../../../services/cliente.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-cambiar-password',
   templateUrl: './cambiar-password.component.html',
   styleUrl: './cambiar-password.component.css'

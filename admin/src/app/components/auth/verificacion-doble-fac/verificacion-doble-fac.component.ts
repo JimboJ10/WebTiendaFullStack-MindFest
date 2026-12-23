@@ -5,6 +5,7 @@ import { AdminService } from '../../../services/admin.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-verificacion-doble-fac',
   templateUrl: './verificacion-doble-fac.component.html',
   styleUrls: ['./verificacion-doble-fac.component.css']

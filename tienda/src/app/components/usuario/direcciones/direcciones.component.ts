@@ -7,6 +7,7 @@ import { io } from 'socket.io-client';
 declare var iziToast :any;
 
 @Component({
+  standalone: false,
   selector: 'app-direcciones',
   templateUrl: './direcciones.component.html',
   styleUrls: ['./direcciones.component.css']

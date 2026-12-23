@@ -10,6 +10,7 @@ declare var noUiSlider : any;
 declare var iziToast : any;
 
 @Component({
+  standalone: false,
   selector: 'app-index-producto',
   templateUrl: './index-producto.component.html',
   styleUrls: ['./index-producto.component.css']

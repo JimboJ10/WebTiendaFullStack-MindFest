@@ -7,6 +7,7 @@ import { CuentaPorPagar, ResumenCuentasPagar, ReporteCuentasPagar } from '../../
 declare let iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-reporte-cuentas-pagar',
   templateUrl: './reporte-cuentas-pagar.component.html',
   styleUrls: ['./reporte-cuentas-pagar.component.css']

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ClienteService } from '../../../../services/cliente.service';
 
 @Component({
+  standalone: false,
   selector: 'app-index-review',
   templateUrl: './index-review.component.html',
   styleUrl: './index-review.component.css'

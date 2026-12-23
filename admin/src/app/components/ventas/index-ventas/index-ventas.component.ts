@@ -6,6 +6,7 @@ declare var iziToast: any;
 declare var $: any;
 
 @Component({
+  standalone: false,
   selector: 'app-index-ventas',
   templateUrl: './index-ventas.component.html',
   styleUrls: ['./index-ventas.component.css']

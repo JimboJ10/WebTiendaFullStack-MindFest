@@ -8,6 +8,7 @@ declare var jQuery: any;
 declare var $: any;
 
 @Component({
+  standalone: false,
   selector: 'app-create-producto',
   templateUrl: './create-producto.component.html',
   styleUrls: ['./create-producto.component.css']

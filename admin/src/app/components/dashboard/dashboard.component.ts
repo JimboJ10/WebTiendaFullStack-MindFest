@@ -11,6 +11,7 @@ declare var iziToast: any;
 declare var $: any;
 
 @Component({
+  standalone: false,
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']

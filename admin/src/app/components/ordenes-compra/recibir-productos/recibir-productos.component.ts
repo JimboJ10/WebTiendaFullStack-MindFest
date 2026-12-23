@@ -6,6 +6,7 @@ import { OrdenCompraService } from '../../../services/orden-compra.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-recibir-productos',
   templateUrl: './recibir-productos.component.html',
   styleUrls: ['./recibir-productos.component.css']

@@ -5,6 +5,7 @@ import { ClienteService } from '../../services/cliente.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-verificar-doble-factor',
   templateUrl: './verificar-doble-factor.component.html',
   styleUrls: ['./verificar-doble-factor.component.css']

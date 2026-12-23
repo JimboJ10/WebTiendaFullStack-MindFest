@@ -6,6 +6,7 @@ import { ActivatedRoute } from '@angular/router';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-detalle-orden',
   templateUrl: './detalle-orden.component.html',
   styleUrls: ['./detalle-orden.component.css']

@@ -8,6 +8,7 @@ import { ProductoService } from '../../../services/producto.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-create-orden-compra',
   templateUrl: './create-orden-compra.component.html',
   styleUrls: ['./create-orden-compra.component.css']

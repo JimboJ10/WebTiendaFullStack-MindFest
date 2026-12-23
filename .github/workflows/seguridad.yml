@@ -38,7 +38,7 @@ jobs:
       - name: Compilar Angular sin modificar el archivo de bloqueo
         if: matrix.app != 'backend'
         run: |
-          npm ci --legacy-peer-deps --no-audit --no-fund
+          npm ci --no-audit --no-fund
           node node_modules/@angular/cli/bin/ng.js build --configuration production --progress=false
 
   dependencias:

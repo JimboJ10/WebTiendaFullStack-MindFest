@@ -17,7 +17,7 @@ WebTienda/
 
 ## Tecnologías
 
-- Angular 17 y Angular 18
+- Angular 21 en el panel y la tienda
 - Node.js y Express
 - PostgreSQL
 - Socket.IO
@@ -26,7 +26,7 @@ WebTienda/
 
 ## Requisitos
 
-- Node.js 22 para ejecutar la API y sus pruebas
+- Node.js 22.12 o posterior de la rama 22 para la API y Angular. Se ha probado con 22.23.1.
 - npm
 - PostgreSQL 14 o superior. Se ha probado con PostgreSQL 16.
 
@@ -65,7 +65,7 @@ NODE_ENV=development
 ### 2. Admin
 
 1. Entra a `admin/`.
-2. Instala dependencias con `npm install`.
+2. Instala dependencias con `npm ci`.
 3. Ejecuta `npm start`.
 
 Por defecto corre en `http://localhost:4300`.
@@ -73,7 +73,7 @@ Por defecto corre en `http://localhost:4300`.
 ### 3. Tienda
 
 1. Entra a `tienda/`.
-2. Instala dependencias con `npm install`.
+2. Instala dependencias con `npm ci`.
 3. Ejecuta `npm start`.
 
 Por defecto corre en `http://localhost:4400`.
@@ -192,6 +192,12 @@ La revisión de npm incluye dependencias de desarrollo. Distingue entre paquetes
 Desde la raíz ejecuta `node --experimental-strip-types --test shared/*.test.mjs` y `node shared/audit.mjs`. Para comparar con otra copia local, define `BASE_DIR` con su ruta antes de la auditoría. La consulta necesita acceso al registro npm.
 
 Tras publicar en GitHub comprueba la primera ejecución en Actions. Para exigir resultados satisfactorios antes de fusionar, configura las comprobaciones obligatorias en las reglas de la rama. Protege también la revisión de los cambios en `.github/` y en el código de las pruebas.
+
+### Actualización de Angular de la fase 14
+
+Ambos clientes usan Angular 21.2, TypeScript 5.9 y el compilador de `@angular/build`. Los componentes siguen declarados en sus módulos y la detección de cambios usa Zone.js. El administrador carga TinyMCE desde sus recursos locales.
+
+Detén los servidores Angular anteriores. Dentro de cada cliente ejecuta `npm ci`, después `npm run build` y finalmente `npm start`. La compilación usa las dependencias ya instaladas. Conserva ambos archivos de bloqueo en Git. Para volver a la versión previa, restaura los archivos de ambos clientes de esa revisión y repite la instalación con las instrucciones de entonces.
 
 ### Verificación
 

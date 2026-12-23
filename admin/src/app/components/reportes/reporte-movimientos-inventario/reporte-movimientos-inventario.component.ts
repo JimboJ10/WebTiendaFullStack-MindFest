@@ -7,6 +7,7 @@ import Swal from 'sweetalert2';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-reporte-movimientos-inventario',
   templateUrl: './reporte-movimientos-inventario.component.html',
   styleUrls: ['./reporte-movimientos-inventario.component.css']

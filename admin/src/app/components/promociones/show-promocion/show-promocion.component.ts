@@ -56,6 +56,7 @@ interface Estadisticas {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-show-promocion',
   templateUrl: './show-promocion.component.html',
   styleUrls: ['./show-promocion.component.css']

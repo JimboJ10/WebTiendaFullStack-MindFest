@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-siderbar',
   templateUrl: './siderbar.component.html',
   styleUrl: './siderbar.component.css'

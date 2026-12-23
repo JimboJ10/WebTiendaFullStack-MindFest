@@ -9,6 +9,7 @@ declare var jQuery: any;
 declare var $: any;
 
 @Component({
+  standalone: false,
   selector: 'app-update-producto',
   templateUrl: './update-producto.component.html',
   styleUrls: ['./update-producto.component.css']

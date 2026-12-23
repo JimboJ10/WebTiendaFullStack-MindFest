@@ -8,6 +8,7 @@ import Swal from 'sweetalert2';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-show-orden-compra',
   templateUrl: './show-orden-compra.component.html',
   styleUrls: ['./show-orden-compra.component.css']

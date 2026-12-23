@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-register',
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.css']

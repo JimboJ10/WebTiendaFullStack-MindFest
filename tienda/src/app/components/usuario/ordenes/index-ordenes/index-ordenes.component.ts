@@ -5,6 +5,7 @@ import { GLOBAL } from '../../../../services/GLOBAL';
 declare var iziToast :any;
 
 @Component({
+  standalone: false,
   selector: 'app-index-ordenes',
   templateUrl: './index-ordenes.component.html',
   styleUrls: ['./index-ordenes.component.css']

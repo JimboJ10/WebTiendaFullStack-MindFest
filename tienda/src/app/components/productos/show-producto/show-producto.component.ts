@@ -7,6 +7,7 @@ import { GuestService } from '../../../services/guest.service';
 declare var iziToast :any;
 
 @Component({
+  standalone: false,
   selector: 'app-show-producto',
   templateUrl: './show-producto.component.html',
   styleUrls: ['./show-producto.component.css']

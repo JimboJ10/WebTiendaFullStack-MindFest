@@ -6,6 +6,7 @@ import { AdminService } from '../../../services/admin.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-solicitar-cambio-password',
   templateUrl: './solicitar-cambio-password.component.html',
   styleUrls: ['./solicitar-cambio-password.component.css']

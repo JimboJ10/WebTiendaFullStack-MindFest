@@ -6,6 +6,7 @@ import { AdminService } from '../../../services/admin.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-edit-cliente',
   templateUrl: './edit-cliente.component.html',
   styleUrl: './edit-cliente.component.css'

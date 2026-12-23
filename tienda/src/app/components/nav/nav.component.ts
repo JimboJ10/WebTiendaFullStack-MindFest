@@ -9,6 +9,7 @@ import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 declare var iziToast:any;
 
 @Component({
+  standalone: false,
   selector: 'app-nav',
   templateUrl: './nav.component.html',
   styleUrls: ['./nav.component.css']

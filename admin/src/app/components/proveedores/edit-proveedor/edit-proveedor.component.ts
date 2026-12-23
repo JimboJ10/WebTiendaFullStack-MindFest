@@ -6,6 +6,7 @@ import { ProveedorService } from '../../../services/proveedor.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-edit-proveedor',
   templateUrl: './edit-proveedor.component.html',
   styleUrls: ['./edit-proveedor.component.css']

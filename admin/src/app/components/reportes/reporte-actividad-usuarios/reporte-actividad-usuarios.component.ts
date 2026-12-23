@@ -7,6 +7,7 @@ import { ReporteActividadUsuarios, ActividadUsuario, ResumenActividadUsuarios } 
 import Swal from 'sweetalert2';
 
 @Component({
+  standalone: false,
   selector: 'app-reporte-actividad-usuarios',
   templateUrl: './reporte-actividad-usuarios.component.html',
   styleUrls: ['./reporte-actividad-usuarios.component.css']

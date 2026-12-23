@@ -10,6 +10,7 @@ declare var StickySidebar: any;
 declare var paypal: any;
 
 @Component({
+  standalone: false,
   selector: 'app-carrito',
   templateUrl: './carrito.component.html',
   styleUrls: ['./carrito.component.css']

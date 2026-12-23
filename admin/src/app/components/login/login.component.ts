@@ -6,6 +6,7 @@ import { AdminService } from '../../services/admin.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']

@@ -4,6 +4,7 @@ import { ClienteService } from '../../../services/cliente.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-index-cliente',
   templateUrl: './index-cliente.component.html',
   styleUrls: ['./index-cliente.component.css']

@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-create-cliente',
   templateUrl: './create-cliente.component.html',
   styleUrl: './create-cliente.component.css'

@@ -7,6 +7,7 @@ declare var jQuery: any;
 declare var $: any;
 
 @Component({
+  standalone: false,
   selector: 'app-perfil',
   templateUrl: './perfil.component.html',
   styleUrl: './perfil.component.css'

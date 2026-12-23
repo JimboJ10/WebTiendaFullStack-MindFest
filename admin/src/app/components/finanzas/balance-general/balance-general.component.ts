@@ -5,6 +5,7 @@ import { FinancieroService } from '../../../services/financiero.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-balance-general',
   templateUrl: './balance-general.component.html',
   styleUrls: ['./balance-general.component.css']

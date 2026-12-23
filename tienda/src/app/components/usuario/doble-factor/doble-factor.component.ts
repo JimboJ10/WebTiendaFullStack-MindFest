@@ -7,6 +7,7 @@ import { ClienteService } from '../../../services/cliente.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-doble-factor',
   templateUrl: './doble-factor.component.html',
   styleUrls: ['./doble-factor.component.css']

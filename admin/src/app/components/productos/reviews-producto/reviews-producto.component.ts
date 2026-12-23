@@ -7,6 +7,7 @@ import { GLOBAL } from '../../../services/GLOBAL';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-reviews-producto',
   templateUrl: './reviews-producto.component.html',
   styleUrls: ['./reviews-producto.component.css']

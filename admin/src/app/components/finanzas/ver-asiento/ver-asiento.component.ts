@@ -6,6 +6,7 @@ import { FinancieroService } from '../../../services/financiero.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-ver-asiento',
   templateUrl: './ver-asiento.component.html',
   styleUrls: ['./ver-asiento.component.css']

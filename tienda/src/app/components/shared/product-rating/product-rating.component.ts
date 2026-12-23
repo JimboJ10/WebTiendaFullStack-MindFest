@@ -1,6 +1,7 @@
 import { Component, Input } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-product-rating',
   template: `
     <div class="position-absolute" style="top: 15px; right: 15px; z-index: 999;">

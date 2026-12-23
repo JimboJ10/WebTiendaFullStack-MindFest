@@ -8,6 +8,7 @@ declare let $: any;
 declare let iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-reporte-estado-pagos',
   templateUrl: './reporte-estado-pagos.component.html',
   styleUrls: ['./reporte-estado-pagos.component.css']

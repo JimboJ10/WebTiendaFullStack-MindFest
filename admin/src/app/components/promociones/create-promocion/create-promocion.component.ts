@@ -34,6 +34,7 @@ interface RestriccionActiva {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-create-promocion',
   templateUrl: './create-promocion.component.html',
   styleUrls: ['./create-promocion.component.css']

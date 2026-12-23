@@ -6,6 +6,7 @@ import { AdminService } from '../../../services/admin.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-restablecer-password',
   templateUrl: './restablecer-password.component.html',
   styleUrls: ['./restablecer-password.component.css']

@@ -8,6 +8,7 @@ import { filter } from 'rxjs/operators';
 declare var $: any;
 
 @Component({
+  standalone: false,
   selector: 'app-alertas-flotantes',
   templateUrl: './alertas-flotantes.component.html',
   styleUrls: ['./alertas-flotantes.component.css']

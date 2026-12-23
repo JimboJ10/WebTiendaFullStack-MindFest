@@ -6,6 +6,7 @@ import { FinancieroService } from '../../../services/financiero.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-registrar-movimiento',
   templateUrl: './registrar-movimiento.component.html',
   styleUrls: ['./registrar-movimiento.component.css']

@@ -4,6 +4,7 @@ import { PromocionService } from '../../../services/promocion.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-aplicar-promocion',
   templateUrl: './aplicar-promocion.component.html',
   styleUrls: ['./aplicar-promocion.component.css']

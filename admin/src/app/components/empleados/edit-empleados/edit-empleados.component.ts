@@ -7,6 +7,7 @@ import { EmpleadosService } from '../../../services/empleados.service';
 import Swal from 'sweetalert2';
 
 @Component({
+  standalone: false,
   selector: 'app-edit-empleados',
   templateUrl: './edit-empleados.component.html',
   styleUrls: ['./edit-empleados.component.css']

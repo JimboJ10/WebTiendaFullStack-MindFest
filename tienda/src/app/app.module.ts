@@ -1,4 +1,4 @@
-import { NgModule } from '@angular/core';
+import { NgModule, provideZoneChangeDetection } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { HTTP_INTERCEPTORS, HttpClient, HttpClientModule } from '@angular/common/http';
@@ -71,10 +71,10 @@ import { AplicarPromocionComponent } from './components/promociones/aplicar-prom
     FormsModule,
     NgbPaginationModule,
     // GoogleMapsModule,
-    ModalModule.forRoot(),
-    RatingModule.forRoot(),
+    ModalModule,
+    RatingModule,
   ],
-  providers: [initializeSession, appRoutingProviders, AuthGuard, {provide: HTTP_INTERCEPTORS, useClass:AuthInterceptor, multi: true},
+  providers: [provideZoneChangeDetection(), initializeSession, appRoutingProviders, AuthGuard, {provide: HTTP_INTERCEPTORS, useClass:AuthInterceptor, multi: true},
   ],
   bootstrap: [AppComponent]
 })

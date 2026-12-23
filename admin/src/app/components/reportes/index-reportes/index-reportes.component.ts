@@ -6,6 +6,7 @@ import { ReportesService } from '../../../services/reportes.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-index-reportes',
   templateUrl: './index-reportes.component.html',
   styleUrls: ['./index-reportes.component.css']

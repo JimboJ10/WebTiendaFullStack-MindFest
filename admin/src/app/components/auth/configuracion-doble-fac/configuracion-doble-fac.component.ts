@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-configuracion-doble-fac',
   templateUrl: './configuracion-doble-fac.component.html',
   styleUrls: ['./configuracion-doble-fac.component.css']

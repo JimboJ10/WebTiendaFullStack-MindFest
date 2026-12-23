@@ -7,6 +7,7 @@ import Swal from 'sweetalert2';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-index-promociones',
   templateUrl: './index-promociones.component.html',
   styleUrls: ['./index-promociones.component.css']

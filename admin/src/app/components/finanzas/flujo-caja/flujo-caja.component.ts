@@ -6,6 +6,7 @@ import { FinancieroService } from '../../../services/financiero.service';
 declare var iziToast: any;
 
 @Component({
+  standalone: false,
   selector: 'app-flujo-caja',
   templateUrl: './flujo-caja.component.html',
   styleUrls: ['./flujo-caja.component.css']
