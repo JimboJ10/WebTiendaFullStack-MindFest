@@ -276,11 +276,15 @@ test('Toda ruta nueva exige una política o una declaración pública explícita
 test('La recuperación usa un enlace de un solo uso limitado a su aplicación, sin enviar correo real', async t => {
     const { req, user, call, res, login } = fixture(t);
     await login();
-    let token;
+    let link;
     const recovery = require('../controllers/recovery')('tienda', {
-        sendMail: async ({ text }) => { token = new URL(text.split('\n')[1]).searchParams.get('token'); }
+        sendMail: async ({ text }) => { link = new URL(text.split('\n')[1]); }
     });
     await call(recovery.solicitarRestablecimiento);
+    assert.equal(link.origin,process.env.FRONTEND_URL);
+    assert.equal(link.pathname,'/restablecer-password');
+    assert.equal(link.search,'');
+    const token = new URLSearchParams(link.hash.slice(1)).get('token');
     assert.ok(token);
     const query = pool.query;
     pool.query = async (sql, args) => {
@@ -298,6 +302,20 @@ test('La recuperación usa un enlace de un solo uso limitado a su aplicación, s
         assert.equal(await call(recovery.restablecerPassword), 400);
         assert.equal(await call(gates.signedIn), 401);
     } finally { pool.query = query; }
+});
+
+test('El correo del panel dirige al formulario con el código en el fragmento', async t => {
+    const { req, call } = fixture(t,'admin','Admin');
+    req.body.email = 'panel@example.test';
+    let link;
+    const recovery = require('../controllers/recovery')('admin', {
+        sendMail: async ({text}) => { link = new URL(text.split('\n')[1]); }
+    });
+    await call(recovery.solicitarRestablecimiento);
+    assert.equal(link.origin,process.env.ADMIN_FRONTEND_URL);
+    assert.equal(link.pathname,'/restablecer-password');
+    assert.equal(link.search,'');
+    assert.ok(new URLSearchParams(link.hash.slice(1)).get('token'));
 });
 
 test('Argon2id conserva contraseñas largas sin truncarlas y exige la política al crear', async () => {

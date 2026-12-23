@@ -1,4 +1,5 @@
 import { sessionMarker } from '../../../auth.interceptor';
+import { clearRecoveryLink, recoveryToken } from '../../../../../../shared/recovery-link';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AdminService } from '../../../services/admin.service';
@@ -30,9 +31,8 @@ export class RestablecerPasswordComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Obtener token de la URL
-    this.route.queryParams.subscribe(params => {
-      this.token = params['token'];
+    this.route.fragment.subscribe(fragment => {
+      this.token = recoveryToken(fragment);
       if (this.token) {
         this.tokenValido = true;
       } else {
@@ -41,13 +41,13 @@ export class RestablecerPasswordComponent implements OnInit {
           message: 'El enlace de restablecimiento no es válido',
           position: 'topRight'
         });
-        this.router.navigate(['/login']);
+        this.router.navigate(['/login'], {replaceUrl:true});
       }
     });
 
     // Si ya está logueado, redirigir
     if (sessionMarker()) {
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/dashboard'], {replaceUrl:true});
     }
   }
 
@@ -56,6 +56,7 @@ export class RestablecerPasswordComponent implements OnInit {
   }
 
   restablecerPassword(form: any): void {
+    if (this.loading || !this.token) return;
     if (form.valid && this.passwordsMatch() && this.passwordStrength.valid) {
       this.loading = true;
 
@@ -63,6 +64,8 @@ export class RestablecerPasswordComponent implements OnInit {
         next: (response) => {
           this.loading = false;
           this.passwordReset = true;
+          this.token = this.newPassword = this.confirmPassword = '';
+          clearRecoveryLink(window);
 
           iziToast.success({
             title: '¡Contraseña actualizada!',
@@ -73,7 +76,7 @@ export class RestablecerPasswordComponent implements OnInit {
 
           // Redirigir al login después de 3 segundos
           setTimeout(() => {
-            this.router.navigate(['/login']);
+            this.router.navigate(['/login'], {replaceUrl:true});
           }, 3000);
         },
         error: (error) => {
@@ -85,7 +88,7 @@ export class RestablecerPasswordComponent implements OnInit {
             errorMessage = error.error?.error || 'El enlace ha expirado o no es válido';
             // Si el token expiró, redirigir a solicitar nuevo enlace
             setTimeout(() => {
-              this.router.navigate(['/solicitar-cambio-password']);
+              this.router.navigate(['/solicitar-cambio-password'], {replaceUrl:true});
             }, 3000);
           } else if (error.error?.error) {
             errorMessage = error.error.error;
@@ -133,7 +136,7 @@ export class RestablecerPasswordComponent implements OnInit {
   }
 
   irAlLogin(): void {
-    this.router.navigate(['/login']);
+    this.router.navigate(['/login'], {replaceUrl:true});
   }
 
   hasLowercase(password: string): boolean {

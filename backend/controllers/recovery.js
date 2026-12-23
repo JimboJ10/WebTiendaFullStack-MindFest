@@ -29,7 +29,7 @@ module.exports = function recovery(app, transport = mail) {
             await transport.sendMail({
                 from: process.env.EMAIL_USER, to: user.email, subject: 'Restablecer contraseña de MindFest',
                 text: 'Este enlace caduca en 30 minutos. Si no lo solicitaste, ignora el mensaje.\n' +
-                    base + '/restablecer-password?token=' + token
+                    base + '/restablecer-password#token=' + encodeURIComponent(token)
             });
         } catch { console.error('No se pudo entregar el correo de recuperación'); }
     }

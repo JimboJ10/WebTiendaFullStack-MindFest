@@ -395,6 +395,14 @@ Cuando la verificación de 2FA ya no puede continuar, la API responde con `resta
 
 El panel y la tienda reconocen esta indicación en respuestas 401 y 429 del segundo paso, limpian el estado temporal de la pestaña y vuelven al formulario de acceso. Un 401 ordinario permite reintentar mientras queden intentos. Un 429 sin la indicación de reinicio o un error de red conserva el contador local. La API sigue aplicando los límites de forma independiente.
 
+### Fase 31 · Enlaces de recuperación de contraseña
+
+Publica primero el panel y la tienda actualizados y después la API. Los nuevos correos usan `/restablecer-password#token=…`. El navegador omite el fragmento en la solicitud HTTP de la página. El formulario envía el código en el cuerpo del POST de restablecimiento. Cada enlace conserva su aplicación de destino, el plazo de 30 minutos y la validación de un solo uso.
+
+Para permitir la recarga, el código permanece en la dirección durante la edición. Evita compartir la URL o capturas de pantalla. Excluye esta ruta de las herramientas que capturen la dirección completa del navegador. Al confirmar el cambio se limpian el código y los campos de contraseña y se vuelve al inicio de sesión. El formulario no guarda estos datos en localStorage ni en sessionStorage.
+
+Los enlaces anteriores con `?token=…` siguen funcionando hasta vencer. En la primera visita a un enlace antiguo, la consulta llega al servidor web antes de que la aplicación la convierta al formato nuevo. Comprueba que el servicio de correo conserve el fragmento y evita la reescritura de estos enlaces para el seguimiento de clics.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.
