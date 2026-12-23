@@ -265,6 +265,22 @@ Para seguir una operación, localiza el `requestId` de la cabecera de respuesta 
 
 Si la conexión se cierra antes de finalizar la respuesta, el evento indica `interrupted: true` y `status: null`. Consulta las bitácoras de negocio de PostgreSQL antes de repetir la operación. El registro HTTP por sí solo no acredita el resultado de una transacción.
 
+### Fase 21 · Rotación de los registros de seguridad
+
+La API sigue emitiendo cada evento por stderr. La copia en `SECURITY_LOG_FILE` se escribe en orden por proceso. Por defecto la rotación interna está desactivada (`SECURITY_LOG_MAX_BYTES=0`). Para activarla, asigna una ruta privada exclusiva a cada proceso, configura las variables y reinicia el servicio. Ejemplo para 10 MiB por archivo y cinco históricos en un servidor Linux
+
+```dotenv
+SECURITY_LOG_FILE=/var/log/mindfest/api.log
+SECURITY_LOG_MAX_BYTES=10485760
+SECURITY_LOG_KEEP=5
+```
+
+Prepara el directorio con permisos restringidos. En Windows usa una ruta absoluta y restringe el acceso mediante las ACL del directorio. La rotación requiere un archivo regular sin enlaces y un único escritor por ruta. Usa otra ruta para los respaldos y para cada réplica. Si usas un rotador externo, deja el límite interno en cero.
+
+Al superar el límite, el archivo activo pasa a `api.log.mindfest-1.log`. Los anteriores avanzan una posición y se reemplaza el más antiguo. Reserva esos nombres exclusivamente para el monitor. Se admiten de 1 a 30 históricos (5 por defecto). Reducir el número no elimina archivos que ya estén fuera del nuevo intervalo. Un evento mayor que el límite se conserva completo. El límite solo afecta al archivo del monitor, no a stderr ni a PostgreSQL.
+
+Supervisa en stderr los avisos `security_log_invalid_rotation` (se continúa sin rotar), `security_log_write_failed` y `security_log_queue_full`. Los dos últimos comparten un aviso por minuto. Si falla el disco o hay 1024 escrituras pendientes, el evento afectado queda solo en stderr. Envía esa salida a un colector independiente. La cola en memoria no garantiza persistencia ante una terminación abrupta.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

@@ -1,5 +1,11 @@
 const nodemailer = require('nodemailer');
 const { randomUUID } = require('node:crypto');
+const { createLogWriter } = require('./securityLog');
+
+// Evitar que el diagnóstico de un fallo de disco vuelva a la misma cola.
+const writeFileLog = createLogWriter(process.env, event => console.error(JSON.stringify({
+    time:new Date().toISOString(), service:'mindfest', event, alert:true
+})));
 
 // Los eventos solo contienen campos controlados por el servidor.
 function monitor(write, send, now = Date.now) {
@@ -27,12 +33,7 @@ function monitor(write, send, now = Date.now) {
 function log(item) {
     const line = JSON.stringify(item);
     console.error(line);
-    const file = process.env.SECURITY_LOG_FILE;
-    if (file && process.env.NODE_ENV !== 'test') {
-        require('node:fs').appendFile(file, line + '\n', {mode:0o600}, error => {
-            if (error) console.error('No se pudo guardar el evento de seguridad');
-        });
-    }
+    writeFileLog(line);
 }
 
 const report = monitor(log, async item => {
