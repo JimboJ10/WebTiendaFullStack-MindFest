@@ -83,11 +83,51 @@ async function restore(file, key) {
     await Promise.all([restore.done, decrypt(file,key,restore.child.stdin)]);
 }
 
+// La fecha UTC de creación forma parte del nombre. Copiar el archivo o
+// modificar su fecha en disco no debe renovar la vigencia del respaldo.
+async function checkLatest(dir, key, hours, now = Date.now()) {
+    const limit = Number(hours || '25');
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 24 * 365) {
+        return 'backup_check_config_invalid';
+    }
+    const pattern = /^mindfest-(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2})-(\d{3}Z)-[a-f0-9]{8}\.dump\.enc$/;
+    let latest;
+    for (const entry of await fs.promises.readdir(dir, {withFileTypes:true})) {
+        const match = pattern.exec(entry.name);
+        if (!match || !entry.isFile()) continue;
+        const iso = match[1] + ':' + match[2] + ':' + match[3] + '.' + match[4];
+        const time = Date.parse(iso);
+        if (!Number.isFinite(time) || new Date(time).toISOString() !== iso || time > now) {
+            return 'backup_timestamp_invalid';
+        }
+        if (!latest || time > latest.time) latest = {time, name:entry.name};
+    }
+    if (!latest) return 'backup_missing';
+    if (now - latest.time > limit * 3600000) return 'backup_stale';
+    // No ocultar el fallo de la última copia utilizando una anterior.
+    try {
+        await verify(path.join(dir, latest.name), key);
+    } catch {
+        return 'backup_verification_failed';
+    }
+    return 'backup_check_ok';
+}
+
 async function main() {
     const { BACKUP_KEY_FILE, BACKUP_DIR, PGDATABASE, PGHOST, PGUSER } = process.env;
     const [mode='create', file] = process.argv.slice(2);
     const key = fs.readFileSync(BACKUP_KEY_FILE);
     if (key.length !== 32) throw Error('Clave inválida');
+    if (mode === 'check-latest') {
+        const event = await checkLatest(BACKUP_DIR, key, process.env.BACKUP_MAX_AGE_HOURS);
+        if (event === 'backup_check_ok') require('../services/securityMonitor').info(event);
+        else {
+            report(event);
+            process.exitCode = 1;
+        }
+        console.log(JSON.stringify({event,time:new Date().toISOString()}));
+        return;
+    }
     if (mode === 'verify') return verify(file,key);
     if (!PGDATABASE || !PGHOST || !PGUSER) throw Error('Falta configuración PostgreSQL');
     if (mode === 'restore-test') return restore(file,key);
@@ -97,7 +137,7 @@ async function main() {
     console.log(JSON.stringify({event:'backup_verified',time:new Date().toISOString(),file:path.basename(result)}));
 }
 if (require.main === module) main().catch(() => {
-    report('backup_failed');
+    report(process.argv[2] === 'check-latest' ? 'backup_check_failed' : 'backup_failed');
     process.exitCode = 1;
 });
-module.exports = { create, verify };
+module.exports = { create, verify, checkLatest };

@@ -281,6 +281,24 @@ Al superar el límite, el archivo activo pasa a `api.log.mindfest-1.log`. Los an
 
 Supervisa en stderr los avisos `security_log_invalid_rotation` (se continúa sin rotar), `security_log_write_failed` y `security_log_queue_full`. Los dos últimos comparten un aviso por minuto. Si falla el disco o hay 1024 escrituras pendientes, el evento afectado queda solo en stderr. Envía esa salida a un colector independiente. La cola en memoria no garantiza persistencia ante una terminación abrupta.
 
+### Fase 22 · Supervisión independiente de respaldos
+
+Ejecuta `node backend/scripts/backup.js check-latest` desde una tarea distinta de la que crea las copias. En Windows usa `backend/scripts/backup-local.ps1 -Config RUTA_PRIVADA -Mode check-latest`. Solo necesita acceso al directorio de respaldos y al archivo de clave. El script de Windows también escribe en el registro de la tarea. No utiliza credenciales de PostgreSQL, no restaura datos y no sustituye la prueba de restauración.
+
+Para una copia diaria a las 02:00 se recomienda comprobar a las 04:00. El máximo predeterminado de 25 horas permite detectar la omisión de ese día. Ajusta `BACKUP_MAX_AGE_HOURS` entre 1 y 8760 horas enteras según la frecuencia y duración de las copias. Si la tarea se ejecuta tarde o el respaldo no ha terminado, revisa ambos horarios.
+
+Usa un directorio privado por base y conserva los nombres originales. La antigüedad se estima por la fecha UTC del nombre, que no está autenticada. Se ignoran los archivos parciales. La comprobación verifica la integridad de la copia publicada más reciente dentro del plazo. Si falla, no se sustituye por una anterior.
+
+| Evento | Qué revisar |
+| --- | --- |
+| `backup_check_ok` | La última copia está dentro del plazo y se verificó. Código de salida 0. |
+| `backup_missing` o `backup_stale` | Revisa la ejecución del respaldo y el directorio. |
+| `backup_timestamp_invalid` | Comprueba el reloj y los nombres de los archivos. |
+| `backup_verification_failed` | Conserva el archivo y revisa su integridad, la clave y los permisos de lectura. |
+| `backup_check_config_invalid` o `backup_check_failed` | Revisa el límite, la ruta de la clave y el acceso al directorio. |
+
+Los fallos devuelven código 1 y activan el monitor de la fase 18. Configura las variables de correo en el proceso de comprobación si necesitas avisos por correo. Supervisa desde otro sistema la ausencia de `backup_check_ok` si el equipo o la tarea pueden permanecer apagados.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

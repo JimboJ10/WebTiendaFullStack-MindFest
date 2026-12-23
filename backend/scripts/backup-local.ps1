@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)][string]$Config,
-    [ValidateSet('create','verify','restore-test')][string]$Mode='create',
+    [ValidateSet('create','verify','restore-test','check-latest')][string]$Mode='create',
     [string]$File
 )
 $ErrorActionPreference = 'Stop'
@@ -17,7 +17,7 @@ $env:PGCONNECT_TIMEOUT = '10'
 $env:SECURITY_LOG_FILE = $settings.securityLog
 $log = Join-Path $settings.directory 'backup.log'
 try {
-    if ($Mode -ne 'verify') {
+    if ($Mode -in @('create','restore-test')) {
         $env:PGPASSWORD = (Get-Content -LiteralPath $settings.passwordFile -Raw).Trim()
     }
     & $settings.node (Join-Path $PSScriptRoot 'backup.js') $Mode $File |
@@ -27,7 +27,9 @@ try {
         }
     if ($LASTEXITCODE) { throw 'No se completó la operación del respaldo.' }
 } catch {
-    Add-Content -LiteralPath $log -Value ("{0:o} backup_failed {1}" -f (Get-Date),$Mode)
+    if (Test-Path -LiteralPath $settings.directory -PathType Container) {
+        Add-Content -LiteralPath $log -Value ("{0:o} backup_failed {1}" -f (Get-Date),$Mode)
+    }
     throw
 } finally {
     Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
