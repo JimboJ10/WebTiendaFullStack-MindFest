@@ -16,6 +16,6 @@ const pool = new Pool({
     ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined
 });
 
-pool.on('error', () => console.error('Conexión PostgreSQL interrumpida'));
+pool.on('error', () => require('../services/securityMonitor').report('postgres_disconnected'));
 
 module.exports = pool;

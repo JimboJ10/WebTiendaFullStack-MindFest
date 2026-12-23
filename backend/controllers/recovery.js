@@ -21,7 +21,7 @@ module.exports = function recovery(app, transport = mail) {
         res.json({ success: true, message: 'Si la cuenta está habilitada, recibirás un enlace por correo.' });
         try {
             const address = email.trim().toLowerCase();
-            if (!limit('reset:' + digest(address), 3, 900000)) return;
+            if (!await limit('reset:' + digest(address), 3, 900000)) return;
             const user = await account('email', address, app);
             if (!user) return;
             const token = jwt.sign({ id: user.usuarioid, version: version(user) }, key,
@@ -50,7 +50,7 @@ module.exports = function recovery(app, transport = mail) {
                 'UPDATE usuario SET password=$1 WHERE usuarioid=$2 AND password IS NOT DISTINCT FROM $3 AND email=$4',
                 [hash, user.usuarioid, user.password, user.email]);
             if (!result.rowCount) return invalid(res);
-            revokeUser(user.usuarioid);
+            await revokeUser(user.usuarioid);
             require('../services/securityNotice')(user,'Se restableció tu contraseña');
             res.json({ success: true, message: 'Contraseña restablecida. Inicia sesión nuevamente.' });
         } catch (err) { next(err); }

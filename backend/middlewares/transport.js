@@ -1,7 +1,7 @@
 const helmet = require('helmet');
 const cors = require('cors');
 const { Server } = require('socket.io');
-const { origins, current, limit, throttled } = require('./session');
+const { origins, current, limit, throttled, shared, connections, live } = require('./session');
 const { obtenerPortada } = require('./uploadsMiddleware');
 
 const corsOptions = {
@@ -24,10 +24,10 @@ const headers = helmet({
     }
 });
 
-function requestLimits(req, res, next) {
+async function requestLimits(req, res, next) {
     const reading = ['GET', 'HEAD', 'OPTIONS'].includes(req.method);
-    if (!limit('http:' + req.ip, 600, 60000) ||
-        (!reading && !limit('write:' + req.ip, 120, 60000))) {
+    if (!await limit('http:' + req.ip, 600, 60000) ||
+        (!reading && !await limit('write:' + req.ip, 120, 60000))) {
         res.set('Retry-After', '60');
         return throttled(res);
     }
@@ -36,7 +36,7 @@ function requestLimits(req, res, next) {
 
 function protectHttp(app) {
     app.use(headers);
-    app.use(requestLimits);
+    app.use((req,res,next) => requestLimits(req,res,next).catch(next));
     app.use((req, res, next) => {
         const origin = req.get('origin');
         if (origin && !origins.includes(origin)) return res.sendStatus(403);
@@ -51,19 +51,29 @@ function protectedSocket(server) {
         cors: { ...corsOptions, methods: ['GET', 'POST'] },
         maxHttpBufferSize: 16384,
         connectTimeout: 10000,
-        allowRequest: (req, done) => done(null, origins.includes(req.headers.origin) &&
-            limit('handshake:' + req.socket.remoteAddress, 60, 60000))
+        allowRequest: (req, done) => {
+            if (!origins.includes(req.headers.origin)) return done(null, false);
+            Promise.resolve(limit('handshake:' + req.socket.remoteAddress, 60, 60000))
+                .then(ok => done(null,ok), () => done(null,false));
+        }
     });
     io.engine.use(headers);
     io.use(async (socket, next) => {
         try {
             const session = await current(socket.request, false);
             if (!session || session.user.requiresEnrollment || socket.conn.readyState !== 'open') return next(new Error('Sesión inválida'));
-            const { connections } = session.state;
-            if (connections.size >= 8) return next(new Error('Demasiadas conexiones'));
+            if (shared && !await shared.lease(session.id, socket.id)) return next(new Error('Demasiadas conexiones'));
+            const local = connections(session.id);
+            if (local.size >= 8) return next(new Error('Demasiadas conexiones'));
             const disconnect = () => socket.disconnect(true);
-            connections.add(disconnect);
-            const cleanup = () => connections.delete(disconnect);
+            local.add(disconnect);
+            socket.data.sid = session.id;
+            const cleanup = () => {
+                if (!local.delete(disconnect)) return;
+                if (!local.size) live.delete(session.id);
+                if (shared) shared.release(session.id, socket.id).catch(() => {});
+            };
+            if (socket.conn.readyState !== 'open') { cleanup(); return next(new Error('Conexión cerrada')); }
             socket.conn.once('close', cleanup);
             socket.once('disconnect', cleanup);
             socket.data.user = { id: session.user.id, rol: session.user.rol };
@@ -79,7 +89,8 @@ function protectedSocket(server) {
         socket.use(() => socket.disconnect(true));
         const timer = setInterval(async () => {
             try {
-                if (!await current(socket.request, false)) socket.disconnect(true);
+                if (!await current(socket.request, false) ||
+                    (shared && !await shared.lease(socket.data.sid, socket.id))) socket.disconnect(true);
             } catch { socket.disconnect(true); }
         }, 30000);
         socket.once('disconnect', () => clearInterval(timer));

@@ -14,7 +14,7 @@ function audit(req, res, next) {
             'VALUES ($1, $2, $3, $4, $5, $6)',
             [req.method, route, req.user?.id, req.user?.rol,
                 /^\d{1,15}$/.test(target) ? target : null, res.statusCode]
-        ).catch(() => console.error('No se pudo registrar el evento de auditoría'));
+        ).catch(() => require('../services/securityMonitor').report('audit_write_failed'));
     });
     next();
 }

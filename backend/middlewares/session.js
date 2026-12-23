@@ -37,11 +37,36 @@ function readCookie(req, name) {
     return item && item.slice(name.length + 1);
 }
 
-// Registro local de revocación. Un reinicio cierra las sesiones de esta instancia.
+const live = new Map();
+function disconnect(id) {
+    const sockets = live.get(id);
+    live.delete(id);
+    if (sockets) for (const close of sockets) close();
+}
+const testing = process.env.NODE_ENV === 'test';
+const url = testing ? process.env.QA_REDIS_URL : process.env.REDIS_URL;
+const namespace = testing ? 'test-' + (process.env.QA_REDIS_NAMESPACE || randomId()) :
+    (process.env.REDIS_NAMESPACE || process.env.NODE_ENV || 'development');
+const shared = require('../services/sharedState')(url, namespace, disconnect);
+async function save(state) {
+    if (shared) await shared.save(state.sid, state);
+}
+function connections(id) {
+    if (!live.has(id)) live.set(id, new Set());
+    return live.get(id);
+}
+function challengeId(req,name) {
+    const token = readCookie(req,name);
+    return token && digest('challenge:' + token);
+}
+function removeChallenge(id) {
+    if (!shared) return challenges.delete(id);
+    return shared.remove(id);
+}
 function drop(id) {
-    const state = sessions.get(id);
+    disconnect(id);
+    if (shared) return shared.remove(id);
     sessions.delete(id);
-    if (state) for (const close of state.connections) close();
 }
 
 function sweep() {
@@ -58,6 +83,7 @@ function sweep() {
 setInterval(sweep, minute).unref();
 
 function limit(id, maximum, duration) {
+    if (shared) return shared.limit(id, maximum, duration);
     let entry = counters.get(id);
     if (!entry || entry.expires <= Date.now()) {
         if (counters.size >= 20000) return false;
@@ -115,6 +141,7 @@ function currentId(req, app) {
 }
 
 function revokeUser(id, except) {
+    if (shared) return shared.revoke(id, except?.sid);
     for (const store of [sessions, challenges]) {
         for (const [sid, item] of store) {
             if (item.userId !== id || item === except) continue;
@@ -128,32 +155,40 @@ async function current(req, touch = true) {
     const app = audience(req.headers.origin);
     if (!app) return null;
     const id = currentId(req, app);
-    const state = sessions.get(id);
-    if (!state || state.app !== app || state.expires <= Date.now() || state.idleUntil <= Date.now()) return null;
+    const idle = (app === 'admin' ? 30 : 120) * minute;
+    const state = shared ? await shared.read(id, touch ? idle : 0) : sessions.get(id);
+    if (!state?.deviceId || state.app !== app || state.expires <= Date.now() ||
+        (!shared && state.idleUntil <= Date.now())) return null;
     const user = await account('id', state.userId, app);
-    if (!user || version(user) !== state.version || !sessions.has(id)) {
-        drop(id);
+    if (!user || version(user) !== state.version || !(shared ? await shared.exists(id) : sessions.has(id))) {
+        await drop(id);
         return null;
     }
-    if (touch) state.idleUntil = Date.now() + (app === 'admin' ? 30 : 120) * minute;
+    if (touch) state.idleUntil = Date.now() + idle;
+    if (state.setup?.expires <= Date.now()) {
+        delete state.setup;
+        await save(state);
+    }
     return { user: profile(user), state, id };
 }
 
-function start(req, res, user) {
+async function start(req, res, user) {
     const app = req.audience;
     if (sessions.size >= 10000) return throttled(res);
     const ttl = (app === 'admin' ? 8 : 24) * 60 * minute;
     const id = randomId();
-    drop(currentId(req, app));
+    await drop(currentId(req, app));
     const token = jwt.sign({}, key, {
         algorithm: 'HS256', issuer: 'mindfest', audience: app, jwtid: id, expiresIn: ttl / 1000
     });
-    sessions.set(id, {
-        connections: new Set(), deviceId: randomId(), createdAt: Date.now(),
+    const state = {
+        sid: id, deviceId: randomId(), createdAt: Date.now(),
         agent: (req.headers['user-agent'] || 'Navegador').slice(0,160),
         app, userId: user.usuarioid, role: user.rol, version: version(user),
         expires: Date.now() + ttl, idleUntil: Date.now() + (app === 'admin' ? 30 : 120) * minute
-    });
+    };
+    if (shared) await shared.put(id, state);
+    else sessions.set(id, state);
     res.cookie(cookieName(app, 'session'), token, { ...options, maxAge: ttl });
     req.user = profile(user);
     return res.json({ success: true, usuario: req.user });
@@ -176,25 +211,26 @@ async function finishLogin(req,res,user,upgrade,method) {
             [upgrade,user.usuarioid,user.password,user.two_factor_enabled,user.two_factor_secret]);
         if (!result.rowCount) return invalid(res);
         user.password = upgrade;
-        revokeUser(user.usuarioid);
+        await revokeUser(user.usuarioid);
     }
     if (method === 'recovery') require('../services/securityNotice')(user,'Se utilizó un código de recuperación');
     return start(req,res,user);
 }
 
-function devices(req,res) {
+const handler = fn => (req,res,next) => fn(req,res).catch(next);
+async function devices(req,res) {
     const items = [];
-    for (const state of sessions.values()) {
-        if (state.userId !== req.user.id || state.expires <= Date.now() || state.idleUntil <= Date.now()) continue;
-        items.push({ id:state.deviceId, current:state === req.sessionState, createdAt:state.createdAt, agent:state.agent });
+    for (const [,state] of shared ? await shared.list(req.user.id) : sessions) {
+        if (state.userId !== req.user.id || state.expires <= Date.now() || (!shared && state.idleUntil <= Date.now())) continue;
+        items.push({ id:state.deviceId, current:state.sid === req.sessionState.sid, createdAt:state.createdAt, agent:state.agent });
     }
     res.json(items);
 }
 
-function removeDevice(req,res) {
-    for (const [id,state] of sessions) {
-        if (state.userId === req.user.id && state !== req.sessionState && state.deviceId === req.params.device) {
-            drop(id);
+async function removeDevice(req,res) {
+    for (const [id,state] of shared ? await shared.list(req.user.id) : sessions) {
+        if (state.userId === req.user.id && state.sid !== req.sessionState.sid && state.deviceId === req.params.device) {
+            await drop(id);
             return res.sendStatus(204);
         }
     }
@@ -209,21 +245,29 @@ function login(app) {
             if (req.audience !== app) return invalid(res);
             const { email, password, twoFactorCode } = req.body || {};
             const name = cookieName(app, 'challenge');
-            if (!limit('ip:' + req.ip, 60, 15 * minute)) return throttled(res);
+            if (!await limit('ip:' + req.ip, 60, 15 * minute)) return throttled(res);
             if (twoFactorCode !== undefined) {
-                const id = readCookie(req, name);
-                const challenge = challenges.get(id);
-                if (!challenge || challenge.app !== app || challenge.expires <= Date.now()) return invalid(res);
-                // Consumir antes del await para impedir dos canjes simultáneos.
-                challenges.delete(id);
+                const id = challengeId(req, name);
+                const challenge = shared ? await shared.read(id) : challenges.get(id);
+                if (!challenge || challenge.busy || challenge.deviceId || challenge.app !== app || challenge.expires <= Date.now()) return invalid(res);
+                if (shared) {
+                    challenge.busy = true;
+                    try { await shared.save(id, challenge); }
+                    catch (err) { if (err.status === 409) return invalid(res); throw err; }
+                } else challenges.delete(id);
                 const user = await account('id', challenge.userId, app);
                 if (challenge.expires <= Date.now() || !user || challenge.version !== version(user) || !user.two_factor_enabled) return invalid(res);
-                if (!limit('login-factor:' + user.usuarioid, 10, 5 * minute)) return throttled(res);
+                if (!await limit('login-factor:' + user.usuarioid, 10, 5 * minute)) return throttled(res);
                 const method = await factor.consume(user,twoFactorCode);
                 if (!method) {
-                    if (++challenge.attempts < 5) challenges.set(id, challenge);
+                    if (++challenge.attempts < 5) {
+                        challenge.busy = false;
+                        if (shared) await shared.save(id, challenge);
+                        else challenges.set(id, challenge);
+                    }
                     return invalid(res);
                 }
+                if (shared) await shared.remove(id);
                 res.clearCookie(name, options);
                 return await finishLogin(req,res,user,challenge.upgrade,method);
             }
@@ -232,33 +276,38 @@ function login(app) {
                 !password || password.length > 1024) return invalid(res);
             const normalized = email.trim().toLowerCase();
             const bucket = 'login:' + app + ':' + digest(normalized);
-            if (!limit(bucket, 5, 15 * minute)) return throttled(res);
+            if (!await limit(bucket, 5, 15 * minute)) return throttled(res);
             const user = await account('email', normalized, app);
             const matches = await passwords.verify(password, user?.password || await dummyHash());
             if (!matches || !user?.password) return invalid(res);
-            counters.delete(bucket);
-            challenges.delete(readCookie(req, name));
+            if (shared) await shared.reset(bucket);
+            else counters.delete(bucket);
+            await removeChallenge(challengeId(req, name));
             const upgrade = passwords.legacy(user.password) ? await passwords.hash(password) : null;
             if (!user.two_factor_enabled) return await finishLogin(req,res,user,upgrade);
             if (challenges.size >= 5000) return throttled(res);
-            const id = randomId();
+            const token = randomId();
+            const id = digest('challenge:' + token);
             const ttl = 5 * minute;
-            challenges.set(id, { app, upgrade, userId: user.usuarioid, version: version(user), attempts: 0, expires: Date.now() + ttl });
-            res.cookie(name, id, { ...options, maxAge: ttl });
+            const pending = { app, upgrade, userId: user.usuarioid, version: version(user), attempts: 0, expires: Date.now() + ttl };
+            if (shared) await shared.put(id, pending);
+            else challenges.set(id, pending);
+            res.cookie(name, token, { ...options, maxAge: ttl });
             return res.json({ requiresTwoFactor: true });
         } catch (err) { next(err); }
     };
 }
 
-function logout(req, res) {
+async function logout(req, res) {
     const app = req.audience;
     const id = currentId(req, app);
-    const state = sessions.get(id);
+    const state = shared ? await shared.read(id) : sessions.get(id);
     if (state) req.user = { id: state.userId, rol: state.role };
-    drop(id);
-    challenges.delete(readCookie(req, cookieName(app, 'challenge')));
+    await drop(id);
+    await removeChallenge(challengeId(req, cookieName(app, 'challenge')));
     for (const type of ['session', 'challenge']) res.clearCookie(cookieName(app, type), options);
     res.sendStatus(204);
 }
 
-module.exports = { devices, removeDevice, login, current, browserSession, logout, origins, limit, throttled, revokeUser, account, version, start, digest };
+module.exports = { shared, save, live, connections, devices:handler(devices), removeDevice:handler(removeDevice),
+    login, current, browserSession, logout:handler(logout), origins, limit, throttled, revokeUser, account, version, start, digest };

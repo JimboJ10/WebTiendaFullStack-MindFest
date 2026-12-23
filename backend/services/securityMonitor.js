@@ -1,0 +1,64 @@
+const nodemailer = require('nodemailer');
+const { randomUUID } = require('node:crypto');
+
+// Los eventos solo contienen campos controlados por el servidor.
+function monitor(write, send, now = Date.now) {
+    const windows = new Map();
+    return (event, threshold = 1, requestId) => {
+        const time = now();
+        let window = windows.get(event);
+        if (!window || time >= window.end) {
+            window = { count: 0, end: time + 60000 };
+            windows.set(event, window);
+        }
+        const count = ++window.count;
+        const alert = count === threshold;
+        if (count !== 1 && !alert && count % 100 !== 0) return;
+        const entry = { time: new Date(time).toISOString(), service:'mindfest', event, count, alert };
+        if (requestId) entry.requestId = requestId;
+        write(entry);
+        if (alert) {
+            Promise.resolve().then(() => send(entry)).catch(() =>
+                write({ ...entry, event:'alert_delivery_failed' }));
+        }
+    };
+}
+
+function log(item) {
+    const line = JSON.stringify(item);
+    console.error(line);
+    const file = process.env.SECURITY_LOG_FILE;
+    if (file && process.env.NODE_ENV !== 'test') {
+        require('node:fs').appendFile(file, line + '\n', {mode:0o600}, error => {
+            if (error) console.error('No se pudo guardar el evento de seguridad');
+        });
+    }
+}
+
+const report = monitor(log, async item => {
+    const { EMAIL_USER, EMAIL_PASS, SECURITY_ALERT_EMAIL, NODE_ENV } = process.env;
+    if (!SECURITY_ALERT_EMAIL || !EMAIL_USER || !EMAIL_PASS || NODE_ENV === 'test') return;
+    const mail = nodemailer.createTransport({
+        host:'smtp.gmail.com', port:587, requireTLS:true, connectionTimeout:5000, socketTimeout:10000,
+        auth:{ user:EMAIL_USER, pass:EMAIL_PASS }
+    });
+    await mail.sendMail({ from:EMAIL_USER, to:{ address:SECURITY_ALERT_EMAIL },
+        subject:'MindFest · ' + item.event, text: JSON.stringify(item) });
+});
+
+function observe(req,res,next) {
+    const id = randomUUID();
+    res.setHeader('X-Request-Id', id);
+    res.once('finish', () => {
+        if (res.statusCode >= 500) report('http_5xx', 3, id);
+        else if (res.statusCode === 429) report('rate_limited', 5, id);
+        else if (res.statusCode === 401 && ['/login','/login-cliente'].includes(req.route?.path))
+            report('login_failed', 10, id);
+        else if (res.statusCode === 403) report('denied', 10, id);
+    });
+    next();
+}
+function info(event) {
+    log({time:new Date().toISOString(), service:'mindfest', event, alert:false});
+}
+module.exports = { monitor, report, observe, info };

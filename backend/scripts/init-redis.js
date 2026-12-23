@@ -1,0 +1,10 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const env = path.resolve(__dirname, '../.env');
+const config = env + '.redis.conf';
+const existing = require('dotenv').parse(fs.readFileSync(env));
+if (existing.REDIS_URL || fs.existsSync(config)) throw Error('Ya existe configuración Redis. No se reemplazó.');
+const password = crypto.randomBytes(32).toString('hex');
+fs.writeFileSync(config, 'requirepass ' + password + '\n', { flag: 'wx', mode: 0o600 });
+fs.appendFileSync(env, '\nREDIS_URL=redis://:' + password + '@127.0.0.1:56379\n');

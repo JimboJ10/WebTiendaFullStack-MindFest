@@ -32,7 +32,11 @@ jobs:
           package-manager-cache: false
       - name: Probar la API sin credenciales ni datos reales
         if: matrix.app == 'backend'
+        env:
+          TEST_REDIS_URL: redis://127.0.0.1:56379
         run: |
+          docker run --detach --rm --name redis-ci -p 127.0.0.1:56379:6379 redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          trap 'docker stop redis-ci' EXIT
           npm ci --no-audit --no-fund
           npm test
       - name: Compilar Angular sin modificar el archivo de bloqueo

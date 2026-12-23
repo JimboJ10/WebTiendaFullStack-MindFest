@@ -39,7 +39,7 @@ WebTienda/
 3. Instala dependencias con `npm ci`, incluidas las dependencias opcionales de Sharp para tu plataforma.
 4. Aplica la [migración de permisos y auditoría](#permisos-y-auditoría), configura la cuenta de la API y ejecuta la [migración de ventas y pagos](#ventas-y-pagos-de-las-fases-7-a-9).
 5. Completa la [configuración de contraseñas y segundo factor](#contraseñas-y-segundo-factor-de-la-fase-11).
-6. Arranca el servidor con `npm start`.
+6. Si configuraste Redis, inicia primero el servicio según la fase 16. Arranca la API con `npm start`.
 
 Variables esperadas en el backend:
 
@@ -109,7 +109,7 @@ Este repositorio está organizado para mostrar de forma clara la lógica complet
 - Instala la API y los dos clientes juntos. La API autentica mediante cookies HttpOnly independientes. El cliente debe incluir credenciales y enviar la cabecera `X-MindFest` con el valor `admin` o `tienda` según su origen. Las llamadas anteriores con tokens Bearer requieren migración. El perfil para mostrar en pantalla se consulta en `GET /session`.
 - Al iniciar sesión con 2FA, el navegador conserva el desafío en una cookie durante cinco minutos. El segundo envío usa el mismo login con `twoFactorCode`. Solo hay cinco intentos por desafío. Cuando se admite desactivar 2FA, se requiere la contraseña y un código nuevo del autenticador o de recuperación.
 - `POST /logout` cierra la sesión actual. `POST /logout-all` cierra todas las sesiones de la cuenta. El panel permite hasta 8 horas por sesión y 30 minutos sin solicitudes autenticadas. La tienda permite 24 horas y 2 horas respectivamente. Las consultas automáticas también cuentan como actividad.
-- El registro de sesiones, desafíos y contadores reside en memoria en un único proceso. Reiniciar la API cierra las sesiones y reinicia los contadores. Para varias instancias se necesita un almacén compartido con caducidad y operaciones atómicas.
+- Redis conserva sesiones, desafíos y contadores si se configura `REDIS_URL`. Sin esta variable el almacenamiento es local al proceso y reiniciar la API cierra sus sesiones. Consulta las instrucciones de la fase 16.
 - Los enlaces de recuperación caducan a los 30 minutos y se invalidan tras cambiar la contraseña. El envío requiere credenciales de correo válidas. Las pruebas no necesitan SMTP ni una base de datos real.
 
 ### Permisos y auditoría
@@ -132,7 +132,7 @@ El propietario puede consultar las dos bitácoras en el esquema `seguridad`. La 
 
 ### Límites, cabeceras y archivos
 
-- La API admite hasta 600 solicitudes y 120 escrituras por minuto por IP. Se mantienen límites adicionales por operación. Socket.IO admite 60 aperturas por minuto por IP y 8 conexiones simultáneas por sesión. Las salas se asignan según la sesión y los clientes solo reciben notificaciones. Los límites se aplican por proceso. Si hay un proxy inverso, configura los límites también en el proxy y valida la IP de origen antes de delegar su identificación.
+- La API admite hasta 600 solicitudes y 120 escrituras por minuto por IP. Se mantienen límites adicionales por operación. Socket.IO admite 60 aperturas por minuto por IP y 8 conexiones simultáneas por sesión. Las salas se asignan según la sesión y los clientes solo reciben notificaciones. Con Redis se comparten las cuotas. En memoria los límites se aplican por proceso. Si hay un proxy inverso, configura los límites también en el proxy y valida la IP de origen antes de delegar su identificación.
 - Helmet protege las respuestas de la API. Las páginas Angular requieren sus propias cabeceras en el servidor web que las publica. CORS admite los dos orígenes configurados. La política de recursos exige que las aplicaciones y sus imágenes pertenezcan al mismo sitio.
 - Las portadas admiten JPEG, PNG, GIF y WebP de hasta 4 MiB, 24 millones de píxeles en total y 150 cuadros. La API comprueba y recodifica las imágenes nuevas como WebP con nombre aleatorio. Al reemplazar o eliminar una portada, solo retira archivos generados por este flujo que ya no tengan referencias. Mantén `backend/uploads/productos` en un volumen persistente con copia de seguridad. Se conservan las portadas anteriores.
 
@@ -164,7 +164,7 @@ Para probar con datos ficticios, restaura una copia en el PostgreSQL local aisla
 3. Publica ambos clientes y la API juntos. La API comprueba la clave al iniciar y cifra los secretos TOTP anteriores con AES-256-GCM en una transacción. Las contraseñas existentes en bcrypt se migran a Argon2id al completar un acceso válido, incluido el segundo factor cuando corresponda. Las contraseñas nuevas admiten de 8 a 128 caracteres y requieren mayúscula, minúscula, número y símbolo. Se usan 19 MiB de memoria, dos iteraciones y un hilo por hash según [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
 4. En producción el rol Admin requiere 2FA. Si no está inscrito, solo puede configurar el factor y gestionar las sesiones. Para ensayar este flujo en desarrollo usa `ADMIN_REQUIRE_2FA=true`. El resto de perfiles puede activarlo voluntariamente. Prueba el enrolamiento con una cuenta de prueba antes de desplegar.
 5. Al configurar el autenticador confirma tu contraseña, escanea el QR y verifica el código. Guarda los ocho códigos de recuperación en un lugar seguro. Se muestran una sola vez y la base conserva únicamente sus huellas. Cada código sustituye un TOTP una sola vez. Para cambiar de dispositivo confirma tu contraseña y un código válido. Si perdiste el autenticador, reserva un segundo código de recuperación para configurar el nuevo después de iniciar sesión. Cambiar de autenticador invalida los códigos anteriores.
-6. Desde la pantalla de seguridad puedes cerrar otra sesión o todas. La lista pertenece a la instancia actual de la API. Se envían avisos de seguridad por correo cuando hay credenciales SMTP configuradas. El restablecimiento por correo conserva el segundo factor. Para volver a la versión anterior hace falta una estrategia de restauración que contemple las altas y cambios posteriores al respaldo, incluido el nuevo formato de las credenciales.
+6. Desde la pantalla de seguridad puedes cerrar otra sesión o todas. Con Redis la lista abarca las instancias del mismo entorno. Se envían avisos de seguridad por correo cuando hay credenciales SMTP configuradas. El restablecimiento por correo conserva el segundo factor. Para volver a la versión anterior hace falta una estrategia de restauración que contemple las altas y cambios posteriores al respaldo, incluido el nuevo formato de las credenciales.
 
 ### Seguridad del frontend de la fase 12
 
@@ -206,6 +206,39 @@ El panel utiliza jsPDF 4 con AutoTable 5 y los tipos incluidos en jsPDF. SheetJS
 Los dos clientes fijan versiones de herramientas indirectas mediante `overrides` para mantener Angular 21. El panel también fija DOMPurify para jsPDF. Al actualizar Angular o jsPDF, revisa qué ajustes siguen siendo necesarios. Ejecuta `npm ci`, `npm ls --all` y `npm run build` en cada cliente y `node shared/audit.mjs` desde la raíz.
 
 Desde `admin/`, ejecuta `node --test test/exportaciones.test.mjs` para comprobar la creación de PDF con varias páginas y la lectura de libros de Excel en memoria. Comprueba también las descargas del catálogo con datos de prueba.
+
+### Fase 16 · Sesiones y límites compartidos
+
+Para una instalación nueva, crea primero `backend/.env` e instala las dependencias de la API. Desde la raíz con Docker Desktop en ejecución, ejecuta los siguientes comandos.
+
+```sh
+node backend/scripts/init-redis.js
+docker compose -f compose.redis.yml up -d
+```
+
+El primer comando se usa una sola vez. Genera una contraseña en `backend/.env.redis.conf` y añade la conexión a `backend/.env`. Ambos archivos son privados. En los siguientes arranques basta iniciar Docker y el contenedor. La conexión local se publica en 127.0.0.1:56379. Para detener Redis conservando sus datos usa `docker compose -f compose.redis.yml stop`.
+
+El contenedor mantiene AOF con sincronización cada segundo, un volumen y 128 MiB con política sin expulsión. Vigila el espacio y la memoria. Un fallo brusco del servidor Redis puede perder escrituras recientes. El respaldo PostgreSQL no incluye Redis. En producción usa un Redis dedicado de acceso restringido con TLS, un `REDIS_NAMESPACE` diferente por entorno y los mismos secretos JWT y MFA entre réplicas del mismo entorno. La implementación requiere Redis independiente con Lua y publicación/suscripción. Las cuotas, la revocación y los dispositivos se comparten. El envío de notificaciones de negocio de Socket.IO sigue siendo local a la instancia.
+
+Los registros se cifran y caducan. La API espera a Redis antes de escuchar cuando existe `REDIS_URL`. En una interrupción devuelve 503 en las solicitudes que requieren el almacén. Para volver al modo de una sola instancia, retira esa variable y reinicia. Al volver a Redis después de una reversión, usa un espacio de nombres nuevo para evitar retomar sesiones antiguas.
+
+### Fase 17 · Copias cifradas y recuperación
+
+El programa `backend/scripts/backup.js` ejecuta las herramientas de PostgreSQL. Define `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` y las credenciales de libpq mediante un archivo privado. Configura `BACKUP_DIR` y `BACKUP_KEY_FILE` fuera del repositorio, con la clave en otra carpeta protegida. Usa una clave binaria aleatoria de 32 bytes generada una sola vez. Conserva una copia segura independiente de esa clave y de la clave MFA. Una pérdida de la clave impide restaurar las copias.
+
+- `node backend/scripts/backup.js create` genera un archivo personalizado de PostgreSQL cifrado en tránsito al disco con AES-256-GCM. Se comprueba la autenticidad antes de publicar el archivo. Usa una cuenta dedicada de lectura y, si procede, `BACKUP_ROLE=mindfest_backup`.
+- `node backend/scripts/backup.js verify archivo.dump.enc` valida el cifrado. La verificación criptográfica por sí sola no demuestra que se pueda restaurar la base.
+- `node backend/scripts/backup.js restore-test archivo.dump.enc` requiere permisos para crear bases y restaurar objetos. Verifica primero el archivo, crea una base de ensayo nueva y restaura en una transacción. El clúster debe disponer de los roles originales. Revisa los recuentos y los flujos de negocio antes de decidir una recuperación. El operador gestiona la retirada posterior de las bases de ensayo.
+- En Windows, `backend/scripts/backup-local.ps1 -Config RUTA_PRIVADA` lee un JSON privado con los campos `port`, `database`, `user`, `role`, `directory`, `key`, `passwordFile`, `node`, `postgresBin` y `securityLog`. Usa rutas absolutas. Acepta `-Mode verify` o `-Mode restore-test` con `-File`. La tarea local `MindFest-Respaldo-Prueba` ejecuta este script a las 02:00 con la sesión de Windows del usuario y recuperación de ejecuciones omitidas. Requiere que PostgreSQL esté activo. Comprueba `LastTaskResult` y `backup.log`.
+- No se borran copias automáticamente. Define retención, supervisa el espacio y conserva una réplica cifrada fuera del equipo. Respalda por separado las portadas en disco, los roles y la configuración privada.
+
+### Fase 18 · Alertas
+
+La API emite JSON por stderr y opcionalmente en `SECURITY_LOG_FILE` con fecha, tipo, nivel de alerta y, para HTTP, identificador de solicitud. La respuesta incluye `X-Request-Id`. Se registra el primer evento, el que cruza el umbral y cada centena. Cada proceso agrupa por minuto los accesos fallidos (10), denegaciones (10), límites alcanzados (5) y errores HTTP 5xx (3). Las incidencias de Redis, escritura de auditoría, desconexión de PostgreSQL, envío de avisos y respaldo se señalan desde la primera ocurrencia. Se mantienen las bitácoras de negocio de PostgreSQL.
+
+El envío de correo requiere `SECURITY_ALERT_EMAIL`, `EMAIL_USER` y `EMAIL_PASS` en el proceso emisor. Las pruebas no envían correo. El respaldo se ejecuta por separado y no carga el .env de la API. Configura la rotación de registros, un colector externo y una alerta de última copia ausente antes del despliegue. Una tarea que no llega a arrancar no puede generar su propio aviso.
+
+Para ejecutar las pruebas adicionales usa `TEST_REDIS_URL` con una instancia de prueba y `QA_CHECKOUT_DB` con la copia aislada indicada anteriormente. Ejecuta `npm test` dentro de `backend/`. Sin esas variables se omiten las integraciones correspondientes.
 
 ### Verificación
 

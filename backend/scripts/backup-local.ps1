@@ -1,0 +1,34 @@
+param(
+    [Parameter(Mandatory=$true)][string]$Config,
+    [ValidateSet('create','verify','restore-test')][string]$Mode='create',
+    [string]$File
+)
+$ErrorActionPreference = 'Stop'
+$settings = Get-Content -LiteralPath $Config -Raw | ConvertFrom-Json
+$env:PGHOST = '127.0.0.1'
+$env:PGPORT = $settings.port
+$env:PGDATABASE = $settings.database
+$env:PGUSER = $settings.user
+$env:BACKUP_ROLE = $settings.role
+$env:BACKUP_DIR = $settings.directory
+$env:BACKUP_KEY_FILE = $settings.key
+$env:Path = "$($settings.postgresBin);$env:Path"
+$env:PGCONNECT_TIMEOUT = '10'
+$env:SECURITY_LOG_FILE = $settings.securityLog
+$log = Join-Path $settings.directory 'backup.log'
+try {
+    if ($Mode -ne 'verify') {
+        $env:PGPASSWORD = (Get-Content -LiteralPath $settings.passwordFile -Raw).Trim()
+    }
+    & $settings.node (Join-Path $PSScriptRoot 'backup.js') $Mode $File |
+        ForEach-Object {
+            Add-Content -LiteralPath $log -Value $_
+            Write-Output $_
+        }
+    if ($LASTEXITCODE) { throw 'No se completó la operación del respaldo.' }
+} catch {
+    Add-Content -LiteralPath $log -Value ("{0:o} backup_failed {1}" -f (Get-Date),$Mode)
+    throw
+} finally {
+    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+}

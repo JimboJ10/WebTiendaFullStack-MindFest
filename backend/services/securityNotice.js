@@ -10,5 +10,5 @@ module.exports = function notify(user, event) {
         from: process.env.EMAIL_USER, to: { address:user.email },
         subject: 'Aviso de seguridad de MindFest',
         text: event + '. Si no reconoces esta acción, cambia tu contraseña y contacta con soporte.'
-    }).catch(() => console.error('No se pudo enviar el aviso de seguridad'));
+    }).catch(() => require('./securityMonitor').report('security_email_failed'));
 };

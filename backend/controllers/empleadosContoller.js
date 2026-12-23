@@ -651,7 +651,7 @@ const actualizarEmpleado = async (req, res) => {
         
         await client.query('COMMIT');
         if (password) {
-            require('../middlewares/session').revokeUser(usuarioid);
+            await require('../middlewares/session').revokeUser(usuarioid);
             require('../services/securityNotice')({ email },'Se actualizó tu contraseña de empleado');
         }
 

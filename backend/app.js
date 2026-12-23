@@ -10,6 +10,7 @@ const port = process.env.PORT || 3000;
 server.requestTimeout = 60000;
 server.headersTimeout = 15000;
 app.set('io', protectedSocket(server));
+app.use(require('./services/securityMonitor').observe);
 protectHttp(app);
 app.use(audit);
 // Única entrada servidor a servidor. La firma se valida contra PayPal.
@@ -28,9 +29,11 @@ app.get('/session', async (req, res, next) => {
     } catch (err) { next(err); }
 });
 app.post('/logout', logout);
-app.post('/logout-all', require('./middlewares/authMiddleware').signedIn, (req, res) => {
-    require('./middlewares/session').revokeUser(req.user.id);
-    logout(req, res);
+app.post('/logout-all', require('./middlewares/authMiddleware').signedIn, async (req, res, next) => {
+    try {
+        await require('./middlewares/session').revokeUser(req.user.id);
+        await logout(req, res, next);
+    } catch (err) { next(err); }
 });
 app.post(['/validar_codigo/:codigo', '/aplicar_automatica'], async (req, res, next) => {
     try {
@@ -41,7 +44,7 @@ app.post(['/validar_codigo/:codigo', '/aplicar_automatica'], async (req, res, ne
     } catch (err) { next(err); }
 });
 app.post(['/register', '/forgot-password', '/solicitar-restablecimiento-1', '/reset-password', '/restablecer-password-1'],
-    (req, res, next) => limit('public:' + req.path.toLowerCase().replace(/\/$/, '') + ':' + req.ip, 8, 900000) ? next() : throttled(res));
+    (req, res, next) => Promise.resolve(limit('public:' + req.path.toLowerCase().replace(/\/$/, '') + ':' + req.ip, 8, 900000)).then(ok => ok ? next() : throttled(res)).catch(next));
 
 // Registrar las rutas
 app.use(require('./routes/usuarios'));
@@ -65,7 +68,8 @@ app.use(require('./routes/configuracion'));
 
 app.use((err, req, res, next) => {
     if (res.headersSent) return next(err);
-    const status = [400, 413].includes(err.status) ? err.status : 500;
+    if (err.status === 503) return res.status(503).json({ error: 'Servicio temporalmente no disponible' });
+    const status = [400, 409, 413].includes(err.status) ? err.status : 500;
     console.error('Error de solicitud', status);
     res.status(status).json({ error: status === 500 ? 'Error interno del servidor' : 'Solicitud inválida' });
 });
@@ -87,10 +91,18 @@ async function start() {
         FROM pg_roles WHERE rolname = current_user`);
     if (rows[0]?.unsafe !== false) throw new Error('Permisos de base de datos inválidos');
     await require('./services/factor').initialize();
+    const { shared } = require('./middlewares/session');
+    if (shared) {
+        await shared.connect();
+        console.log('Redis conectado');
+        require('./services/securityMonitor').info('redis_ready');
+    }
+    else if (process.env.NODE_ENV === 'production') require('./services/securityMonitor').report('local_sessions');
     server.listen(port, process.env.API_HOST || undefined, () => console.log('Puerto ==> ', port));
 }
 
 start().catch(() => {
-    console.error('Comprueba la conexión, los permisos y MFA_ENCRYPTION_KEY y las migraciones de db (security, checkout, identity)');
+    require('./services/securityMonitor').report('startup_failed');
+    console.error('Comprueba Redis, la conexión, los permisos y MFA_ENCRYPTION_KEY y las migraciones de db (security, checkout, identity)');
     process.exit(1);
 });

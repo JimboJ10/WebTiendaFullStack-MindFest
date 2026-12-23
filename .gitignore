@@ -30,6 +30,11 @@ yarn-error.log*
 **/.env
 **/.env.*
 !**/.env.example
+*.dump
+*.dump.enc
+*.dump.enc.partial
+backup.key
+backup-settings.json
 
 # Archivos sensibles o generados del backend
 backend/uploads/exports/*.csv

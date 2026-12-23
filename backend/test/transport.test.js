@@ -55,7 +55,7 @@ test('Helmet y CORS admiten las dos aplicaciones, sin comodines', async t => {
     assert.equal((await fetch(url + '/uploads/productos/archivo.txt')).status, 404);
 });
 
-test('El límite de escritura mantiene consultas disponibles y separa IP', () => {
+test('El límite de escritura mantiene consultas disponibles y separa IP', async () => {
     let accepted = 0;
     const next = () => accepted++;
     const res = {
@@ -63,10 +63,10 @@ test('El límite de escritura mantiene consultas disponibles y separa IP', () =>
         status(code) { assert.equal(code, 429); return this; },
         json() {}
     };
-    for (let i = 0; i < 121; i++) requestLimits({ ip: 'test-A', method: 'POST' }, res, next);
+    for (let i = 0; i < 121; i++) await requestLimits({ ip: 'test-A', method: 'POST' }, res, next);
     assert.equal(accepted, 120);
-    requestLimits({ ip: 'test-A', method: 'GET' }, res, next);
-    requestLimits({ ip: 'test-B', method: 'POST' }, res, next);
+    await requestLimits({ ip: 'test-A', method: 'GET' }, res, next);
+    await requestLimits({ ip: 'test-B', method: 'POST' }, res, next);
     assert.equal(accepted, 122);
 });
 
@@ -132,7 +132,7 @@ test('Socket.IO exige sesión y aísla salas, limita pestañas y desconecta al r
     const [error] = await once(open(), 'connect_error');
     assert.match(error.message, /Sesión inválida/);
     let cookie;
-    session.start({ audience: 'tienda', headers: { origin } }, {
+    await session.start({ audience: 'tienda', headers: { origin } }, {
         cookie(name, value) { cookie = name + '=' + value; }, json() {}
     }, user);
     const sockets = [];
@@ -149,7 +149,7 @@ test('Socket.IO exige sesión y aísla salas, limita pestañas y desconecta al r
     sockets[0].emit('evento-no-admitido');
     await ended;
     const rest = sockets.slice(1).map(socket => once(socket, 'disconnect'));
-    session.revokeUser(71);
+    await session.revokeUser(71);
     await Promise.all(rest);
     assert.equal(hub.sockets.sockets.size, 0);
 });
@@ -170,7 +170,7 @@ test('Las notificaciones de ventas y carritos llegan únicamente a la sala corre
         const admin = user.rol === 'Admin';
         const origin = admin ? process.env.ADMIN_FRONTEND_URL : process.env.FRONTEND_URL;
         let cookie;
-        session.start({ audience: admin ? 'admin' : 'tienda', headers: { origin } }, {
+        await session.start({ audience: admin ? 'admin' : 'tienda', headers: { origin } }, {
             cookie(name, value) { cookie = name + '=' + value; }, json() {}
         }, user);
         const socket = io(url, { extraHeaders: { origin, cookie }, reconnection: false, forceNew: true });

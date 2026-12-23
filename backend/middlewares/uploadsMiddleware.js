@@ -39,7 +39,13 @@ async function encodeCover(file) {
 
 function uploadCover(req, res, next) {
     if (!req.is('multipart/form-data')) return next();
-    if (!limit('cover:' + req.user.id, 20, 60000)) return throttled(res);
+    return Promise.resolve(limit('cover:' + req.user.id, 20, 60000)).then(ok => {
+        if (!ok) return throttled(res);
+        return processCover(req,res,next);
+    }).catch(next);
+}
+
+function processCover(req,res,next) {
     readCover(req, res, async err => {
         if (err) {
             const tooLarge = err.code === 'LIMIT_FILE_SIZE';

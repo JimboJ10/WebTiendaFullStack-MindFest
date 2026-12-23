@@ -60,7 +60,7 @@ const cambiarPassword = async (req, res) => {
             `;
             const changed = await client.query(updateQuery, [hashedPassword, usuarioid,user.password]);
             if (!changed.rowCount) return res.status(409).json({ error: 'Vuelve a iniciar sesión' });
-            require('../middlewares/session').revokeUser(usuarioid);
+            await require('../middlewares/session').revokeUser(usuarioid);
             require('../services/securityNotice')(req.user,'Se cambió tu contraseña');
 
             res.status(200).json({ 

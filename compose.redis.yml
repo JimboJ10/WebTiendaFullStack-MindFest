@@ -1,0 +1,13 @@
+services:
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    network_mode: bridge
+    ports:
+      - "127.0.0.1:56379:6379"
+    volumes:
+      - mindfest_redis:/data
+      - ./backend/.env.redis.conf:/etc/redis.conf:ro
+    command: ["redis-server", "/etc/redis.conf", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+volumes:
+  mindfest_redis:

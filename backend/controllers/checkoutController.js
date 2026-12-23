@@ -32,11 +32,11 @@ const configuration = endpoint(async req => {
     catch { return { envios, clientId:null }; }
 });
 const create = endpoint(async req => {
-    if (!limit('checkout:' + req.user.id, 12, 60000)) paypal.fail('Espera antes de volver a pagar',429);
+    if (!await limit('checkout:' + req.user.id, 12, 60000)) paypal.fail('Espera antes de volver a pagar',429);
     return checkout.create(req.user.id, req.body);
 });
-const confirm = endpoint(req => {
-    if (!limit('confirm:' + req.user.id, 20, 60000)) paypal.fail('Espera antes de volver a comprobar',429);
+const confirm = endpoint(async req => {
+    if (!await limit('confirm:' + req.user.id, 20, 60000)) paypal.fail('Espera antes de volver a comprobar',429);
     return checkout.confirm(req.body.orderID, req.user.id);
 });
 

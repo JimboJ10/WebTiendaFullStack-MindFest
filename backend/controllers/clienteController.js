@@ -162,10 +162,11 @@ const actualizarCliente = async (req, res) => {
         const values = [id, dni, nombres, apellidos, email.trim(), pais, telefono, fNacimiento, genero];
         await pool.query(query, values);
         if (req.user.rol === 'Cliente' && req.user.email !== email.trim()) {
-            const { account, revokeUser, version } = require('../middlewares/session');
+            const { account, revokeUser, version, save } = require('../middlewares/session');
             const updated = await account('id', req.user.id, req.audience);
-            revokeUser(req.user.id, req.sessionState);
+            await revokeUser(req.user.id, req.sessionState);
             if (updated) req.sessionState.version = version(updated);
+            await save(req.sessionState);
         }
 
         res.status(200).json({ message: 'Cliente actualizado con éxito' });
@@ -258,7 +259,7 @@ const cambiarPassword = async (req, res) => {
         const updateQuery = 'UPDATE usuario SET password = $1 WHERE usuarioid = $2 AND password = $3';
         const changed = await pool.query(updateQuery, [hashedPassword,id,userResult.rows[0].password]);
         if (!changed.rowCount) return res.status(409).json({ error: 'Vuelve a iniciar sesión' });
-        require('../middlewares/session').revokeUser(req.user.id);
+        await require('../middlewares/session').revokeUser(req.user.id);
         require('../services/securityNotice')(req.user,'Se cambió tu contraseña');
 
         res.status(200).json({ message: 'Contraseña actualizada con éxito' });
