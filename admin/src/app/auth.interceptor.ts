@@ -3,6 +3,7 @@ import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent, HttpResponse } fr
 import { Observable, tap, catchError, from, switchMap, throwError, finalize } from 'rxjs';
 import { challengeFrom, OperationConfirmation } from './operation-confirmation';
 import { GLOBAL } from './services/GLOBAL';
+import { notifySessionChange, watchSession } from '../../../shared/session-sync';
 
 const api = new URL(GLOBAL.url);
 const headers = { 'X-MindFest': 'admin' };
@@ -43,17 +44,28 @@ function remember(value: Profile | null): void {
   }
 }
 
+async function readSession(): Promise<Profile | null> {
+  const response = await fetch(new URL('session', api), {
+    credentials: 'include', headers, cache: 'no-store', signal: AbortSignal.timeout(8000)
+  });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error('No se pudo consultar la sesión');
+  return (await response.json()).usuario;
+}
+
 async function restore(): Promise<void> {
   sessionStorage.removeItem('temp_password');
   if (sessionStorage.getItem('loginTemporal')?.includes('"password"')) {
     sessionStorage.removeItem('loginTemporal');
   }
-  try {
-    const response = await fetch(new URL('session', api), {
-      credentials: 'include', headers, cache: 'no-store', signal: AbortSignal.timeout(8000)
-    });
-    remember(response.ok ? (await response.json()).usuario : null);
-  } catch { remember(null); }
+  try { remember(await readSession()); } catch { remember(null); }
+  watchSession(() => user, readSession, () => {
+    // No borrar el almacenamiento compartido de una cuenta recién iniciada.
+    user = null;
+    sessionStorage.removeItem('loginTemporal');
+    sessionStorage.removeItem('temp_email');
+    location.replace('/login');
+  });
 }
 
 export const initializeSession = { provide: APP_INITIALIZER, useValue: restore, multi: true };
@@ -65,6 +77,7 @@ export async function signOut(all = false): Promise<void> {
   localStorage.clear();
   sessionStorage.removeItem('loginTemporal');
   sessionStorage.removeItem('temp_email');
+  notifySessionChange();
 }
 
 @Injectable()
@@ -94,11 +107,15 @@ export class AuthInterceptor implements HttpInterceptor {
         if (url.pathname === '/2fa/cambiar-estado' && event instanceof HttpResponse && event.body?.success && user) {
           user.requiresEnrollment = false;
         }
-        if (login && event instanceof HttpResponse && event.body?.success) remember(event.body.usuario);
+        if (login && event instanceof HttpResponse && event.body?.success) {
+          remember(event.body.usuario);
+          notifySessionChange();
+        }
       },
       error: err => {
         if (err.status === 401 && !login && user) {
           remember(null);
+          notifySessionChange();
           location.replace('/login');
         }
       }

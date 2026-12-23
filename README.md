@@ -367,6 +367,14 @@ El modo básico conserva los seis controles de la fase 25. Con `--as-api` se añ
 
 El evento `restore_api_validation_ok` y el código 0 indican que pasaron los diez controles. Si alguno falla, revisa las categorías devueltas y los permisos de la cuenta antes de utilizar la base. Los errores mantienen el evento `restore_validation_failed` y el código 1. El verificador consulta el catálogo de PostgreSQL sin escribir registros ni simular operaciones de negocio.
 
+### Fase 27 · Sesiones en varias pestañas
+
+El panel y la tienda comprueban la sesión al volver a una pestaña con una cuenta activa o recuperar una página desde la caché del historial. Tras iniciar o cerrar sesión, o recibir un 401 de una operación autenticada, la aplicación también envía un aviso a las otras pestañas de su mismo origen. El aviso usa una marca temporal en localStorage sin identificadores, datos personales ni credenciales.
+
+Cada pestaña con sesión consulta `GET /session` con su propia cookie y sin caché. Si la API confirma que la sesión terminó o cambió la cuenta, el rol o la obligación de configurar 2FA, la pestaña abandona la vista anterior y pasa por la ruta de acceso. Los permisos siguen comprobándose en el servidor. Un fallo de red conserva la vista hasta la siguiente comprobación. Las pestañas sin sesión no hacen consultas adicionales por estos avisos.
+
+Para probarlo, abre dos pestañas del panel con la misma cuenta y cierra sesión en una. Comprueba que ambas salen de la vista protegida. Repite el ejercicio en la tienda. Los dos orígenes mantienen sus sesiones independientes. Las pruebas de sincronización se ejecutan con `node --experimental-strip-types --test shared/session-sync.test.mjs`.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.
