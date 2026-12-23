@@ -59,6 +59,34 @@ test('La CLI devuelve un código de salida y alerta sin revelar rutas ni necesit
     assert.equal(JSON.parse(run().stderr).event,'backup_check_failed');
 });
 
+test('La inspección verifica primero el cifrado y avisa si falta pg_restore', async t => {
+    const {dir,key,file} = await fixture(t);
+    const keyFile = path.join(dir,'synthetic.key');
+    await fs.writeFile(keyFile,key);
+    const inspect = () => spawnSync(process.execPath,[require.resolve('../scripts/backup'),'inspect-latest'],{
+        windowsHide:true, encoding:'utf8', timeout:15000,
+        env:{NODE_ENV:'test', BACKUP_DIR:dir, BACKUP_KEY_FILE:keyFile, PATH:dir}
+    });
+    const missing = inspect();
+    assert.equal(missing.status,1,missing.stderr);
+    assert.equal(JSON.parse(missing.stdout).event,'backup_inspector_unavailable');
+    assert.equal(JSON.parse(missing.stderr).alert,true);
+    assert.ok(!(missing.stderr+missing.stdout).includes(path.basename(dir)));
+    await fs.truncate(file,10);
+    const invalid = inspect();
+    assert.equal(invalid.status,1);
+    assert.equal(JSON.parse(invalid.stdout).event,'backup_verification_failed');
+});
+
+test('Una copia cifrada válida con datos ajenos a pg_dump falla la inspección', {
+    skip:spawnSync('pg_restore',['--version'],{windowsHide:true}).status !== 0
+}, async t => {
+    const {dir,key} = await fixture(t);
+    assert.equal(await checkLatest(dir,key),'backup_check_ok');
+    assert.equal(await checkLatest(dir,key,'25',Date.now(),true),'backup_inspection_failed');
+    assert.equal((await fs.readdir(dir)).length,1);
+});
+
 test('Windows verifica sin datos de PostgreSQL y devuelve error si falta la copia',
     {skip:process.platform !== 'win32'}, async t => {
         const {dir,key,file} = await fixture(t);

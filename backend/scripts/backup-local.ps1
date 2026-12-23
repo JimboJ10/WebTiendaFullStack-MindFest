@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)][string]$Config,
-    [ValidateSet('create','verify','restore-test','check-latest')][string]$Mode='create',
+    [ValidateSet('create','verify','restore-test','check-latest','inspect-latest')][string]$Mode='create',
     [string]$File
 )
 $ErrorActionPreference = 'Stop'
@@ -10,14 +10,17 @@ $env:BACKUP_KEY_FILE = $settings.key
 $env:SECURITY_LOG_FILE = $settings.securityLog
 $log = Join-Path $settings.directory 'backup.log'
 $previousPassword = $env:PGPASSWORD
+$previousPath = $env:Path
 try {
+    if ($Mode -in @('create','restore-test','inspect-latest') -and $settings.postgresBin) {
+        $env:Path = "$($settings.postgresBin);$env:Path"
+    }
     if ($Mode -in @('create','restore-test')) {
         $env:PGHOST = '127.0.0.1'
         $env:PGPORT = $settings.port
         $env:PGDATABASE = $settings.database
         $env:PGUSER = $settings.user
         $env:BACKUP_ROLE = $settings.role
-        $env:Path = "$($settings.postgresBin);$env:Path"
         $env:PGCONNECT_TIMEOUT = '10'
         $env:PGPASSWORD = (Get-Content -LiteralPath $settings.passwordFile -Raw).Trim()
     } else {
@@ -35,5 +38,6 @@ try {
     }
     throw
 } finally {
+    $env:Path = $previousPath
     $env:PGPASSWORD = $previousPassword
 }

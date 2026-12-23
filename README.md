@@ -315,6 +315,24 @@ La instalación requiere añadir explícitamente `-Install`. El script no reempl
 
 Si se instala, comprueba `LastTaskResult` con `Get-ScheduledTaskInfo -TaskName MindFest-Verificar-Respaldo` y revisa el evento de la fase 22 en `backup.log`. Un resultado 0 indica que el verificador terminó correctamente. Si el usuario no inicia sesión, el equipo por sí solo no puede garantizar el aviso.
 
+### Fase 24 · Lectura del respaldo con PostgreSQL
+
+Ejecuta `node backend/scripts/backup.js inspect-latest` con las mismas variables de la fase 22 y una versión de `pg_restore` compatible con el archivo en el PATH. En Windows también puedes indicar la carpeta de las herramientas en `postgresBin` dentro del JSON privado y ejecutar el siguiente comando desde la raíz.
+
+```powershell
+& .\backend\scripts\backup-local.ps1 -Config 'C:\Ruta privada\backup-settings.json' -Mode inspect-latest
+```
+
+El comando selecciona la última copia publicada, comprueba su antigüedad y verifica su autenticidad. Después lee el archivo por segunda vez y envía el contenido descifrado a `pg_restore` en formato personalizado. Descarta la salida SQL sin ejecutarla ni guardarla en disco. No necesita una conexión a PostgreSQL. Usa un directorio privado y evita mover el archivo durante ambas lecturas.
+
+| Evento | Resultado |
+| --- | --- |
+| `backup_inspection_ok` | La herramienta pudo leer la copia y terminó con código 0. |
+| `backup_inspector_unavailable` | Comprueba que el sistema pueda localizar `pg_restore`. |
+| `backup_inspection_failed` | Revisa el acceso a la copia, el formato y la compatibilidad de versiones. Conserva el archivo para su revisión. |
+
+Los errores de la fase 22 mantienen sus eventos. Los fallos activan el monitor y devuelven código 1. La inspección es opcional y la tarea de la fase 23 sigue usando `check-latest`. Para comprobar permisos, dependencias y datos restaurados, realiza además una restauración de ensayo en un entorno aislado.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

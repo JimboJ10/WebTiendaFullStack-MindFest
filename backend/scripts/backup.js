@@ -83,9 +83,24 @@ async function restore(file, key) {
     await Promise.all([restore.done, decrypt(file,key,restore.child.stdin)]);
 }
 
+// Solo para copias ya verificadas. Sin --dbname, pg_restore genera SQL
+// en stdout, que se descarta sin ejecutarlo ni escribirlo en disco.
+async function inspectArchive(file, key) {
+    const { child, done } = postgres('pg_restore', [
+        '--format=custom', '--exit-on-error', '--file=-'
+    ]);
+    try {
+        await Promise.all([done, decrypt(file, key, child.stdin)]);
+    } catch (error) {
+        child.stdin.destroy();
+        child.kill();
+        throw error;
+    }
+}
+
 // La fecha UTC de creación forma parte del nombre. Copiar el archivo o
 // modificar su fecha en disco no debe renovar la vigencia del respaldo.
-async function checkLatest(dir, key, hours, now = Date.now()) {
+async function checkLatest(dir, key, hours, now = Date.now(), inspect = false) {
     const limit = Number(hours || '25');
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 24 * 365) {
         return 'backup_check_config_invalid';
@@ -105,12 +120,19 @@ async function checkLatest(dir, key, hours, now = Date.now()) {
     if (!latest) return 'backup_missing';
     if (now - latest.time > limit * 3600000) return 'backup_stale';
     // No ocultar el fallo de la última copia utilizando una anterior.
+    const file = path.join(dir, latest.name);
     try {
-        await verify(path.join(dir, latest.name), key);
+        await verify(file, key);
     } catch {
         return 'backup_verification_failed';
     }
-    return 'backup_check_ok';
+    if (!inspect) return 'backup_check_ok';
+    try {
+        await inspectArchive(file,key);
+        return 'backup_inspection_ok';
+    } catch (error) {
+        return error.code === 'ENOENT' ? 'backup_inspector_unavailable' : 'backup_inspection_failed';
+    }
 }
 
 async function main() {
@@ -118,9 +140,10 @@ async function main() {
     const [mode='create', file] = process.argv.slice(2);
     const key = fs.readFileSync(BACKUP_KEY_FILE);
     if (key.length !== 32) throw Error('Clave inválida');
-    if (mode === 'check-latest') {
-        const event = await checkLatest(BACKUP_DIR, key, process.env.BACKUP_MAX_AGE_HOURS);
-        if (event === 'backup_check_ok') require('../services/securityMonitor').info(event);
+    if (mode === 'check-latest' || mode === 'inspect-latest') {
+        const event = await checkLatest(BACKUP_DIR, key, process.env.BACKUP_MAX_AGE_HOURS,
+            Date.now(), mode === 'inspect-latest');
+        if (event === 'backup_check_ok' || event === 'backup_inspection_ok') require('../services/securityMonitor').info(event);
         else {
             report(event);
             process.exitCode = 1;
@@ -137,7 +160,7 @@ async function main() {
     console.log(JSON.stringify({event:'backup_verified',time:new Date().toISOString(),file:path.basename(result)}));
 }
 if (require.main === module) main().catch(() => {
-    report(process.argv[2] === 'check-latest' ? 'backup_check_failed' : 'backup_failed');
+    report(['check-latest','inspect-latest'].includes(process.argv[2]) ? 'backup_check_failed' : 'backup_failed');
     process.exitCode = 1;
 });
 module.exports = { create, verify, checkLatest };
