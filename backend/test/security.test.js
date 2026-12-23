@@ -315,6 +315,60 @@ test('Revocar una sesión individual no cierra la actual ni expone su cookie', a
 
 const { sensitive, confirm } = require('../middlewares/confirmation');
 
+test('La traza vincula la confirmación al resultado HTTP sin guardar credenciales', async t => {
+    const express = require('express');
+    const { once } = require('node:events');
+    const { observe } = require('../services/securityMonitor');
+    const { req, login, user } = fixture(t,'admin','Admin');
+    user.usuarioid = 2001;
+    await login();
+    const events = [];
+    t.mock.method(console, 'error', line => {
+        const item = JSON.parse(line);
+        if (item.event === 'admin_operation') events.push(item);
+    });
+    const app = express();
+    app.use(observe, express.json(), (request, response, next) => {
+        request.audience = 'admin';
+        next();
+    }, gates.authMiddleware);
+    app.post('/confirm', confirm);
+    app.post('/editar/:id', sensitive('Editar rol'), (request, response) => response.sendStatus(422));
+    const server = app.listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await once(server, 'listening');
+    const post = (path, body, proof) => fetch('http://127.0.0.1:' + server.address().port + path, {
+        method:'POST', body:JSON.stringify(body),
+        headers:{ ...req.headers, 'Content-Type':'application/json',
+            ...(proof ? {'X-MindFest-Confirmation':proof} : {}) }
+    });
+    const edit = proof => post('/editar/42?dato=privado', {nombre:'privado'}, proof);
+    const start = await edit();
+    assert.equal(start.status,428);
+    const { challenge } = await start.json();
+    assert.equal((await post('/confirm',{challenge, password:'privado'})).status,403);
+    const accepted = await post('/confirm',{challenge,password});
+    assert.equal(accepted.status,200);
+    const { proof } = await accepted.json();
+    assert.equal((await edit(proof)).status,422);
+    assert.equal((await edit(proof)).status,409);
+    const other = await edit();
+    assert.equal(other.status,428);
+    assert.deepEqual(events.map(e => [e.stage,e.status]), [
+        ['challenge',428],['confirmation',403],['confirmation',200],
+        ['execution',422],['authorization',409],['challenge',428]
+    ]);
+    assert.equal(events[0].requestId,start.headers.get('X-Request-Id'));
+    assert.match(events[0].operationId,/^[a-f0-9]{32}$/);
+    assert.ok(events.slice(0,5).every(e => e.operationId === events[0].operationId));
+    assert.notEqual(events[5].operationId, events[0].operationId);
+    assert.equal(new Set(events.map(e => e.requestId)).size,6);
+    assert.ok(events.every(e => e.actorId === user.usuarioid && !e.interrupted));
+    for (const value of [password,challenge,proof,req.headers.cookie,'privado']) {
+        assert.ok(!JSON.stringify(events).includes(value));
+    }
+});
+
 test('La confirmación pertenece a la sesión y a una sola operación', async t => {
     const { req,res,login,call } = fixture(t,'admin','Admin');
     await login();

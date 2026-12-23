@@ -250,6 +250,21 @@ Se admiten 5 intentos por desafío y 10 por cuenta en 5 minutos. Una confirmaci�
 
 Si se restauraron roles con identificadores explícitos, ejecuta `psql -X -v ON_ERROR_STOP=1 -d NOMBRE_BD -f backend/db/role-sequence.sql` desde la raíz como propietario de la secuencia. El script solo la adelanta cuando el próximo identificador ya está ocupado. No modifica roles ni permisos.
 
+### Fase 20 · Trazabilidad de operaciones administrativas
+
+El monitor emite un evento JSON `admin_operation` por cada petición que llega a la confirmación de la fase 19. Estos eventos se escriben sin agrupación en stderr y, si está configurado, en `SECURITY_LOG_FILE`. No requieren una migración. Restringe el acceso a estos registros porque contienen el identificador interno del operador y configura su rotación según el volumen de operaciones.
+
+Para seguir una operación, localiza el `requestId` de la cabecera de respuesta `X-Request-Id` y agrupa los eventos por `operationId`. Este último se deriva del identificador aleatorio del desafío. Si el servidor no puede validar el token, se omite. No se registran la URL, el formulario, las cookies, los tokens, la contraseña ni el código de segundo factor.
+
+| Etapa | Interpretación |
+| --- | --- |
+| `challenge` | El panel debe pedir confirmación (428). Si el usuario cancela, puede ser el último evento. |
+| `confirmation` | Resultado de la comprobación de identidad. Un 200 autoriza el siguiente paso. |
+| `authorization` | La autorización se presentó, pero no se llegó al controlador de negocio. |
+| `execution` | Se permitió el paso al controlador. El estado corresponde a la respuesta HTTP final. |
+
+Si la conexión se cierra antes de finalizar la respuesta, el evento indica `interrupted: true` y `status: null`. Consulta las bitácoras de negocio de PostgreSQL antes de repetir la operación. El registro HTTP por sí solo no acredita el resultado de una transacción.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

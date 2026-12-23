@@ -49,7 +49,23 @@ const report = monitor(log, async item => {
 function observe(req,res,next) {
     const id = randomUUID();
     res.setHeader('X-Request-Id', id);
+    // Un cierre temprano no permite deducir si se completó la escritura.
+    function recordOperation(interrupted) {
+        const trace = req.adminTrace;
+        if (!trace) return;
+        delete req.adminTrace;
+        log({
+            time:new Date().toISOString(), service:'mindfest', event:'admin_operation',
+            alert:false, requestId:id, operationId:trace.operationId,
+            actorId:req.user?.id, stage:trace.stage, action:trace.action,
+            status:interrupted ? null : res.statusCode, interrupted
+        });
+    }
+    const closed = () => recordOperation(true);
+    res.once('close', closed);
     res.once('finish', () => {
+        res.off('close', closed);
+        recordOperation(false);
         if (res.statusCode >= 500) report('http_5xx', 3, id);
         else if (res.statusCode === 429) report('rate_limited', 5, id);
         else if (res.statusCode === 401 && ['/login','/login-cliente'].includes(req.route?.path))

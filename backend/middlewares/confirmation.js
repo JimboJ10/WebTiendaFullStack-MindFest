@@ -9,6 +9,13 @@ const notify = require('../services/securityNotice');
 const secret = process.env.JWT_SECRET;
 const issuer = 'mindfest-confirmation';
 const binding = req => digest(JSON.stringify([req.sessionState.sid, req.sessionState.version]));
+// Solo se correlacionan identificadores generados aquí o ya verificados.
+function trace(req, stage, id, action) {
+    req.adminTrace = {
+        stage, action,
+        operationId: id ? digest('audit-confirmation:' + id).slice(0,32) : undefined
+    };
+}
 const expired = res => res.status(409).json({ error:'Confirmación vencida o utilizada. Repite la operación.' });
 
 function token(kind, session, operation, id, seconds) {
@@ -37,16 +44,20 @@ function sensitive(action, allowOwnProfile = false) {
             const proof = req.get('X-MindFest-Confirmation');
             if (!proof) {
                 const id = req.params.id ?? req.params.ventaid ?? req.params.politicaid;
+                const challengeId = randomUUID();
+                trace(req, 'challenge', challengeId, action);
                 return res.status(428).json({
                     code:'CONFIRM_ADMIN', action,
                     resource: /^\d{1,15}$/.test(id) ? id : undefined,
                     twoFactor: Boolean(req.sessionState.twoFactor),
-                    challenge: token('request', session, operation, randomUUID(), 180)
+                    challenge: token('request', session, operation, challengeId, 180)
                 });
             }
             const claims = read(proof,'approval',session);
+            trace(req, 'authorization', claims?.jti, action);
             if (!claims || claims.operation !== operation ||
                 !await limit('approved:' + claims.jti, 1, 240000)) return expired(res);
+            req.adminTrace.stage = 'execution';
             next();
         } catch (err) { next(err); }
     };
@@ -57,6 +68,7 @@ async function confirm(req,res,next) {
         const { challenge, password, code } = req.body || {};
         const session = binding(req);
         const claims = read(challenge,'request',session);
+        trace(req, 'confirmation', claims?.jti);
         if (!claims) return expired(res);
         const bucket = 'reauth:' + req.user.id;
         if (!await limit('attempt:' + claims.jti, 5, 180000) ||

@@ -3,12 +3,28 @@ const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
 const { once, EventEmitter } = require('node:events');
 const sharedState = require('../services/sharedState');
-const { monitor } = require('../services/securityMonitor');
+const { monitor, observe } = require('../services/securityMonitor');
 const { create, verify } = require('../scripts/backup');
 const { Readable } = require('node:stream');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
+
+test('Una desconexión administrativa no se registra como un éxito ni se duplica', t => {
+    const events = [];
+    t.mock.method(console, 'error', line => events.push(JSON.parse(line)));
+    for (const audience of ['admin','tienda']) {
+        const req = { audience };
+        const res = Object.assign(new EventEmitter(), { setHeader() {}, statusCode:200 });
+        observe(req,res,() => {});
+        if (audience === 'admin') req.adminTrace = { stage:'execution', action:'Editar rol' };
+        res.emit('close');
+        res.emit('finish');
+    }
+    assert.equal(events.length,1);
+    assert.equal(events[0].interrupted,true);
+    assert.equal(events[0].status,null);
+});
 
 test('El respaldo se verifica antes de publicarse y rechaza archivos incompletos', async t => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(),'mindfest-'));
