@@ -199,6 +199,14 @@ Ambos clientes usan Angular 21.2, TypeScript 5.9 y el compilador de `@angular/bu
 
 Detén los servidores Angular anteriores. Dentro de cada cliente ejecuta `npm ci`, después `npm run build` y finalmente `npm start`. La compilación usa las dependencias ya instaladas. Conserva ambos archivos de bloqueo en Git. Para volver a la versión previa, restaura los archivos de ambos clientes de esa revisión y repite la instalación con las instrucciones de entonces.
 
+### Dependencias y exportaciones de la fase 15
+
+El panel utiliza jsPDF 4 con AutoTable 5 y los tipos incluidos en jsPDF. SheetJS 0.20.3 se instala desde la [distribución oficial](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/). La primera instalación requiere acceso a `cdn.sheetjs.com` además del registro npm. El archivo de bloqueo conserva la URL y la huella SHA-512 del paquete. Revisa las nuevas versiones de SheetJS en su sitio al actualizar, ya que el registro npm no distribuye esta versión.
+
+Los dos clientes fijan versiones de herramientas indirectas mediante `overrides` para mantener Angular 21. El panel también fija DOMPurify para jsPDF. Al actualizar Angular o jsPDF, revisa qué ajustes siguen siendo necesarios. Ejecuta `npm ci`, `npm ls --all` y `npm run build` en cada cliente y `node shared/audit.mjs` desde la raíz.
+
+Desde `admin/`, ejecuta `node --test test/exportaciones.test.mjs` para comprobar la creación de PDF con varias páginas y la lectura de libros de Excel en memoria. Comprueba también las descargas del catálogo con datos de prueba.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

@@ -40,6 +40,9 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node node_modules/@angular/cli/bin/ng.js build --configuration production --progress=false
+      - name: Comprobar las exportaciones PDF y Excel
+        if: matrix.app == 'admin'
+        run: node --test test/exportaciones.test.mjs
 
   dependencias:
     runs-on: ubuntu-latest
