@@ -1,6 +1,8 @@
 const helmet = require('helmet');
 const cors = require('cors');
 const { Server } = require('socket.io');
+const {behindProxy,clientAddress,requireProxy} = require('./https');
+const proxied = behindProxy();
 const { origins, current, limit, throttled, shared, connections, live } = require('./session');
 const { obtenerPortada } = require('./uploadsMiddleware');
 
@@ -12,7 +14,7 @@ const corsOptions = {
 };
 
 const headers = helmet({
-    strictTransportSecurity: process.env.NODE_ENV === 'production' ? { maxAge: 31536000 } : false,
+    strictTransportSecurity: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains:false } : false,
     crossOriginResourcePolicy: { policy: 'same-site' },
     referrerPolicy: { policy: 'no-referrer' },
     contentSecurityPolicy: {
@@ -35,6 +37,10 @@ async function requestLimits(req, res, next) {
 }
 
 function protectHttp(app) {
+    if (proxied) {
+        app.set('trust proxy', address => address === '127.0.0.1');
+        app.use(requireProxy);
+    }
     app.use(headers);
     app.use((req,res,next) => requestLimits(req,res,next).catch(next));
     app.use((req, res, next) => {
@@ -53,10 +59,13 @@ function protectedSocket(server) {
         connectTimeout: 10000,
         allowRequest: (req, done) => {
             if (!origins.includes(req.headers.origin)) return done(null, false);
-            Promise.resolve(limit('handshake:' + req.socket.remoteAddress, 60, 60000))
+            const address = clientAddress(req,proxied);
+            if (!address) return done(null,false);
+            Promise.resolve(limit('handshake:' + address, 60, 60000))
                 .then(ok => done(null,ok), () => done(null,false));
         }
     });
+    if (proxied) io.engine.use(requireProxy);
     io.engine.use(headers);
     io.use(async (socket, next) => {
         try {

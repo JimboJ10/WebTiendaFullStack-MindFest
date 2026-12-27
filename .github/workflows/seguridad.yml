@@ -45,6 +45,9 @@ jobs:
       - name: Probar pagos y permisos en PostgreSQL desechable
         if: matrix.app == 'backend'
         run: node scripts/ci-postgres.js
+      - name: Comprobar HTTPS, HSTS, CSP y nonce con Nginx temporal
+        if: matrix.app == 'backend'
+        run: node ../deploy/test-https.js
       - name: Compilar Angular sin modificar el archivo de bloqueo
         if: matrix.app != 'backend'
         run: |

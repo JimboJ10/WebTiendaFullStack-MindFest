@@ -16,6 +16,9 @@ function inspect(env, api, policies) {
         if (!env[key]?.trim() || /^your_|^changeme$/i.test(env[key])) issues.add(key);
     };
     if (env.NODE_ENV !== 'production') issues.add('NODE_ENV');
+    if (env.TRUST_LOCAL_PROXY !== 'true') issues.add('TRUST_LOCAL_PROXY');
+    if (env.API_HOST !== '127.0.0.1') issues.add('API_HOST');
+    if (!/^\d{1,5}$/.test(env.PORT || '3000') || +env.PORT > 65535 || +(env.PORT || 3000) < 1024) issues.add('PORT');
     for (const key of ['JWT_SECRET','DB_HOST','DB_DATABASE','DB_USER','DB_PASSWORD','REDIS_NAMESPACE',
         'SECURITY_LOG_FILE','EMAIL_PASS','EMAIL_USER','SECURITY_ALERT_EMAIL']) requireField(key);
     if (!(env.JWT_SECRET?.length >= 32)) issues.add('JWT_SECRET');
@@ -30,6 +33,11 @@ function inspect(env, api, policies) {
     if (!publicOrigin(api)) issues.add('api-origin.production.ts');
     if (new Set([api,env.FRONTEND_URL,env.ADMIN_FRONTEND_URL]).size !== 3) issues.add('orígenes distintos');
     for (const [name,policy] of Object.entries(policies)) {
+        if (!/add_header Strict-Transport-Security "max-age=31536000" always;/.test(policy)) issues.add(name+'.HSTS');
+        const scripts = policy.match(/script-src ([^;]+)/)?.[1] || '';
+        if (!scripts.includes("'self'") || /unsafe-|\s\*|http:/.test(scripts) ||
+            !policy.includes("frame-ancestors 'none'") || !policy.includes('upgrade-insecure-requests'))
+            issues.add(name+'.CSP');
         const sources = policy.match(/connect-src ([^;]+)/)?.[1].split(/\s+/) || [];
         if (!sources.includes(api) || !sources.includes(api.replace(/^https:/,'wss:'))) issues.add(name+'.connect-src');
     }
@@ -45,9 +53,17 @@ function inspect(env, api, policies) {
 
 if (require.main === module) {
     require('dotenv').config({quiet:true, path:path.resolve(__dirname,'../.env')});
-    const read = file => fs.readFileSync(path.resolve(__dirname,'../..',file),'utf8');
-    const api = read('shared/api-origin.production.ts').match(/apiOrigin\s*=\s*['"]([^'"]+)['"]/)?.[1] || '';
-    const issues = inspect(process.env,api,{admin:read('admin/security.nginx.conf'),tienda:read('tienda/security.nginx.conf')});
+    const {render,sources} = require('../../deploy/render');
+    const {api,policies} = sources();
+    const issues = inspect(process.env,api,policies);
+    let config;
+    try { config = render(process.env,api,policies); }
+    catch { issues.push('nginx.hosts'); }
+    if (!issues.length && process.argv.includes('--nginx')) {
+        const dir = path.resolve(__dirname,'../../deploy/generated');
+        fs.mkdirSync(dir,{recursive:true});
+        fs.writeFileSync(path.join(dir,'mindfest.conf'),config);
+    }
     console.log(JSON.stringify({ready:!issues.length, issues}));
     if (issues.length) process.exitCode = 1;
 }

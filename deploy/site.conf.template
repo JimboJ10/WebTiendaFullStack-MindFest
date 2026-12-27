@@ -1,0 +1,52 @@
+# Incluir dentro de http {}. El certificado SAN debe cubrir los tres nombres.
+map $http_upgrade $mf_connection {
+    default close;
+    websocket upgrade;
+}
+map $uri $mf_cache {
+    default "";
+    /index.html "private, no-store";
+}
+log_format mf_safe '$time_iso8601 $server_name $request_method $status $body_bytes_sent';
+
+server {
+    listen 80 default_server;
+    server_name _;
+    return 421;
+}
+server {
+    listen 443 ssl default_server;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_reject_handshake on;
+    return 421;
+}
+@@REDIRECTS@@
+@@SITES@@
+server {
+    server_name @@API@@;
+    @@TLS@@
+    client_max_body_size 6m;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Content-Security-Policy "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" always;
+    add_header Cache-Control "private, no-store" always;
+    location / {
+        proxy_pass http://127.0.0.1:@@PORT@@;
+        proxy_http_version 1.1;
+        proxy_set_header Host $server_name;
+        proxy_set_header X-Forwarded-Host $server_name;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header Forwarded "";
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $mf_connection;
+        proxy_read_timeout 90s;
+        proxy_hide_header Strict-Transport-Security;
+        proxy_hide_header Content-Security-Policy;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header Referrer-Policy;
+        proxy_hide_header Cache-Control;
+    }
+}

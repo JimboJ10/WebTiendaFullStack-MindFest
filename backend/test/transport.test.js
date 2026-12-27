@@ -41,6 +41,7 @@ test('Helmet y CORS admiten las dos aplicaciones, sin comodines', async t => {
         assert.equal(result.headers.get('access-control-allow-origin'), origin);
         assert.equal(result.headers.get('access-control-allow-credentials'), 'true');
         assert.equal(result.headers.get('x-content-type-options'), 'nosniff');
+        assert.equal(result.headers.get('strict-transport-security'),null);
         assert.match(result.headers.get('content-security-policy'), /frame-ancestors 'none'/);
         assert.equal(result.headers.get('x-powered-by'), null);
         const preflight = await fetch(url, { method: 'OPTIONS', headers: {

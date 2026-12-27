@@ -35,6 +35,10 @@ yarn-error.log*
 *.dump.enc.partial
 backup.key
 backup-settings.json
+deploy/generated/
+*.pem
+*.pfx
+*.key
 
 # Archivos sensibles o generados del backend
 backend/uploads/exports/*.csv
