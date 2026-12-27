@@ -318,6 +318,66 @@ test('El correo del panel dirige al formulario con el código en el fragmento', 
     assert.ok(new URLSearchParams(link.hash.slice(1)).get('token'));
 });
 
+test('La recuperación aplica las cuotas de origen y correo antes de consultar la cuenta', async t => {
+    const { req, res, call, user } = fixture(t);
+    req.ip = '192.0.2.32';
+    user.email = 'cuota+prueba@example.test';
+    req.body = {email:'  CUOTA+prueba@example.test  '};
+    const report = t.mock.method(require('../services/securityMonitor'),'report',() => {});
+    const sent = [];
+    const recovery = require('../controllers/recovery')('tienda',{
+        sendMail: async message => sent.push(message.to)
+    });
+    const request = () => call(recovery.solicitarRestablecimiento);
+    assert.equal(await request(),200);
+    const expected = res.data;
+    req.body.email = user.email;
+    for (let i=0;i<3;i++) {
+        assert.equal(await request(),200);
+        assert.deepEqual(res.data,expected);
+    }
+    assert.deepEqual(sent,Array(3).fill({address:user.email}));
+    assert.equal(pool.query.mock.callCount(),3);
+    const bucket = 'reset-ip:tienda:' + auth.digest(req.ip);
+    for (let i=4;i<20;i++) assert.equal(await auth.limit(bucket,20,900000),true);
+    req.body.email = 'segunda@example.test';
+    assert.equal(await request(),200);
+    assert.deepEqual(res.data,expected);
+    assert.equal(pool.query.mock.callCount(),3);
+    assert.equal(sent.length,3);
+    assert.deepEqual(report.mock.calls.map(c => c.arguments),[
+        ['recovery_address_limited',5], ['recovery_ip_limited',5]
+    ]);
+});
+
+test('La recuperación mantiene la respuesta y evita datos privados en alertas de entrega', async t => {
+    const { req, res, call, user } = fixture(t,'admin','Admin');
+    req.ip = '192.0.2.33';
+    req.body = {email:'aviso@example.test'};
+    user.email = req.body.email;
+    const report = t.mock.method(require('../services/securityMonitor'),'report',() => {});
+    let deliveries = 0;
+    const recovery = require('../controllers/recovery')('admin',{
+        async sendMail(message) {
+            deliveries++;
+            throw Error(message.text + user.email);
+        }
+    });
+    const request = () => call(recovery.solicitarRestablecimiento);
+    assert.equal(await request(),200);
+    const expected = res.data;
+    user.email = 'uno@example.test,otro@example.test';
+    assert.equal(await request(),200);
+    assert.deepEqual(res.data,expected);
+    pool.query.mock.mockImplementation(async () => ({rows:[]}));
+    assert.equal(await request(),200);
+    assert.deepEqual(res.data,expected);
+    assert.equal(deliveries,1);
+    assert.deepEqual(report.mock.calls.map(c => c.arguments),[
+        ['recovery_email_failed'], ['recovery_recipient_invalid']
+    ]);
+});
+
 test('Argon2id conserva contraseñas largas sin truncarlas y exige la política al crear', async () => {
     const passwords = require('../services/passwords');
     const value = 'Árbol9!' + 'a'.repeat(85);

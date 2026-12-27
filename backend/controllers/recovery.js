@@ -2,10 +2,13 @@ const nodemailer = require('nodemailer');
 const jwt = require('jsonwebtoken');
 const passwords = require('../services/passwords');
 const pool = require('../db/pool');
+const monitor = require('../services/securityMonitor');
 const { account, version, revokeUser, limit, digest } = require('../middlewares/session');
+const windowMs = 15 * 60000;
 
 const mail = nodemailer.createTransport({
     host: 'smtp.gmail.com', port: 587, requireTLS: true,
+    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 30000,
     auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS }
 });
 
@@ -20,18 +23,39 @@ module.exports = function recovery(app, transport = mail) {
         if (req.audience !== app || typeof email !== 'string' || email.length > 100) return invalid(res);
         res.json({ success: true, message: 'Si la cuenta está habilitada, recibirás un enlace por correo.' });
         try {
+            // Aplicar la cuota de origen antes de reservar contadores por dirección.
+            if (!await limit('reset-ip:' + app + ':' + digest(req.ip), 20, windowMs)) {
+                monitor.report('recovery_ip_limited', 5);
+                return;
+            }
             const address = email.trim().toLowerCase();
-            if (!await limit('reset:' + digest(address), 3, 900000)) return;
+            if (!address) return;
+            if (!await limit('reset:' + digest(address), 3, windowMs)) {
+                monitor.report('recovery_address_limited', 5);
+                return;
+            }
             const user = await account('email', address, app);
             if (!user) return;
+            // El destinatario procede de la cuenta y debe ser un único buzón.
+            if (typeof user.email !== 'string' || !/^[^@\s,;<>]+@[^@\s,;<>]+$/.test(user.email)) {
+                monitor.report('recovery_recipient_invalid');
+                return;
+            }
             const token = jwt.sign({ id: user.usuarioid, version: version(user) }, key,
                 { algorithm: 'HS256', audience, issuer: 'mindfest', expiresIn: '30m' });
-            await transport.sendMail({
-                from: process.env.EMAIL_USER, to: user.email, subject: 'Restablecer contraseña de MindFest',
+            const message = {
+                from: process.env.EMAIL_USER, to: { address: user.email }, subject: 'Restablecer contraseña de MindFest',
                 text: 'Este enlace caduca en 30 minutos. Si no lo solicitaste, ignora el mensaje.\n' +
                     base + '/restablecer-password#token=' + encodeURIComponent(token)
-            });
-        } catch { console.error('No se pudo entregar el correo de recuperación'); }
+            };
+            try {
+                await transport.sendMail(message);
+            } catch {
+                monitor.report('recovery_email_failed');
+            }
+        } catch {
+            monitor.report('recovery_request_failed');
+        }
     }
 
     async function restablecerPassword(req, res, next) {

@@ -403,6 +403,14 @@ Para permitir la recarga, el código permanece en la dirección durante la edici
 
 Los enlaces anteriores con `?token=…` siguen funcionando hasta vencer. En la primera visita a un enlace antiguo, la consulta llega al servidor web antes de que la aplicación la convierta al formato nuevo. Comprueba que el servicio de correo conserve el fragmento y evita la reescritura de estos enlaces para el seguimiento de clics.
 
+### Fase 32 · Límites y alertas de recuperación de contraseña
+
+La API acepta hasta 20 solicitudes por IP y aplicación en 15 minutos. Primero comprueba ese límite y después aplica el límite existente de tres solicitudes por correo normalizado en 15 minutos, compartido entre el panel y la tienda. Las cuotas usan Redis cuando está configurado. Si el servidor está detrás de un proxy, comprueba qué IP recibe Express antes de desplegar. Las personas que compartan una IP también compartirán su cuota en cada aplicación.
+
+Para solicitudes con formato válido, el navegador recibe el mismo mensaje aunque falte la cuenta, se alcance un límite o falle el envío. El correo de recuperación se dirige a un solo buzón de la cuenta. La respuesta HTTP no confirma la entrega.
+
+El monitor agrupa los eventos `recovery_ip_limited` y `recovery_address_limited` y activa la alerta al quinto evento de cada tipo por minuto y proceso. Los eventos `recovery_recipient_invalid`, `recovery_email_failed` y `recovery_request_failed` activan la alerta desde la primera incidencia. Estas alertas omiten IP, direcciones, enlaces y errores originales. Revisa también los registros locales si el servidor SMTP de los avisos coincide con el de recuperación.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.
