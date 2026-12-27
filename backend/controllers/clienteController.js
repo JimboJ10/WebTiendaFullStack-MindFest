@@ -260,7 +260,7 @@ const cambiarPassword = async (req, res) => {
         const changed = await pool.query(updateQuery, [hashedPassword,id,userResult.rows[0].password]);
         if (!changed.rowCount) return res.status(409).json({ error: 'Vuelve a iniciar sesión' });
         await require('../middlewares/session').revokeUser(req.user.id);
-        require('../services/securityNotice')(req.user,'Se cambió tu contraseña');
+        require('../services/securityNotice')(req.user,'Se cambió tu contraseña','password_changed');
 
         res.status(200).json({ message: 'Contraseña actualizada con éxito' });
     } catch (err) {

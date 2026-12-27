@@ -1,12 +1,26 @@
 const { sendAlert, configuration } = require('./alertMail');
 const { randomUUID } = require('node:crypto');
 const { createLogWriter } = require('./securityLog');
+const {eventTitle} = require('./securityEmail');
+const history = [];
+function remember(item) {
+    const operation = item.event === 'admin_operation';
+    history.unshift({time:item.time, event:item.event, alert:item.alert,
+        title:operation ? item.action : eventTitle(item.event),
+        actor:operation && Number.isSafeInteger(item.actorId) ? item.actorId : undefined,
+        status:operation ? item.status : undefined, count:item.count});
+    if (history.length>100) history.pop();
+}
+const recentEvents = () => history.map(item=>({...item}));
 
 // Evitar que el diagnóstico de un fallo de disco vuelva a la misma cola.
 const cooldownMs = 15 * 60000;
 let mailEnv = process.env;
 const deliver = item => sendAlert(item, mailEnv);
-const reportDisk = monitor(item => console.error(JSON.stringify(item)), deliver, Date.now, cooldownMs);
+const reportDisk = monitor(item => {
+    remember(item);
+    console.error(JSON.stringify(item));
+}, deliver, Date.now, cooldownMs);
 const writeFileLog = createLogWriter(process.env, event => reportDisk(event));
 
 // Los eventos solo contienen campos controlados por el servidor.
@@ -39,6 +53,7 @@ function monitor(write, send, now = Date.now, cooldown = 0) {
 }
 
 function log(item) {
+    remember(item);
     const line = JSON.stringify(item);
     console.error(line);
     return writeFileLog(line);
@@ -97,4 +112,4 @@ function observe(req,res,next) {
 function info(event) {
     log({time:new Date().toISOString(), service:'mindfest', event, alert:false});
 }
-module.exports = { monitor, report, observe, info, checkAlerts, startupFailure };
+module.exports = { monitor, report, observe, info, checkAlerts, startupFailure, recentEvents };

@@ -74,6 +74,20 @@ function fixture(t, app = 'tienda', role = 'Cliente') {
     return { req, res, call, user, login: () => call(auth.login(app)) };
 }
 
+test('Solo Admin puede consultar el panel de seguridad', async t => {
+    const route = require('../routes/admin').stack.find(layer=>layer.route?.path==='/admin/seguridad/estado').route;
+    const gate = route.stack[0].handle;
+    assert.equal(gate,gates.authMiddleware);
+    for (const role of ['Cliente','Encargado de Compras','Admin']) {
+        await t.test(role,async sub=>{
+            const {call,login} = fixture(sub,role==='Cliente'?'tienda':'admin',role);
+            assert.equal(await call(gate),401);
+            assert.equal(await login(),200);
+            assert.equal(await call(gate),role==='Admin'?204:403);
+        });
+    }
+});
+
 test('El navegador recibe una cookie HttpOnly y un perfil sin credenciales', async t => {
     const { req, res, login, call } = fixture(t);
     assert.equal(await login(), 200);

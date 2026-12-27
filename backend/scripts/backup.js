@@ -200,7 +200,17 @@ async function main() {
     const result = process.env.BACKUP_RETRY === '1' ? await createWithRetry(run) : await run();
     if (inspect) info('backup_inspection_ok');
     info('backup_verified');
-    console.log(JSON.stringify({event:'backup_verified',time:new Date().toISOString(),file:path.basename(result)}));
+    const {maintain,writeStatus} = require('./archive');
+    let summary;
+    try {
+        summary = await maintain(result,process.env,copy => verify(copy,key));
+    } catch {
+        summary = {external:'failed'};
+        report('backup_archive_failed');
+        process.exitCode = 1;
+    }
+    await writeStatus(process.env.BACKUP_STATUS_FILE,result,!!inspect,summary);
+    console.log(JSON.stringify({event:'backup_verified',time:new Date().toISOString(),file:path.basename(result),...summary}));
 }
 if (require.main === module) main().catch(error => {
     const event = ['check-latest','inspect-latest'].includes(process.argv[2]) ? 'backup_check_failed' : 'backup_failed';

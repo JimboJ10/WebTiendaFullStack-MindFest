@@ -12,6 +12,7 @@ const {
 
  } = require('../controllers/adminController');
 const { authMiddleware } = require('../middlewares/authMiddleware');
+router.get('/admin/seguridad/estado', authMiddleware, require('../services/operations').dashboard);
 
 router.get('/kpi-ganancias-mensuales', authMiddleware, kpi_ganancias_mensuales_admin);
 router.get('/metricas_generales', authMiddleware, obtener_metricas_generales);

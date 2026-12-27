@@ -54,6 +54,7 @@ import { EditPromocionComponent } from "./components/promociones/edit-promocion/
 import { ShowPromocionComponent } from "./components/promociones/show-promocion/show-promocion.component";
 import { IndexConfiguracionComponent } from "./components/configuracion/index-configuracion/index-configuracion.component";
 import { DashboardComponent } from "./components/dashboard/dashboard.component";
+import { SecurityPanelComponent } from "./components/security-panel/security-panel.component";
 import { ConfiguracionDobleFacComponent } from "./components/auth/configuracion-doble-fac/configuracion-doble-fac.component";
 import { VerificacionDobleFacComponent } from "./components/auth/verificacion-doble-fac/verificacion-doble-fac.component";
 import { SolicitarCambioPasswordComponent } from "./components/auth/solicitar-cambio-password/solicitar-cambio-password.component";
@@ -64,6 +65,7 @@ import { RoleGuard } from "./guards/role.guard";
 const appRoutes : Routes = [
     {path:'', redirectTo: 'dashboard', pathMatch:'full'},
     {path: 'dashboard', component:DashboardComponent, canActivate: [AuthGuard, RoleGuard], data: { roles: ['Admin'] }},
+    {path: 'seguridad', component:SecurityPanelComponent, canActivate: [AuthGuard, RoleGuard], data: { roles: ['Admin'] }},
     {path: 'verificacion-2fa', component:VerificacionDobleFacComponent,},
 
     {path: 'solicitar-cambio-password', component: SolicitarCambioPasswordComponent, canActivate: [LoginGuard]},

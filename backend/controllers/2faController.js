@@ -62,7 +62,8 @@ async function cambiarEstado2FA(req, res, next) {
         await revokeUser(user.usuarioid, req.sessionState);
         req.sessionState.version = version({ ...user, two_factor_enabled: enabled, two_factor_secret: secret });
         await save(req.sessionState);
-        notify(user, enabled ? 'Se configuró la autenticación en dos pasos' : 'Se desactivó la autenticación en dos pasos');
+        notify(user, enabled ? 'Se configuró la autenticación en dos pasos' : 'Se desactivó la autenticación en dos pasos',
+            enabled ? 'mfa_enabled' : 'mfa_disabled');
         res.json({ success:true, recoveryCodes:backup.codes, message:enabled ? '2FA activado' : '2FA desactivado' });
     } catch (err) { next(err); }
 }

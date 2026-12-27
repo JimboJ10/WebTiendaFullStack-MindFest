@@ -100,7 +100,10 @@ async function start() {
         require('./services/securityMonitor').info('redis_ready');
     }
     else if (process.env.NODE_ENV === 'production') require('./services/securityMonitor').report('local_sessions');
-    server.listen(port, process.env.API_HOST || undefined, () => console.log('Puerto ==> ', port));
+    server.listen(port, process.env.API_HOST || undefined, () => {
+        console.log('Puerto ==> ', port);
+        if (process.env.NODE_ENV !== 'test') require('./services/operations').start(pool,shared);
+    });
 }
 
 start().catch(async () => {

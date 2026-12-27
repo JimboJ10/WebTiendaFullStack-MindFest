@@ -1,0 +1,49 @@
+<app-sidebar></app-sidebar>
+<main class="security">
+  <header>
+    <div><small>ADMINISTRACIÓN</small><h1>Seguridad y auditoría</h1></div>
+    <button type="button" (click)="refresh.next()"><i class="fas fa-sync-alt"></i> Actualizar</button>
+  </header>
+  @if (data(); as view) {
+    @if (view.health; as h) {
+      <p>Última medición {{ h.time | date:'dd/MM/yyyy HH:mm:ss' }} · Cada minuto</p>
+      <section class="metrics" aria-label="Servicios y recursos">
+        <article><span>PostgreSQL</span><strong [class.warn]="!h.postgres">{{ h.postgres ? 'Disponible' : 'Sin respuesta' }}</strong></article>
+        <article><span>Redis</span><strong [class.warn]="!h.redis">{{ h.redis===null ? 'Sin configurar' : h.redis ? 'Disponible' : 'Sin respuesta' }}</strong></article>
+        @for (metric of [{name:'Disco de la API',value:h.disk,limit:90},{name:'Memoria del sistema',value:h.memory,limit:95}]; track metric.name) {
+          <article><span>{{ metric.name }}</span>
+            <strong [class.warn]="metric.value===null || metric.value>=metric.limit">{{ metric.value===null ? 'Sin datos' : metric.value+' % en uso' }}</strong>
+            @if (metric.value!==null) { <progress [attr.aria-label]="metric.name" [value]="metric.value" max="100"></progress> }
+          </article>
+        }
+      </section>
+      <article class="backup">
+        <h2>Último respaldo cifrado</h2>
+        <strong [class.warn]="h.backup.state!=='ok'">{{ states[h.backup.state] }}</strong>
+        @if (h.backup.time) {
+          <span>{{ h.backup.time | date:'dd/MM/yyyy HH:mm:ss' }} · {{ h.backup.inspected ? 'Lectura verificada' : 'Sin inspección de PostgreSQL' }}</span>
+          <span [class.warn]="h.backup.external!=='verified'">Segunda copia · {{ h.backup.external==='verified' ? 'Verificada' : h.backup.external==='failed' ? 'Revisar destino' : 'Sin configurar' }}</span>
+          <span>{{ h.backup.candidates }} copias fuera de la política de retención al evaluar el respaldo</span>
+        }
+      </article>
+    } @else { <p role="status">Esperando la primera medición de la API.</p> }
+    <article class="activity">
+      <header><h2>Actividad reciente</h2>
+        <select aria-label="Filtrar actividad" [value]="filter()" (change)="filter.set($any($event.target).value)">
+          <option value="all">Todos los eventos</option><option value="alerts">Alertas</option><option value="admin">Operaciones administrativas</option>
+        </select>
+      </header>
+      <p>Hasta 100 eventos de esta instancia desde su último inicio.</p>
+      @for (item of visible(view.events); track $index) {
+        <div class="entry">
+          <time>{{ item.time | date:'dd/MM HH:mm:ss' }}</time>
+          <div><b>{{ item.title }}</b><span>{{ item.event }} @if (item.actor) { · Operador #{{ item.actor }} }
+            @if (item.count && item.count>1) { · {{ item.count }} eventos }</span></div>
+          <b [class.warn]="item.alert || (item.status || 0)>=400">{{ item.alert ? 'Alerta' : item.event==='admin_operation' ? (item.status ? 'HTTP '+item.status : 'Interrumpida') : 'Registro' }}</b>
+        </div>
+      } @empty { <p>No hay eventos para este filtro.</p> }
+    </article>
+  } @else if (data()===null) {
+    <p class="warn" role="alert">No se pudo consultar el estado. Revisa tu sesión o vuelve a intentarlo.</p>
+  } @else { <p role="status">Consultando los servicios…</p> }
+</main>

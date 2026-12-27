@@ -66,6 +66,7 @@ test('Redis comparte cuotas, conserva sesiones y propaga la revocación', {
     };
     const first = create(), second = create();
     await Promise.all([first.connect(), second.connect()]);
+    assert.equal(await first.ping(),'PONG');
     const attempts = await Promise.all(Array.from({length:20}, (_,i) =>
         (i%2 ? first : second).limit('unit', 5, 5000)));
     assert.equal(attempts.filter(Boolean).length,5);

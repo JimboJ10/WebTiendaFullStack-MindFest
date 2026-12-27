@@ -141,6 +141,10 @@
             <i class="fas fa-chart-line nav-icon"></i>
             <span class="nav-text">Dashboard</span>
           </a>
+          <a class="nav-link" *ngIf="hasAccess('dashboard')" routerLink="/seguridad" routerLinkActive="active">
+            <i class="fas fa-shield-alt nav-icon"></i>
+            <span class="nav-text">Seguridad y auditoría</span>
+          </a>
         </nav>
       </div>
 

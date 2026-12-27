@@ -472,6 +472,26 @@ Desde `backend`, ejecuta `node scripts/ci-postgres.js` con Docker activo y el pu
 
 GitHub Actions comprueba las omisiones de la suite Linux y exige por separado los casos de PostgreSQL y la prueba de PowerShell en Windows. Los cambios de recursos y orígenes se comprueban con las pruebas compartidas.
 
+### Fase 44 · Supervisión de la última copia
+
+Define `statusFile` en el JSON privado del respaldo y `BACKUP_STATUS_FILE` en la API con la misma ruta absoluta a un archivo JSON exclusivo, fuera del repositorio. Otorga al proceso de respaldo permiso de escritura y a la API solo lectura de ese archivo. No necesita la clave ni acceso a la base de copias. Al crear una copia verificada se publica la fecha original, el resultado de la inspección y el estado de la réplica. El monitor de la API detecta registros ausentes, inválidos o de más de 25 horas. Reinicia la API tras cambiar la configuración.
+
+El monitor solo funciona con la API en ejecución. Un registro reciente no demuestra que los archivos sigan presentes. Usa `check-latest` para comprobar el archivo y `inspect-latest` para leerlo con pg_restore. La tarea de las 04:00 sigue siendo opcional y se prepara sin instalarla como indica la fase 23.
+
+### Fase 45 · Réplica y retención
+
+En el JSON de Windows configura `externalDirectory` con una carpeta privada existente, distinta de la de origen, y `"prune": false`. La CLI admite `BACKUP_EXTERNAL_DIR`. Solo se replica la copia cifrada recién generada y se verifica al escribirla. El destino debe admitir enlaces físicos internos para publicar el temporal sin sobrescribir archivos. No se copia la clave. Si el archivado falla se conserva el respaldo principal y se informa del fallo. Dos carpetas en una misma unidad no cubren una avería del disco.
+
+La política conserva todas las copias de los últimos siete días, la última de las cuatro semanas con copias más recientes y la última de los doce meses con copias más recientes, en UTC. El modo predeterminado solo cuenta candidatos. El borrado local requiere activación explícita mediante el booleano `prune` o `BACKUP_PRUNE=1` en la CLI. Solo elimina candidatos locales regulares que tengan una réplica válida e idéntica por SHA-256, después de verificar la nueva réplica. Los archivos antiguos sin réplica se conservan. No hay eliminación automática en el destino.
+
+### Fase 46 · Recursos y disponibilidad
+
+Una vez por minuto la API mide la ocupación de su unidad, memoria del sistema, una consulta de PostgreSQL y la respuesta de Redis cuando está configurado. Las alertas de recursos requieren dos mediciones consecutivas con fallo, disco al 90 % o memoria al 95 %. Las incidencias persistentes de este monitor se recuerdan cada seis horas por proceso. Las alertas de conexión existentes se mantienen. Para detectar la caída completa del host se necesita supervisión externa.
+
+### Fase 47 · Seguridad y auditoría
+
+En el panel principal, abre **Seguridad y auditoría** en `/seguridad`. La API protege `GET /admin/seguridad/estado` con el rol Admin y evita su almacenamiento en caché. La vista de solo lectura muestra la última medición y hasta 100 eventos del proceso actual. Incluye accesos, cambios de cuenta y operaciones administrativas con su resultado HTTP. Se puede filtrar la actividad y actualizar la vista. Los registros persistentes siguen separados del panel. La API no obtiene permisos adicionales de lectura en el esquema de auditoría.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

@@ -158,6 +158,10 @@ function sharedState(url, namespace, disconnect) {
             for (const c of [subscriber, client]) if (c.isOpen) c.destroy();
         },
         put, save, read, list, remove, revoke, limit, lease,
+        ping: async () => {
+            if (!client.isReady || !subscriber.isReady || !subscribed) throw Error('Redis no disponible');
+            return client.ping();
+        },
         release: (id, socketId) => run(() => client.zRem(sockets(id), socketId)),
         reset: id => run(() => client.del(counter(id))),
         exists: id => run(() => client.exists(record(id)))

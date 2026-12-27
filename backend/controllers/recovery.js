@@ -74,7 +74,7 @@ module.exports = function recovery(app, transport = mail) {
                 [hash, user.usuarioid, user.password, user.email]);
             if (!result.rowCount) return invalid(res);
             await revokeUser(user.usuarioid);
-            require('../services/securityNotice')(user,'Se restableció tu contraseña');
+            require('../services/securityNotice')(user,'Se restableció tu contraseña','password_reset');
             res.json({ success: true, message: 'Contraseña restablecida. Inicia sesión nuevamente.' });
         } catch (err) { next(err); }
     }

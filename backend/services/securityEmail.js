@@ -58,6 +58,20 @@ define('backup_check_config_invalid backup_timestamp_invalid backup_check_failed
 define('backup_verification_failed backup_inspection_failed restore_validation_failed', 'Alta', 'Respaldo sin validar',
     'Una copia no superó la verificación o la prueba de restauración.',
     'Conserva la última copia válida. Repite la comprobación en un entorno aislado antes de usar este respaldo.');
+define('backup_status_invalid','Alta','Estado de respaldo ilegible',
+    'No se pudo validar la fecha de la última copia.', 'Revisa el archivo de estado y ejecuta la verificación independiente.');
+define('backup_archive_failed','Alta','Revisa la segunda copia',
+    'No se completó el archivado del respaldo cifrado.', 'Comprueba el espacio y los permisos de la carpeta de destino. Conserva la copia local.');
+define('disk_high','Alta','Poco espacio en disco',
+    'La unidad de la API tiene al menos un 90 % de ocupación.', 'Revisa el crecimiento de registros y archivos. Verifica las copias antes de liberar espacio.');
+define('memory_high','Alta','Uso elevado de memoria',
+    'El sistema utiliza al menos el 95 % de la memoria.', 'Revisa el consumo de los procesos y los límites de memoria.');
+define('resource_check_failed','Media','Métricas incompletas',
+    'No se pudo medir el uso de recursos.', 'Comprueba el acceso a las métricas de la unidad y del sistema.');
+define('postgres_probe_failed','Alta','PostgreSQL no responde',
+    'La consulta de supervisión falló dos veces seguidas.', 'Revisa la disponibilidad y la capacidad del grupo de conexiones.');
+define('redis_probe_failed','Alta','Redis no responde',
+    'La comprobación de Redis falló dos veces seguidas.', 'Revisa las conexiones de sesiones y de suscripción.');
 define('unknown', 'Media', 'Evento de seguridad',
     'El monitor de MindFest registró una incidencia.', 'Consulta el registro de seguridad correspondiente a la fecha indicada.');
 
@@ -94,4 +108,14 @@ function securityEmail(item, {account = false, sample = false} = {}) {
         return {subject, text};
     }
 }
-module.exports = { securityEmail };
+const labels = new Map([
+    ['admin_login_ok','Inicio de sesión en el panel'],['store_login_ok','Inicio de sesión en la tienda'],
+    ['password_changed','Contraseña actualizada'],['password_reset','Contraseña restablecida'],
+    ['mfa_enabled','Autenticación en dos pasos activada'],['mfa_disabled','Autenticación en dos pasos desactivada'],
+    ['redis_ready','Redis conectado'],['alert_delivery_failed','Falló el envío de una alerta'],
+    ['alert_email_unconfigured','Correo de alertas sin configurar']
+]);
+function eventTitle(event) {
+    return events.get(event)?.title || labels.get(event) || 'Evento de seguridad';
+}
+module.exports = { securityEmail, eventTitle };

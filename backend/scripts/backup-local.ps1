@@ -6,6 +6,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $settings = Get-Content -LiteralPath $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 $previous = @{}
+foreach ($name in 'BACKUP_EXTERNAL_DIR','BACKUP_PRUNE','BACKUP_STATUS_FILE') {
+    $previous[$name] = [Environment]::GetEnvironmentVariable($name)
+}
 $previous['BACKUP_INSPECT'] = $env:BACKUP_INSPECT
 $previous['BACKUP_MAIL_FILE'] = $env:BACKUP_MAIL_FILE
 foreach ($name in 'BACKUP_DIR','BACKUP_KEY_FILE','BACKUP_RETRY','SECURITY_LOG_FILE','SECURITY_LOG_MAX_BYTES','SECURITY_LOG_KEEP','PGHOST','PGPORT','PGDATABASE','PGUSER','BACKUP_ROLE','PGCONNECT_TIMEOUT') {
@@ -16,6 +19,10 @@ $previousPassword = $env:PGPASSWORD
 $previousPath = $env:Path
 try {
     $env:BACKUP_DIR = $settings.directory
+    $env:BACKUP_STATUS_FILE = $settings.statusFile
+    $env:BACKUP_EXTERNAL_DIR = $settings.externalDirectory
+    $env:BACKUP_PRUNE = '0'
+    if ($settings.prune -is [bool] -and $settings.prune) { $env:BACKUP_PRUNE = '1' }
     if ($settings.mailFile) { $env:BACKUP_MAIL_FILE = $settings.mailFile }
     $env:BACKUP_KEY_FILE = $settings.key
     $env:SECURITY_LOG_FILE = $settings.securityLog

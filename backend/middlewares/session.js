@@ -196,6 +196,7 @@ async function start(req, res, user) {
     else sessions.set(id, state);
     res.cookie(cookieName(app, 'session'), token, { ...options, maxAge: ttl });
     req.user = profile(user);
+    require('../services/securityMonitor').info(app==='admin' ? 'admin_login_ok' : 'store_login_ok');
     return res.json({ success: true, usuario: req.user });
 }
 

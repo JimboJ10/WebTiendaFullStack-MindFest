@@ -65,6 +65,7 @@ import { EditPromocionComponent } from './components/promociones/edit-promocion/
 import { ShowPromocionComponent } from './components/promociones/show-promocion/show-promocion.component';
 import { IndexConfiguracionComponent } from './components/configuracion/index-configuracion/index-configuracion.component';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
+import { SecurityPanelComponent } from './components/security-panel/security-panel.component';
 import { AlertasFlotantesComponent } from './components/shared/alertas-flotantes/alertas-flotantes.component';
 import { ConfiguracionDobleFacComponent } from './components/auth/configuracion-doble-fac/configuracion-doble-fac.component';
 import { VerificacionDobleFacComponent } from './components/auth/verificacion-doble-fac/verificacion-doble-fac.component';
@@ -129,6 +130,7 @@ import { SolicitarCambioPasswordComponent } from './components/auth/solicitar-ca
     ShowPromocionComponent,
     IndexConfiguracionComponent,
     DashboardComponent,
+    SecurityPanelComponent,
     AlertasFlotantesComponent,
     ConfiguracionDobleFacComponent,
     VerificacionDobleFacComponent,
