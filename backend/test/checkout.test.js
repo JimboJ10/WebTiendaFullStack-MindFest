@@ -70,7 +70,7 @@ test('PostgreSQL: cobro, concurrencia, conciliación, contabilidad y cancelació
     const pool = require('../db/pool');
     t.after(()=>pool.end());
     assert.equal(pool.options.host,'127.0.0.1');
-    assert.equal(String(pool.options.port),'55432');
+    assert.equal(String(pool.options.port),process.env.QA_CHECKOUT_DB==='qa789_20000101_000000' ? '55433' : '55432');
     const run = async (sql,...args) => (await pool.query(sql,args)).rows;
     assert.equal((await run('SELECT current_database() AS db'))[0].db,process.env.QA_CHECKOUT_DB);
     const checkout = require('../services/checkout');

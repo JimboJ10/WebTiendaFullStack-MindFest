@@ -1,3 +1,3 @@
-export var GLOBAL = {
-    url: 'http://localhost:3000/'
-}
+import { apiOrigin } from '../../../../shared/api-origin';
+
+export const GLOBAL = Object.freeze({ origin: apiOrigin, url: apiOrigin + '/' });

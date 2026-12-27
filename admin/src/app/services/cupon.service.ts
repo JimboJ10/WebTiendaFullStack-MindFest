@@ -1,3 +1,4 @@
+import { GLOBAL } from './GLOBAL';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -7,7 +8,7 @@ import { Observable } from 'rxjs';
 })
 export class CuponService {
 
-  private apiUrl = 'http://localhost:3000';
+  private apiUrl = GLOBAL.origin;
 
   constructor(private _http: HttpClient) { }
 

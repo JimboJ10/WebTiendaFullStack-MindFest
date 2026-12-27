@@ -1,3 +1,4 @@
+import { GLOBAL } from './GLOBAL';
 import { Injectable } from '@angular/core';
 import { io, Socket } from 'socket.io-client';
 import { Observable } from 'rxjs';
@@ -9,7 +10,7 @@ export class WebSocketService {
   private socket: Socket;
 
   constructor() {
-    this.socket = io('http://localhost:3000', { withCredentials: true });
+    this.socket = io(GLOBAL.origin, { withCredentials: true });
   }
 
   // Escuchar nuevas ventas

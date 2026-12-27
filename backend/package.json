@@ -4,6 +4,8 @@
   "description": "",
   "main": "app.js",
   "scripts": {
+    "check:production": "node scripts/check-production.js",
+    "start:production": "npm run check:production && node app.js",
     "start": "node --watch app.js",
     "test": "node --test --test-concurrency=1"
   },

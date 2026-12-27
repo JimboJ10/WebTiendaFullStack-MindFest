@@ -443,6 +443,35 @@ Cada proceso limita las alertas operativas por tipo a un envío cada 15 minutos.
 
 Activa `"inspectOnCreate": true` en el JSON privado de Windows o `BACKUP_INSPECT=1` en la CLI. Después de comprobar la integridad del archivo temporal cifrado, se lee con pg_restore sin ejecutar SQL. Si la lectura falla, la tarea devuelve un error y conserva las copias previas. Revisa `backup_inspection_ok` y `backup_verified` en el registro. Mantén disponible pg_restore compatible con la versión de pg_dump. Esta comprobación no detecta tareas que nunca arrancan ni sustituye una restauración de ensayo.
 
+### Fase 40 · Comprobación previa a producción
+
+Desde `backend`, ejecuta `npm run check:production`. El código de salida 1 indica requisitos pendientes y el informe solo muestra nombres. `npm run start:production` exige que pase la comprobación antes de iniciar la API desde el repositorio completo. El arranque local con `npm start` sigue igual. La comprobación estática se aplica al despliegue con pagos activos, rotación interna, PostgreSQL con TLS, Redis con TLS, alertas SMTP y dos sitios HTTPS. No establece conexiones ni comprueba los certificados, la entrega de correo o la recepción del webhook.
+
+### Fase 41 · Conexiones de los dos clientes
+
+Desarrollo y pruebas locales usan `shared/api-origin.ts`. La configuración production de Angular lo sustituye por `shared/api-origin.production.ts`. Antes de compilar para publicar, reemplaza el dominio de ejemplo en este último archivo y en ambos `security.nginx.conf`. Usa el origen HTTPS sin barra final y su equivalente WSS en connect-src. Los interceptores y Socket.IO consumen el mismo origen. No incluyas secretos en los archivos del cliente.
+
+### Fase 42 · Mantenimiento de recursos estáticos
+
+Ejecuta `node shared/static-assets.mjs` desde la raíz. El manifiesto `shared/static-assets.json` compara SHA-256 del texto JS y CSS local con saltos de línea normalizados y registra las direcciones externas de estilos y scripts en los dos index.html. Los hashes detectan cambios frente al inventario inicial. No acreditan la autenticidad de origen ni detectan vulnerabilidades conocidas o cambios de contenido en el CDN.
+
+| Componente distribuido | Versión identificada en los archivos | Aplicación |
+| --- | --- | --- |
+| Bootstrap, jQuery Slim | 4.6.2, 3.7.1 | Ambas |
+| iziToast, SimpleBar, Smooth Scroll | 1.4.0, 5.3.0, 16.1.3 | Ambas |
+| TinyMCE | 7.2.0 | Admin |
+| Tiny Slider, LightGallery.js | 2.9.3, 1.4.0 | Tienda |
+| Cleave.js, noUiSlider, Sticky Sidebar | 1.6.0, 14.6.2, 3.3.1 | Tienda |
+| Font Awesome (cdnjs) | 6.0.0-beta3 | Ambas |
+
+Los archivos de tema y personalizados sin versión se identifican por ruta y huella. Antes de aceptar un cambio, revisa procedencia, licencia, versión y compatibilidad con el editor, galerías y navegación. Actualiza la tabla y ejecuta `node shared/static-assets.mjs --write` solo tras revisar los archivos. Comprueba el diff del manifiesto y vuelve a ejecutar las pruebas.
+
+### Fase 43 · Integración con PostgreSQL y Windows
+
+Desde `backend`, ejecuta `node scripts/ci-postgres.js` con Docker activo y el puerto local 55433 libre. El contenedor usa PostgreSQL 16, almacenamiento temporal, contraseñas aleatorias y el esquema mínimo de `test/fixtures/base.sql`. Aplica las migraciones del proyecto y ejecuta las pruebas de cobros y permisos con un rol restringido. No sustituye el ensayo de restauración de una copia completa. La base local de desarrollo permanece en 55432.
+
+GitHub Actions comprueba las omisiones de la suite Linux y exige por separado los casos de PostgreSQL y la prueba de PowerShell en Windows. Los cambios de recursos y orígenes se comprueban con las pruebas compartidas.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

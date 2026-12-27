@@ -38,7 +38,13 @@ jobs:
           docker run --detach --rm --name redis-ci -p 127.0.0.1:56379:6379 redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
           trap 'docker stop redis-ci' EXIT
           npm ci --no-audit --no-fund
-          npm test
+          set -o pipefail
+          node --test --test-reporter=tap --test-concurrency=1 | tee "$RUNNER_TEMP/backend.tap"
+          # Los tres casos delegados se exigen en PostgreSQL y Windows.
+          node scripts/check-tap.js linux "$RUNNER_TEMP/backend.tap"
+      - name: Probar pagos y permisos en PostgreSQL desechable
+        if: matrix.app == 'backend'
+        run: node scripts/ci-postgres.js
       - name: Compilar Angular sin modificar el archivo de bloqueo
         if: matrix.app != 'backend'
         run: |
@@ -47,6 +53,28 @@ jobs:
       - name: Comprobar las exportaciones PDF y Excel
         if: matrix.app == 'admin'
         run: node --test test/exportaciones.test.mjs
+
+  respaldo-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - name: Exigir la prueba real del script PowerShell
+        run: |
+          $tap = Join-Path $env:RUNNER_TEMP 'windows.tap'
+          node --test --test-reporter=tap --test-name-pattern='Windows verifica' test/backupCheck.test.js | Tee-Object -FilePath $tap
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node scripts/check-tap.js windows $tap
 
   dependencias:
     runs-on: ubuntu-latest

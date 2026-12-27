@@ -23,7 +23,7 @@ export class NavComponent implements OnInit, OnDestroy {
   carrito_arr: Array<any> = [];
   url: string;
   subtotal = 0;
-  socket = io('http://localhost:3000', { withCredentials: true, autoConnect: false });
+  socket = io(GLOBAL.origin, { withCredentials: true, autoConnect: false });
   rutaActual: string = '';
   searchTerm: string = '';
   searchResults: any[] = [];

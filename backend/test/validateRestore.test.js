@@ -78,7 +78,7 @@ test('PostgreSQL valida los controles en la copia aislada', {skip:!process.env.Q
     const pool = require('../db/pool');
     t.after(() => pool.end());
     assert.equal(pool.options.host,'127.0.0.1');
-    assert.equal(String(pool.options.port),'55432');
+    assert.equal(String(pool.options.port),db==='qa789_20000101_000000' ? '55433' : '55432');
     const client = await pool.connect();
     try {
         assert.deepEqual(await validateRestore(client,db),[]);

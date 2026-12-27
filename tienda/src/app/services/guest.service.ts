@@ -1,3 +1,4 @@
+import { GLOBAL } from './GLOBAL';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -7,7 +8,7 @@ import { Observable } from 'rxjs';
 })
 export class GuestService {
 
-  private apiUrl = 'http://localhost:3000';
+  private apiUrl = GLOBAL.origin;
 
   constructor(private http: HttpClient) { }
 

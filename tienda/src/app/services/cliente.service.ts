@@ -1,3 +1,4 @@
+import { GLOBAL } from './GLOBAL';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
@@ -8,7 +9,7 @@ import { Observable } from 'rxjs';
 })
 export class ClienteService {
 
-  private apiUrl = 'http://localhost:3000';
+  private apiUrl = GLOBAL.origin;
 
   constructor(private http: HttpClient, private router:Router) {}
 

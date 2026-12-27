@@ -33,11 +33,22 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
-              "src/assets"
+              {
+                "input": "src/assets",
+                "glob": "**/*",
+                "output": "assets",
+                "ignore": [
+                  "vendor/lightgallery.js/dist/css/lg-fb-comment-box.css",
+                  "vendor/lightgallery.js/dist/css/lg-fb-comment-box.min.css",
+                  "vendor/lightgallery.js/dist/css/lg-transitions.css",
+                  "vendor/lightgallery.js/dist/css/lg-transitions.min.css",
+                  "vendor/lightgallery.js/dist/css/lightgallery.css",
+                  "vendor/lightgallery.js/dist/js/lightgallery.js"
+                ]
+              }
             ],
             "styles": [
               "src/styles.css",
-              "src/assets/vendor/tiny-slider/dist/tiny-slider.css",
               "src/assets/css/demo/ecommerce/theme.min.css",
               "src/assets/css/iziToast.min.css",
               "src/assets/css/simplebar.min.css",
@@ -53,6 +64,10 @@
           },
           "configurations": {
             "production": {
+              "fileReplacements": [{
+                "replace": "../shared/api-origin.ts",
+                "with": "../shared/api-origin.production.ts"
+              }],
               "optimization": {
                 "scripts": true,
                 "styles": { "minify": true, "inlineCritical": false },

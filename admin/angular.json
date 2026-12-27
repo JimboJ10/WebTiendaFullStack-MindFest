@@ -64,6 +64,10 @@
           },
           "configurations": {
             "production": {
+              "fileReplacements": [{
+                "replace": "../shared/api-origin.ts",
+                "with": "../shared/api-origin.production.ts"
+              }],
               "optimization": {
                 "scripts": true,
                 "styles": { "minify": true, "inlineCritical": false },
