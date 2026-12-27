@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const { smtpOptions } = require('../services/alertMail');
 const jwt = require('jsonwebtoken');
 const passwords = require('../services/passwords');
 const pool = require('../db/pool');
@@ -7,9 +8,7 @@ const { account, version, revokeUser, limit, digest } = require('../middlewares/
 const windowMs = 15 * 60000;
 
 const mail = nodemailer.createTransport({
-    host: 'smtp.gmail.com', port: 587, requireTLS: true,
-    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 30000,
-    auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS }
+    ...smtpOptions(), connectionTimeout:10000, greetingTimeout:10000, socketTimeout:30000
 });
 
 module.exports = function recovery(app, transport = mail) {
@@ -44,7 +43,7 @@ module.exports = function recovery(app, transport = mail) {
             const token = jwt.sign({ id: user.usuarioid, version: version(user) }, key,
                 { algorithm: 'HS256', audience, issuer: 'mindfest', expiresIn: '30m' });
             const message = {
-                from: process.env.EMAIL_USER, to: { address: user.email }, subject: 'Restablecer contraseña de MindFest',
+                from: process.env.EMAIL_FROM || process.env.EMAIL_USER, to: { address: user.email }, subject: 'Restablecer contraseña de MindFest',
                 text: 'Este enlace caduca en 30 minutos. Si no lo solicitaste, ignora el mensaje.\n' +
                     base + '/restablecer-password#token=' + encodeURIComponent(token)
             };

@@ -5,7 +5,8 @@ const { spawn } = require('node:child_process');
 const { pipeline } = require('node:stream/promises');
 const { Writable } = require('node:stream');
 const { once } = require('node:events');
-const { report } = require('../services/securityMonitor');
+const { report, info } = require('../services/securityMonitor');
+const { setTimeout: delay } = require('node:timers/promises');
 
 const magic = Buffer.from('MFPG01');
 const headerSize = magic.length + 12;
@@ -16,7 +17,7 @@ function postgres(program, args) {
         windowsHide:true, stdio:program === 'pg_dump' ? ['ignore','pipe','ignore'] : ['pipe','ignore','ignore']
     });
     const done = once(child,'close').then(([code]) => {
-        if (code !== 0) throw Error(program + ' falló');
+        if (code !== 0) throw Object.assign(Error(program + ' falló'), {program});
     });
     return { child, done };
 }
@@ -53,21 +54,22 @@ async function create(dir, key, source) {
     cipher.setAAD(header);
     await fs.promises.mkdir(dir, {recursive:true, mode:0o700});
     await fs.promises.writeFile(temp, header, {flag:'wx', mode:0o600});
-    let dump;
+    let dump, writing;
     try {
         if (!source) {
             const args = ['--format=custom'];
             if (process.env.BACKUP_ROLE) args.push('--role',process.env.BACKUP_ROLE);
             dump = postgres('pg_dump',args);
         }
-        await Promise.all([dump?.done, pipeline(source || dump.child.stdout, cipher,
-            fs.createWriteStream(temp,{flags:'a'}))]);
+        writing = pipeline(source || dump.child.stdout, cipher, fs.createWriteStream(temp,{flags:'a'}));
+        await Promise.all([dump?.done, writing]);
         await fs.promises.appendFile(temp,cipher.getAuthTag());
         await verify(temp,key);
         await fs.promises.rename(temp,file);
         return file;
     } catch (err) {
         dump?.child.kill();
+        await Promise.allSettled([dump?.done, writing]);
         await fs.promises.unlink(temp).catch(()=>{});
         throw err;
     }
@@ -135,6 +137,18 @@ async function checkLatest(dir, key, hours, now = Date.now(), inspect = false) {
     }
 }
 
+async function createWithRetry(run, wait = delay, notify = info) {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await run();
+        } catch (error) {
+            if (error.program !== 'pg_dump' || attempt >= 4) throw error;
+            notify('backup_retry');
+            await wait(60000);
+        }
+    }
+}
+
 async function main() {
     const { BACKUP_KEY_FILE, BACKUP_DIR, PGDATABASE, PGHOST, PGUSER } = process.env;
     const [mode='create', file] = process.argv.slice(2);
@@ -155,12 +169,14 @@ async function main() {
     if (!PGDATABASE || !PGHOST || !PGUSER) throw Error('Falta configuración PostgreSQL');
     if (mode === 'restore-test') return restore(file,key);
     if (mode !== 'create') throw Error('Operación desconocida');
-    const result = await create(BACKUP_DIR,key);
-    require('../services/securityMonitor').info('backup_verified');
+    require('../services/securityMonitor').checkAlerts();
+    const run = () => create(BACKUP_DIR,key);
+    const result = process.env.BACKUP_RETRY === '1' ? await createWithRetry(run) : await run();
+    info('backup_verified');
     console.log(JSON.stringify({event:'backup_verified',time:new Date().toISOString(),file:path.basename(result)}));
 }
 if (require.main === module) main().catch(() => {
     report(['check-latest','inspect-latest'].includes(process.argv[2]) ? 'backup_check_failed' : 'backup_failed');
     process.exitCode = 1;
 });
-module.exports = { create, verify, checkLatest };
+module.exports = { create, verify, checkLatest, createWithRetry };

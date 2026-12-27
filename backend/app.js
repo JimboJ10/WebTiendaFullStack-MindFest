@@ -10,7 +10,9 @@ const port = process.env.PORT || 3000;
 server.requestTimeout = 60000;
 server.headersTimeout = 15000;
 app.set('io', protectedSocket(server));
-app.use(require('./services/securityMonitor').observe);
+const securityMonitor = require('./services/securityMonitor');
+securityMonitor.checkAlerts();
+app.use(securityMonitor.observe);
 protectHttp(app);
 app.use(audit);
 // Única entrada servidor a servidor. La firma se valida contra PayPal.

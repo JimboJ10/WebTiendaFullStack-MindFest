@@ -5,13 +5,20 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $settings = Get-Content -LiteralPath $Config -Raw -Encoding UTF8 | ConvertFrom-Json
-$env:BACKUP_DIR = $settings.directory
-$env:BACKUP_KEY_FILE = $settings.key
-$env:SECURITY_LOG_FILE = $settings.securityLog
+$previous = @{}
+foreach ($name in 'BACKUP_DIR','BACKUP_KEY_FILE','BACKUP_RETRY','SECURITY_LOG_FILE','SECURITY_LOG_MAX_BYTES','SECURITY_LOG_KEEP','PGHOST','PGPORT','PGDATABASE','PGUSER','BACKUP_ROLE','PGCONNECT_TIMEOUT') {
+    $previous[$name] = [Environment]::GetEnvironmentVariable($name)
+}
 $log = Join-Path $settings.directory 'backup.log'
 $previousPassword = $env:PGPASSWORD
 $previousPath = $env:Path
 try {
+    $env:BACKUP_DIR = $settings.directory
+    $env:BACKUP_KEY_FILE = $settings.key
+    $env:SECURITY_LOG_FILE = $settings.securityLog
+    $env:SECURITY_LOG_MAX_BYTES = $settings.logMaxBytes
+    $env:SECURITY_LOG_KEEP = $settings.logKeep
+    if ($Mode -eq 'create') { $env:BACKUP_RETRY = '1' }
     if ($Mode -in @('create','restore-test','inspect-latest') -and $settings.postgresBin) {
         $env:Path = "$($settings.postgresBin);$env:Path"
     }
@@ -38,6 +45,9 @@ try {
     }
     throw
 } finally {
+    foreach ($name in $previous.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process')
+    }
     $env:Path = $previousPath
     $env:PGPASSWORD = $previousPassword
 }

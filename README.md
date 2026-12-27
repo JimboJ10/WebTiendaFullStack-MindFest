@@ -411,6 +411,20 @@ Para solicitudes con formato válido, el navegador recibe el mismo mensaje aunqu
 
 El monitor agrupa los eventos `recovery_ip_limited` y `recovery_address_limited` y activa la alerta al quinto evento de cada tipo por minuto y proceso. Los eventos `recovery_recipient_invalid`, `recovery_email_failed` y `recovery_request_failed` activan la alerta desde la primera incidencia. Estas alertas omiten IP, direcciones, enlaces y errores originales. Revisa también los registros locales si el servidor SMTP de los avisos coincide con el de recuperación.
 
+### Fase 33 · Reintentos del respaldo local
+
+La tarea existente usa `backup-local.ps1`. Solo al crear una copia activa `BACKUP_RETRY=1`. Si pg_dump termina con error, registra `backup_retry` y espera 60 segundos, hasta tres reintentos. Los fallos de disco, clave o verificación interrumpen el proceso. Revisa `backup_failed` y el resultado del Programador de tareas. Si Windows no inicia la tarea, se necesita supervisión independiente de la antigüedad mediante `check-latest`.
+
+### Fase 34 · Rotación y avisos del registro
+
+Usa un archivo privado diferente para cada proceso. Para 10 MiB y cinco históricos configura en la API `SECURITY_LOG_MAX_BYTES=10485760` y `SECURITY_LOG_KEEP=5`. En el JSON privado del respaldo asigna una ruta propia en `securityLog`, junto con `"logMaxBytes": 10485760` y `"logKeep": 5`. El registro operativo backup.log se conserva aparte. Los fallos del escritor se notifican por stderr y, si está disponible, por SMTP sin volver a escribir en la cola afectada.
+
+### Fase 35 · Correo transaccional
+
+Configura `SMTP_HOST` y `SMTP_PORT` (por defecto smtp.gmail.com y 587 con STARTTLS, o 465 con TLS directo), `EMAIL_USER` y `EMAIL_PASS` para autenticación, `EMAIL_FROM` para el remitente verificado (por defecto EMAIL_USER) y `SECURITY_ALERT_EMAIL` para el destinatario de alertas. La configuración SMTP se comparte con avisos de cuenta, recuperación y compras. Para Brevo usa smtp-relay.brevo.com, puerto 587, el login SMTP y una clave SMTP. Mantén las credenciales fuera del repositorio.
+
+Desde backend, ejecuta `node scripts/check-mail.js` para validar los campos de la API. Añade `--verify` para comprobar conexión y autenticación sin enviar mensajes. La entrega requiere una prueba posterior. Reinicia la API tras cambiar su entorno. El proceso del respaldo necesita sus propias variables en el entorno de ejecución. El evento `alert_email_unconfigured` indica que solo hay registro local de alertas.
+
 ### Verificación
 
 Ejecuta `npm test` desde `backend/` con Node.js 22. Las pruebas usan usuarios ficticios y simulan PostgreSQL y el correo. Comprueba también la navegación de ambos perfiles, el cierre de sesión y los flujos propios de tu despliegue antes de publicar.

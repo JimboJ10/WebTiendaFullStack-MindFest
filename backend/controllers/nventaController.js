@@ -1,6 +1,7 @@
 const fs = require('fs');
 const ejs = require('ejs');
 const nodemailer = require('nodemailer');
+const { smtpOptions } = require('../services/alertMail');
 const pool = require('../db/pool');
 
 
@@ -122,19 +123,7 @@ const enviarCorreoCompraCliente = async (req, res) => {
         venta.tiene_promocion = descuentoPromocion > 0;
 
         // Configurar el transporte
-        const transporter = nodemailer.createTransport({
-            host: 'smtp.gmail.com',
-            port: 587,
-            secure: false,
-            requireTLS: true,
-            auth: {
-                user: process.env.EMAIL_USER,
-                pass: process.env.EMAIL_PASS
-            },
-            tls: {
-                rejectUnauthorized: true
-            }
-        });
+        const transporter = nodemailer.createTransport(smtpOptions());
 
         // Verificar la conexión del transporte
         await transporter.verify();
@@ -145,7 +134,7 @@ const enviarCorreoCompraCliente = async (req, res) => {
 
         // Enviar el correo
         const mailOptions = {
-            from: process.env.EMAIL_USER,
+            from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
             to: venta.email,
             subject: `Confirmación de Compra #${ventaid}${venta.tiene_promocion ? ' - ¡Con descuento especial!' : ''}`,
             html: renderedHtml

@@ -1,11 +1,10 @@
-const nodemailer = require('nodemailer');
+const { sendAlert, configuration } = require('./alertMail');
 const { randomUUID } = require('node:crypto');
 const { createLogWriter } = require('./securityLog');
 
 // Evitar que el diagnóstico de un fallo de disco vuelva a la misma cola.
-const writeFileLog = createLogWriter(process.env, event => console.error(JSON.stringify({
-    time:new Date().toISOString(), service:'mindfest', event, alert:true
-})));
+const reportDisk = monitor(item => console.error(JSON.stringify(item)), sendAlert);
+const writeFileLog = createLogWriter(process.env, event => reportDisk(event));
 
 // Los eventos solo contienen campos controlados por el servidor.
 function monitor(write, send, now = Date.now) {
@@ -36,16 +35,13 @@ function log(item) {
     writeFileLog(line);
 }
 
-const report = monitor(log, async item => {
-    const { EMAIL_USER, EMAIL_PASS, SECURITY_ALERT_EMAIL, NODE_ENV } = process.env;
-    if (!SECURITY_ALERT_EMAIL || !EMAIL_USER || !EMAIL_PASS || NODE_ENV === 'test') return;
-    const mail = nodemailer.createTransport({
-        host:'smtp.gmail.com', port:587, requireTLS:true, connectionTimeout:5000, socketTimeout:10000,
-        auth:{ user:EMAIL_USER, pass:EMAIL_PASS }
-    });
-    await mail.sendMail({ from:EMAIL_USER, to:{ address:SECURITY_ALERT_EMAIL },
-        subject:'MindFest · ' + item.event, text: JSON.stringify(item) });
-});
+const report = monitor(log, sendAlert);
+
+function checkAlerts() {
+    if (process.env.NODE_ENV !== 'test' && configuration(process.env).invalid.length) {
+        info('alert_email_unconfigured');
+    }
+}
 
 function observe(req,res,next) {
     const id = randomUUID();
@@ -78,4 +74,4 @@ function observe(req,res,next) {
 function info(event) {
     log({time:new Date().toISOString(), service:'mindfest', event, alert:false});
 }
-module.exports = { monitor, report, observe, info };
+module.exports = { monitor, report, observe, info, checkAlerts };
