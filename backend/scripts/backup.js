@@ -43,7 +43,7 @@ function verify(file, key) {
     return decrypt(file, key, new Writable({write(chunk, encoding, done) { done(); }}));
 }
 
-async function create(dir, key, source) {
+async function create(dir, key, source, inspect) {
     const name = 'mindfest-' + new Date().toISOString().replace(/[:.]/g,'-') + '-' +
         crypto.randomBytes(4).toString('hex') + '.dump.enc';
     const file = path.join(dir, name);
@@ -65,6 +65,15 @@ async function create(dir, key, source) {
         await Promise.all([dump?.done, writing]);
         await fs.promises.appendFile(temp,cipher.getAuthTag());
         await verify(temp,key);
+        if (inspect) {
+            try {
+                await inspect(temp, key);
+            } catch (error) {
+                throw Object.assign(Error('No se pudo comprobar el archivo de PostgreSQL'), {
+                    event:error.code === 'ENOENT' ? 'backup_inspector_unavailable' : 'backup_inspection_failed'
+                });
+            }
+        }
         await fs.promises.rename(temp,file);
         return file;
     } catch (err) {
@@ -149,9 +158,26 @@ async function createWithRetry(run, wait = delay, notify = info) {
     }
 }
 
+function backupMail(file, env = process.env) {
+    const values = require('dotenv').parse(fs.readFileSync(file));
+    const mail = {NODE_ENV:env.NODE_ENV};
+    for (const key of ['SMTP_HOST','SMTP_PORT','EMAIL_USER','EMAIL_PASS','EMAIL_FROM','SECURITY_ALERT_EMAIL']) {
+        if (values[key]) mail[key] = values[key];
+    }
+    return mail;
+}
+
 async function main() {
     const { BACKUP_KEY_FILE, BACKUP_DIR, PGDATABASE, PGHOST, PGUSER } = process.env;
     const [mode='create', file] = process.argv.slice(2);
+    const monitor = require('../services/securityMonitor');
+    if (process.env.BACKUP_MAIL_FILE) {
+        try {
+            monitor.checkAlerts(backupMail(process.env.BACKUP_MAIL_FILE));
+        } catch {
+            info('alert_email_unconfigured');
+        }
+    } else if (mode === 'create') monitor.checkAlerts();
     const key = fs.readFileSync(BACKUP_KEY_FILE);
     if (key.length !== 32) throw Error('Clave inválida');
     if (mode === 'check-latest' || mode === 'inspect-latest') {
@@ -169,14 +195,16 @@ async function main() {
     if (!PGDATABASE || !PGHOST || !PGUSER) throw Error('Falta configuración PostgreSQL');
     if (mode === 'restore-test') return restore(file,key);
     if (mode !== 'create') throw Error('Operación desconocida');
-    require('../services/securityMonitor').checkAlerts();
-    const run = () => create(BACKUP_DIR,key);
+    const inspect = process.env.BACKUP_INSPECT === '1' ? inspectArchive : undefined;
+    const run = () => create(BACKUP_DIR,key,undefined,inspect);
     const result = process.env.BACKUP_RETRY === '1' ? await createWithRetry(run) : await run();
+    if (inspect) info('backup_inspection_ok');
     info('backup_verified');
     console.log(JSON.stringify({event:'backup_verified',time:new Date().toISOString(),file:path.basename(result)}));
 }
-if (require.main === module) main().catch(() => {
-    report(['check-latest','inspect-latest'].includes(process.argv[2]) ? 'backup_check_failed' : 'backup_failed');
+if (require.main === module) main().catch(error => {
+    const event = ['check-latest','inspect-latest'].includes(process.argv[2]) ? 'backup_check_failed' : 'backup_failed';
+    report(error?.event || event);
     process.exitCode = 1;
 });
-module.exports = { create, verify, checkLatest, createWithRetry };
+module.exports = { create, verify, checkLatest, createWithRetry, backupMail };

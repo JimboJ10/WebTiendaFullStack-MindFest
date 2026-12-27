@@ -16,6 +16,33 @@ async function fixture(t) {
     return { dir, key, file };
 }
 
+test('La inspección ocurre antes de publicar y conserva la copia anterior si falla', async t => {
+    const {dir,key,file} = await fixture(t);
+    for (const [code,event] of [['ENOENT','backup_inspector_unavailable'],['EPIPE','backup_inspection_failed']]) {
+        await assert.rejects(create(dir,key,Readable.from(['datos']),async () => {
+            throw Object.assign(Error(),{code});
+        }), {event});
+        assert.deepEqual(await fs.readdir(dir),[path.basename(file)]);
+    }
+    let inspected;
+    const next = await create(dir,key,Readable.from(['datos']),async temp => {
+        inspected = temp;
+        await require('../scripts/backup').verify(temp,key);
+    });
+    assert.equal(inspected,next+'.partial');
+    assert.equal(await checkLatest(dir,key),'backup_check_ok');
+});
+
+test('El correo del respaldo solo importa los campos SMTP sin alterar el entorno', async t => {
+    const {dir} = await fixture(t);
+    const file = path.join(dir,'mail.env');
+    await fs.writeFile(file,'EMAIL_USER=test@example.org\nEMAIL_PASS=demo\nDB_PASSWORD=no\nNODE_ENV=production\n');
+    const before = process.env.EMAIL_PASS;
+    const mail = require('../scripts/backup').backupMail(file,{NODE_ENV:'test'});
+    assert.deepEqual(mail,{EMAIL_USER:'test@example.org', EMAIL_PASS:'demo', NODE_ENV:'test'});
+    assert.equal(process.env.EMAIL_PASS,before);
+});
+
 test('El monitor usa la fecha del nombre y respeta el límite configurable', async t => {
     const {dir,key,file} = await fixture(t);
     const name = 'mindfest-2026-01-01T00-00-00-000Z-01234567.dump.enc';

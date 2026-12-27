@@ -7,9 +7,15 @@ function define(names, severity, title, description, action) {
     for (const name of names.split(' ')) events.set(name, {severity, title, description, action});
 }
 
+define('redis_recovered', 'Informativa', 'Redis volvió a estar disponible',
+    'La API volvió a tener disponibles las conexiones de sesiones y de avisos de revocación.',
+    'Comprueba que el acceso a las cuentas funcione y revisa si la interrupción se repite.');
+define('postgres_recovered', 'Informativa', 'PostgreSQL aceptó una nueva conexión',
+    'Después de una desconexión, la API consiguió abrir una nueva conexión con la base de datos.',
+    'Revisa las operaciones pendientes y confirma que no haya nuevos errores en los registros.');
 define('redis_unavailable', 'Alta', 'Redis no respondió',
     'MindFest perdió la conexión con Redis. Algunas sesiones y límites de acceso podrían verse afectados.',
-    'Comprueba que Redis esté en ejecución y que la API pueda conectarse. Busca el evento redis_ready para confirmar la recuperación.');
+    'Comprueba que Redis esté en ejecución y que la API pueda conectarse. Busca redis_recovered o, tras reiniciar la API, redis_ready.');
 define('redis_reconnecting', 'Media', 'Reconexión a Redis',
     'La API está intentando restablecer la conexión con Redis.',
     'Comprueba la estabilidad de la red y revisa los reinicios del servicio si el aviso se repite.');

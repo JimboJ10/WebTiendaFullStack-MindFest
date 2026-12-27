@@ -16,6 +16,11 @@ const pool = new Pool({
     ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined
 });
 
-pool.on('error', () => require('../services/securityMonitor').report('postgres_disconnected'));
+const health = require('../services/serviceHealth')(
+    event => require('../services/securityMonitor').report(event),
+    'postgres_disconnected', 'postgres_recovered'
+);
+pool.on('error', health.failed);
+pool.on('connect', health.ready);
 
 module.exports = pool;

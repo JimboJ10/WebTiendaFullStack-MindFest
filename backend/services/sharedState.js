@@ -13,8 +13,14 @@ function sharedState(url, namespace, disconnect) {
     const client = createClient({ url, disableOfflineQueue:true, socket:{ connectTimeout:4000 },
         commandOptions:{ timeout:4000 } });
     const subscriber = client.duplicate();
+    const health = require('./serviceHealth')(report, 'redis_unavailable', 'redis_recovered');
+    let subscribed = false;
+    function checkReady() {
+        if (subscribed && client.isReady && subscriber.isReady) health.ready();
+    }
     for (const connection of [client, subscriber]) {
-        connection.on('error', () => report('redis_unavailable'));
+        connection.on('error', health.failed);
+        connection.on('ready', checkReady);
         connection.on('reconnecting', () => report('redis_reconnecting'));
     }
     const userIndex = id => prefix + 'user:' + id;
@@ -25,9 +31,11 @@ function sharedState(url, namespace, disconnect) {
     async function run(operation) {
         try {
             if (!client.isReady || !subscriber.isReady) throw Error();
-            return await operation();
+            const value = await operation();
+            checkReady();
+            return value;
         } catch {
-            report('redis_unavailable');
+            health.failed();
             throw Object.assign(Error('Servicio temporalmente no disponible'), { status:503 });
         }
     }
@@ -137,13 +145,16 @@ function sharedState(url, namespace, disconnect) {
                     timer = setTimeout(() => reject(Error('Redis no disponible')), 15000);
                 });
                 await Promise.race([ready, timeout]);
+                subscribed = true;
+                checkReady();
             } catch (error) {
                 this.close();
-                report('redis_unavailable');
+                health.failed();
                 throw error;
             } finally { clearTimeout(timer); }
         },
         close() {
+            subscribed = false;
             for (const c of [subscriber, client]) if (c.isOpen) c.destroy();
         },
         put, save, read, list, remove, revoke, limit, lease,

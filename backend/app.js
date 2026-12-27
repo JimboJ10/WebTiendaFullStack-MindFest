@@ -103,8 +103,8 @@ async function start() {
     server.listen(port, process.env.API_HOST || undefined, () => console.log('Puerto ==> ', port));
 }
 
-start().catch(() => {
-    require('./services/securityMonitor').report('startup_failed');
+start().catch(async () => {
     console.error('Comprueba Redis, la conexión, los permisos y MFA_ENCRYPTION_KEY y las migraciones de db (security, checkout, identity)');
-    process.exit(1);
+    try { await securityMonitor.startupFailure(); }
+    finally { process.exit(1); }
 });

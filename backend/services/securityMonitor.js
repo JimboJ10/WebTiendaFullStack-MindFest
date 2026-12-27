@@ -3,12 +3,16 @@ const { randomUUID } = require('node:crypto');
 const { createLogWriter } = require('./securityLog');
 
 // Evitar que el diagnóstico de un fallo de disco vuelva a la misma cola.
-const reportDisk = monitor(item => console.error(JSON.stringify(item)), sendAlert);
+const cooldownMs = 15 * 60000;
+let mailEnv = process.env;
+const deliver = item => sendAlert(item, mailEnv);
+const reportDisk = monitor(item => console.error(JSON.stringify(item)), deliver, Date.now, cooldownMs);
 const writeFileLog = createLogWriter(process.env, event => reportDisk(event));
 
 // Los eventos solo contienen campos controlados por el servidor.
-function monitor(write, send, now = Date.now) {
+function monitor(write, send, now = Date.now, cooldown = 0) {
     const windows = new Map();
+    const nextMail = new Map();
     return (event, threshold = 1, requestId) => {
         const time = now();
         let window = windows.get(event);
@@ -21,24 +25,43 @@ function monitor(write, send, now = Date.now) {
         if (count !== 1 && !alert && count % 100 !== 0) return;
         const entry = { time: new Date(time).toISOString(), service:'mindfest', event, count, alert };
         if (requestId) entry.requestId = requestId;
-        write(entry);
-        if (alert) {
-            Promise.resolve().then(() => send(entry)).catch(() =>
-                write({ ...entry, event:'alert_delivery_failed' }));
-        }
+        const suppressed = alert && time < (nextMail.get(event) ?? -Infinity);
+        if (suppressed) entry.mailSuppressed = true;
+        const written = write(entry);
+        if (!alert || suppressed) return written;
+        nextMail.set(event, time + cooldown);
+        const delivery = Promise.resolve().then(() => send(entry)).catch(() => {
+            nextMail.delete(event);
+            return write({ ...entry, event:'alert_delivery_failed', sourceEvent:event });
+        });
+        return Promise.all([written, delivery]);
     };
 }
 
 function log(item) {
     const line = JSON.stringify(item);
     console.error(line);
-    writeFileLog(line);
+    return writeFileLog(line);
 }
 
-const report = monitor(log, sendAlert);
+const report = monitor(log, deliver, Date.now, cooldownMs);
 
-function checkAlerts() {
-    if (process.env.NODE_ENV !== 'test' && configuration(process.env).invalid.length) {
+async function startupFailure(record = report, timeout = 12000) {
+    let timer;
+    try {
+        const expired = new Promise(resolve => {
+            timer = setTimeout(() => resolve(false), timeout);
+        });
+        const finished = Promise.resolve(record('startup_failed')).then(() => true);
+        if (!await Promise.race([finished, expired])) info('startup_alert_timeout');
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function checkAlerts(env = process.env) {
+    mailEnv = env;
+    if (process.env.NODE_ENV !== 'test' && configuration(env).invalid.length) {
         info('alert_email_unconfigured');
     }
 }
@@ -74,4 +97,4 @@ function observe(req,res,next) {
 function info(event) {
     log({time:new Date().toISOString(), service:'mindfest', event, alert:false});
 }
-module.exports = { monitor, report, observe, info, checkAlerts };
+module.exports = { monitor, report, observe, info, checkAlerts, startupFailure };

@@ -236,7 +236,7 @@ El programa `backend/scripts/backup.js` ejecuta las herramientas de PostgreSQL. 
 
 La API emite JSON por stderr y opcionalmente en `SECURITY_LOG_FILE` con fecha, tipo, nivel de alerta y, para HTTP, identificador de solicitud. La respuesta incluye `X-Request-Id`. Se registra el primer evento, el que cruza el umbral y cada centena. Cada proceso agrupa por minuto los accesos fallidos (10), denegaciones (10), límites alcanzados (5) y errores HTTP 5xx (3). Las incidencias de Redis, escritura de auditoría, desconexión de PostgreSQL, envío de avisos y respaldo se señalan desde la primera ocurrencia. Se mantienen las bitácoras de negocio de PostgreSQL.
 
-El envío de correo requiere `SECURITY_ALERT_EMAIL`, `EMAIL_USER` y `EMAIL_PASS` en el proceso emisor. Las pruebas no envían correo. El respaldo se ejecuta por separado y no carga el .env de la API. Configura la rotación de registros, un colector externo y una alerta de última copia ausente antes del despliegue. Una tarea que no llega a arrancar no puede generar su propio aviso.
+El envío de correo requiere `SECURITY_ALERT_EMAIL`, `EMAIL_USER` y `EMAIL_PASS` en el proceso emisor. Las pruebas no envían correo. El respaldo se ejecuta por separado y admite el archivo de correo opcional de la fase 36. Configura la rotación de registros, un colector externo y una alerta de última copia ausente antes del despliegue. Una tarea que no llega a arrancar no puede generar su propio aviso.
 
 Para ejecutar las pruebas adicionales usa `TEST_REDIS_URL` con una instancia de prueba y `QA_CHECKOUT_DB` con la copia aislada indicada anteriormente. Ejecuta `npm test` dentro de `backend/`. Sin esas variables se omiten las integraciones correspondientes.
 
@@ -423,7 +423,25 @@ Usa un archivo privado diferente para cada proceso. Para 10 MiB y cinco históri
 
 Configura `SMTP_HOST` y `SMTP_PORT` (por defecto smtp.gmail.com y 587 con STARTTLS, o 465 con TLS directo), `EMAIL_USER` y `EMAIL_PASS` para autenticación, `EMAIL_FROM` para el remitente verificado (por defecto EMAIL_USER) y `SECURITY_ALERT_EMAIL` para el destinatario de alertas. La configuración SMTP se comparte con avisos de cuenta, recuperación y compras. Para Brevo usa smtp-relay.brevo.com, puerto 587, el login SMTP y una clave SMTP. Mantén las credenciales fuera del repositorio.
 
-Desde backend, ejecuta `node scripts/check-mail.js` para validar los campos de la API. Añade `--verify` para comprobar conexión y autenticación sin enviar mensajes. La entrega requiere una prueba posterior. Reinicia la API tras cambiar su entorno. El proceso del respaldo necesita sus propias variables en el entorno de ejecución. El evento `alert_email_unconfigured` indica que solo hay registro local de alertas.
+Desde backend, ejecuta `node scripts/check-mail.js` para validar los campos de la API. Añade `--verify` para comprobar conexión y autenticación sin enviar mensajes. La entrega requiere una prueba posterior. Reinicia la API tras cambiar su entorno. El proceso del respaldo admite variables de entorno o el archivo de correo de la fase 36. El evento `alert_email_unconfigured` indica que solo hay registro local de alertas.
+
+### Fase 36 · Alertas operativas
+
+Ante un fallo de arranque, la API espera hasta 12 segundos a que terminen el registro y el envío de la alerta antes de salir con código 1. Si se agota el tiempo, emite `startup_alert_timeout`.
+
+El JSON privado de la tarea admite `mailFile` con la ruta absoluta a un archivo de formato dotenv accesible por la cuenta de la tarea. Se puede reutilizar el archivo de la API si la cuenta ya tiene acceso. Para una cuenta independiente usa un archivo restringido solo con las seis variables de correo de la fase 35. El proceso lee el archivo y selecciona únicamente esas variables para el transporte, sin cargarlas en el entorno de PostgreSQL. Si no se puede leer, queda un aviso local y el respaldo continúa.
+
+### Fase 37 · Recuperación de servicios
+
+Tras una incidencia, `redis_recovered` indica que las conexiones de sesión y suscripción vuelven a estar listas. Tras un error del pool de PostgreSQL, `postgres_recovered` indica que se abrió una conexión nueva. Estos avisos informativos se basan en el estado del proceso actual. Un reinicio normal no produce correos de recuperación.
+
+### Fase 38 · Control de correos repetidos
+
+Cada proceso limita las alertas operativas por tipo a un envío cada 15 minutos. El registro conserva sus umbrales de un minuto y marca con `mailSuppressed` los avisos omitidos. Si SMTP falla, la siguiente ventana permite reintentar al alcanzarse de nuevo el umbral. Los cambios de cuenta, compras y restablecimientos mantienen su propio flujo. Reiniciar el proceso reinicia los contadores.
+
+### Fase 39 · Inspección antes de publicar una copia
+
+Activa `"inspectOnCreate": true` en el JSON privado de Windows o `BACKUP_INSPECT=1` en la CLI. Después de comprobar la integridad del archivo temporal cifrado, se lee con pg_restore sin ejecutar SQL. Si la lectura falla, la tarea devuelve un error y conserva las copias previas. Revisa `backup_inspection_ok` y `backup_verified` en el registro. Mantén disponible pg_restore compatible con la versión de pg_dump. Esta comprobación no detecta tareas que nunca arrancan ni sustituye una restauración de ensayo.
 
 ### Verificación
 
