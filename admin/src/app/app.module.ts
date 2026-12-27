@@ -152,7 +152,7 @@ import { SolicitarCambioPasswordComponent } from './components/auth/solicitar-ca
   ],
   providers: [
     provideZoneChangeDetection(),
-    provideTinymce({ baseURL: '/assets/tinymce/' }),
+    provideTinymce({ baseURL: '/assets/tinymce/', config: { license_key: 'gpl' } }),
     initializeSession, appRoutingProviders, AuthGuard, {provide: HTTP_INTERCEPTORS, useClass:AuthInterceptor, multi: true}],
   bootstrap: [AppComponent]
 })

@@ -33,7 +33,12 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
-              "src/assets"
+              "src/assets",
+              {
+                "input": "node_modules/tinymce",
+                "glob": "**/*{.min.js,.min.css,license.md,notices.txt}",
+                "output": "assets/tinymce"
+              }
             ],
             "styles": [
               "src/styles.css"
@@ -133,7 +138,12 @@
             "tsConfig": "tsconfig.spec.json",
             "assets": [
               "src/favicon.ico",
-              "src/assets"
+              "src/assets",
+              {
+                "input": "node_modules/tinymce",
+                "glob": "**/*{.min.js,.min.css,license.md,notices.txt}",
+                "output": "assets/tinymce"
+              }
             ],
             "styles": [
               "src/styles.css"

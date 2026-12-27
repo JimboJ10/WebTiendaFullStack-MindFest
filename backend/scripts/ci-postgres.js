@@ -37,6 +37,7 @@ async function main() {
             'test/checkout.test.js','test/validateRestore.test.js'],{
             encoding:'utf8',windowsHide:true,timeout:90000,
             env:{...process.env, NODE_ENV:'test',QA_CHECKOUT_DB:database,DB_HOST:host,DB_PORT:String(port),
+                JWT_SECRET:randomBytes(32).toString('hex'),
                 DB_DATABASE:database,DB_USER:'ci_api',DB_PASSWORD:apiPassword,DB_SSL:'false'}
         });
         process.stdout.write(result.stdout || '');

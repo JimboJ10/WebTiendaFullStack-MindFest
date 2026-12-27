@@ -124,18 +124,24 @@ test('Windows verifica sin datos de PostgreSQL y devuelve error si falta la copi
             node:process.execPath, directory:dir, key:keyFile
         }));
         const shell = path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
-        const run = () => spawnSync(shell,['-NoProfile','-NonInteractive','-File',
-            path.resolve(__dirname,'../scripts/backup-local.ps1'),'-Config',config,'-Mode','check-latest'],{
-            windowsHide:true, encoding:'utf8', timeout:20000,
-            env:{SystemRoot:process.env.SystemRoot, PATHEXT:'.EXE;.COM;.BAT;.CMD',
-                TEMP:os.tmpdir(), TMP:os.tmpdir(), NODE_ENV:'test'}
-        });
-        const ok = run();
+        const run = scenario => {
+            const result = spawnSync(shell,['-NoProfile','-NonInteractive','-File',
+                path.resolve(__dirname,'../scripts/backup-local.ps1'),'-Config',config,'-Mode','check-latest'],{
+                windowsHide:true, encoding:'utf8', timeout:45000,
+                env:{SystemRoot:process.env.SystemRoot, WINDIR:process.env.SystemRoot,
+                    Path:path.dirname(shell)+';'+path.join(process.env.SystemRoot,'System32'),
+                    PATHEXT:'.EXE;.COM;.BAT;.CMD', TEMP:os.tmpdir(), TMP:os.tmpdir(), NODE_ENV:'test'}
+            });
+            t.diagnostic(`PowerShell ${scenario} = ${result.error?.code ?? result.status}`);
+            assert.ifError(result.error);
+            return result;
+        };
+        const ok = run('con copia');
         assert.equal(ok.status,0,ok.stderr);
         assert.match(ok.stdout,/backup_check_ok/);
         await fs.unlink(file);
-        const missing = run();
-        assert.equal(missing.status,1);
+        const missing = run('sin copia');
+        assert.equal(missing.status,1,missing.stderr);
         assert.match(missing.stdout,/backup_missing/);
         const log = await fs.readFile(path.join(dir,'backup.log'),'utf8');
         assert.match(log,/backup_check_ok/);

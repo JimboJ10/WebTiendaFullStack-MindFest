@@ -459,7 +459,7 @@ Ejecuta `node shared/static-assets.mjs` desde la raíz. El manifiesto `shared/st
 | --- | --- | --- |
 | Bootstrap, jQuery Slim | 4.6.2, 3.7.1 | Ambas |
 | iziToast, SimpleBar, Smooth Scroll | 1.4.0, 5.3.0, 16.1.3 | Ambas |
-| TinyMCE | 7.2.0 | Admin |
+| TinyMCE | 8.12.0 | Admin, autoalojado desde npm (GPLv2+) |
 | Tiny Slider, LightGallery.js | 2.9.3, 1.4.0 | Tienda |
 | Cleave.js, noUiSlider, Sticky Sidebar | 1.6.0, 14.6.2, 3.3.1 | Tienda |
 | Font Awesome (cdnjs) | 6.0.0-beta3 | Ambas |
@@ -519,6 +519,18 @@ Desde `backend`, utiliza exclusivamente credenciales de una misma aplicación Sa
 5. Realiza una compra Sandbox con una cuenta de prueba distinta del vendedor. Comprueba la entrega HTTP 200 en PayPal, una sola venta y una sola afectación de inventario. Reenvía el mismo evento desde PayPal y comprueba que la venta no se repite. Los reembolsos y reversiones se marcan para revisión, sin generar ajustes automáticos. Verifica los eventos en pago_aviso y los pedidos correspondientes en pago_orden. No copies secretos ni datos de clientes al registro.
 
 La ruta conserva el JSON original para verificar la firma mediante PayPal. Los avisos pendientes no capturan ni liberan inventario. La respuesta satisfactoria del webhook solo contiene la confirmación de recepción. Los errores temporales de verificación no se guardan como entregas procesadas. El monitor muestra avisos verificados, firmas rechazadas y pagos que requieren revisión. Para probar localmente sin conectar con PayPal ejecuta `node --test test/paypalEvents.test.js` y `node scripts/ci-postgres.js` con Docker disponible.
+
+### Fase 51 · Pruebas de integración aisladas
+
+Desde `backend`, ejecuta `node scripts/ci-postgres.js` con Docker disponible. PostgreSQL y la clave JWT de prueba son temporales. El proceso hijo genera su sesión con una clave aleatoria independiente del archivo .env.
+
+En Windows, el flujo Seguridad ejecuta la prueba de PowerShell con una copia sintética y después sin ella. Los estados esperados son 0 y 1 respectivamente. Node escribe el informe TAP directamente en UTF-8. Un paso independiente comprueba que la prueba se ejecutó. Para cerrar la verificación remota deben pasar ambos trabajos en GitHub Actions.
+
+### Fase 52 · Editor de productos
+
+Desde `admin`, ejecuta `npm ci`, `npm run build -- --configuration production` y `node scripts/check-editor.mjs`. Angular publica los archivos minificados, la licencia y los avisos desde el paquete fijado en package-lock.json. La comprobación compara la versión y los archivos generados con el paquete instalado. El inventario de src/assets ya no incluye una copia manual del editor.
+
+Ambos formularios utilizan la [edición GPLv2+ de TinyMCE](https://www.tiny.cloud/docs/tinymce/latest/license-key/). Al distribuir el software, conserva los avisos y cumple las condiciones de licencia aplicables. Antes de actualizar, prueba crear un producto con formato, editarlo, volver a abrirlo y revisar la presentación en tienda.
 
 ### Verificación
 

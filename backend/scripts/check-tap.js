@@ -5,7 +5,8 @@ const windows = / - Windows verifica /;
 const delegated = / - (Windows verifica |PostgreSQL: |PostgreSQL valida )/;
 if (!/^# fail 0\s*$/m.test(tap) || !passed.length) throw Error('Informe TAP incompleto');
 if (platform === 'windows') {
-    if (!passed.some(line => windows.test(line) && !line.includes('# SKIP')))
+    if (!/^# skipped 0\s*$/m.test(tap) ||
+        !passed.some(line => windows.test(line) && !/# (SKIP|TODO)/i.test(line)))
         throw Error('Falta ejecutar la prueba de respaldo en Windows');
 } else if (platform === 'linux') {
     const skipped = passed.filter(line => line.includes('# SKIP'));

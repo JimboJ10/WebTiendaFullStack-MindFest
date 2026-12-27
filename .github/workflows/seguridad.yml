@@ -53,6 +53,9 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node node_modules/@angular/cli/bin/ng.js build --configuration production --progress=false
+      - name: Verificar la distribución local de TinyMCE
+        if: matrix.app == 'admin'
+        run: node scripts/check-editor.mjs
       - name: Comprobar las exportaciones PDF y Excel
         if: matrix.app == 'admin'
         run: node --test test/exportaciones.test.mjs
@@ -75,9 +78,15 @@ jobs:
       - name: Exigir la prueba real del script PowerShell
         run: |
           $tap = Join-Path $env:RUNNER_TEMP 'windows.tap'
-          node --test --test-reporter=tap --test-name-pattern='Windows verifica' test/backupCheck.test.js | Tee-Object -FilePath $tap
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node scripts/check-tap.js windows $tap
+          node --version
+          powershell.exe -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.ToString()'
+          node --test --test-reporter=tap --test-reporter-destination="$tap" --test-name-pattern='Windows verifica' test/backupCheck.test.js
+          $result = $LASTEXITCODE
+          Write-Host "node --test = $result"
+          Get-Content -LiteralPath $tap -Encoding utf8
+          if ($result) { exit $result }
+      - name: Validar que Windows ejecutó la prueba sin omitirla
+        run: node scripts/check-tap.js windows (Join-Path $env:RUNNER_TEMP 'windows.tap')
 
   dependencias:
     runs-on: ubuntu-latest

@@ -1,5 +1,6 @@
 import { sessionMarker } from '../../../auth.interceptor';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { TinymceComponent } from 'ngx-tinymce';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GLOBAL } from '../../../services/GLOBAL';
 import { ProductoService } from '../../../services/producto.service';
@@ -19,6 +20,7 @@ export class UpdateProductoComponent implements OnInit {
   producto: any = {
     categoria: ""
   };
+  @ViewChild(TinymceComponent) private editor?: TinymceComponent;
   config: any = {};
   categorias: any[] = [];
   imgSelect: any | ArrayBuffer = 'assets/img/01.jpg';
@@ -91,6 +93,8 @@ export class UpdateProductoComponent implements OnInit {
             message: 'Producto actualizado correctamente',
             position: 'topRight'
           });
+          // TinyMCE cancela el autocompletado en remove, antes del off de ngx-tinymce.
+          this.editor?.instance?.remove();
           this._router.navigate(['/panel/productos']);
         },
         error => {
