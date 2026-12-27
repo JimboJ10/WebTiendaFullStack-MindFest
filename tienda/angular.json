@@ -34,6 +34,11 @@
             "assets": [
               "src/favicon.ico",
               {
+                "input": "node_modules/bootstrap/dist/js",
+                "glob": "bootstrap.bundle.min.js",
+                "output": "assets/bootstrap"
+              },
+              {
                 "input": "src/assets",
                 "glob": "**/*",
                 "output": "assets",
@@ -47,7 +52,11 @@
                 ]
               }
             ],
+            "stylePreprocessorOptions": {
+              "includePaths": ["node_modules"]
+            },
             "styles": [
+              "src/bootstrap-ui.scss",
               "src/styles.css",
               "src/assets/css/demo/ecommerce/theme.min.css",
               "src/assets/css/iziToast.min.css",
@@ -132,9 +141,18 @@
             "tsConfig": "tsconfig.spec.json",
             "assets": [
               "src/favicon.ico",
+              {
+                "input": "node_modules/bootstrap/dist/js",
+                "glob": "bootstrap.bundle.min.js",
+                "output": "assets/bootstrap"
+              },
               "src/assets"
             ],
+            "stylePreprocessorOptions": {
+              "includePaths": ["node_modules"]
+            },
             "styles": [
+              "src/bootstrap-ui.scss",
               "src/styles.css"
             ],
             "scripts": [

@@ -127,12 +127,12 @@
                     <td>{{item.categoria}}</td>
                     <td class="opciones-column">
                       <div class="btn-group dropdown d-inline-block">
-                        <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                           Opciones
                         </button>
                         <div class="dropdown-menu">
                           <a class="dropdown-item" [routerLink]="['/panel/productos', item.productoid]">Editar producto</a>
-                          <a href="#" class="dropdown-item" style="cursor: pointer;" data-toggle="modal" [attr.data-target]="'#delete-'+item.productoid">Eliminar producto</a>
+                          <a href="#" class="dropdown-item" style="cursor: pointer;" data-bs-toggle="modal" [attr.data-bs-target]="'#delete-'+item.productoid">Eliminar producto</a>
                           <a class="dropdown-item" [routerLink]="['/panel/productos/inventario', item.productoid]">Inventario</a>
                           <a class="dropdown-item" [routerLink]="['/panel/productos/reviews', item.productoid]">Reseñas</a>
                         </div>
@@ -141,14 +141,14 @@
                             <div class="modal-content">
                               <div class="modal-header">
                                 <h4 class="modal-title">Confirmación de Eliminar</h4>
-                                <button class="close" type="button" data-dismiss="modal" aria-label="Close"><span aria-hidden="true"></span></button>
+                                <button class="close" type="button" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true"></span></button>
                               </div>
                               <div class="modal-body">
                                 <p>{{item.titulo}}, Desea eliminar este producto?</p>
                               </div>
                               <div class="modal-footer">
-                                <button class="btn btn-secondary btn-sm" type="button" data-dismiss="modal">Cancelar</button>
-                                <button class="btn btn-primary btn-shadow btn-sm" (click)="eliminar(item.productoid)" type="button">Si, eliminar</button>
+                                <button class="btn btn-secondary btn-sm" type="button" data-bs-dismiss="modal">Cancelar</button>
+                                <button class="btn btn-primary btn-shadow btn-sm" (click)="eliminar(item.productoid)" type="button" data-bs-dismiss="modal">Si, eliminar</button>
                               </div>
                             </div>
                           </div>

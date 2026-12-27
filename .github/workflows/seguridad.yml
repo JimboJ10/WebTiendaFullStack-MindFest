@@ -53,6 +53,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node node_modules/@angular/cli/bin/ng.js build --configuration production --progress=false
+          node ../shared/check-bootstrap.mjs
       - name: Verificar la distribución local de TinyMCE
         if: matrix.app == 'admin'
         run: node scripts/check-editor.mjs

@@ -1,0 +1,15 @@
+// El tema de MindFest define la cuadrícula, los colores y la tipografía.
+// Los estilos base de los controles se mantienen debajo de ese tema.
+@import "bootstrap/scss/mixins/banner";
+@include bsBanner("MindFest");
+@import "bootstrap/scss/functions";
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/variables-dark";
+@import "bootstrap/scss/maps";
+@import "bootstrap/scss/mixins";
+
+@layer bootstrap {
+  @import "bootstrap/scss/transitions";
+  @import "bootstrap/scss/dropdown";
+  @import "bootstrap/scss/modal";
+}

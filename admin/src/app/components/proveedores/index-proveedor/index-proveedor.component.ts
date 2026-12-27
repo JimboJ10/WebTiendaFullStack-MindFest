@@ -1,5 +1,5 @@
 import { sessionMarker } from '../../../auth.interceptor';
-import { Component, OnInit, ElementRef } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ProveedorService } from '../../../services/proveedor.service';
 declare var iziToast: any;
 
@@ -23,8 +23,7 @@ export class IndexProveedorComponent implements OnInit {
   exportandoExcel = false;
 
   constructor(
-    private _proveedorService: ProveedorService,
-    private elementRef: ElementRef
+    private _proveedorService: ProveedorService
   ) {
     this.token = sessionMarker();
   }
@@ -80,22 +79,6 @@ export class IndexProveedorComponent implements OnInit {
           message: response.message,
           position: 'topRight'
         });
-        
-        const modal = this.elementRef.nativeElement.querySelector('#delete-' + id);
-        if (modal) {
-          modal.style.display = 'none';
-          modal.classList.remove('show');
-          
-          // Remover backdrop
-          const backdrop = document.querySelector('.modal-backdrop');
-          if (backdrop) {
-            backdrop.remove();
-          }
-          
-          // Remover clase del body
-          document.body.classList.remove('modal-open');
-          document.body.style.paddingRight = '';
-        }
         
         this.init_Data();
       },

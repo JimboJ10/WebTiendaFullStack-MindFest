@@ -33,6 +33,11 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
+              {
+                "input": "node_modules/bootstrap/dist/js",
+                "glob": "bootstrap.bundle.min.js",
+                "output": "assets/bootstrap"
+              },
               "src/assets",
               {
                 "input": "node_modules/tinymce",
@@ -40,7 +45,11 @@
                 "output": "assets/tinymce"
               }
             ],
+            "stylePreprocessorOptions": {
+              "includePaths": ["node_modules"]
+            },
             "styles": [
+              "../shared/bootstrap-ui.scss",
               "src/styles.css"
             ],
             "scripts": [
@@ -138,6 +147,11 @@
             "tsConfig": "tsconfig.spec.json",
             "assets": [
               "src/favicon.ico",
+              {
+                "input": "node_modules/bootstrap/dist/js",
+                "glob": "bootstrap.bundle.min.js",
+                "output": "assets/bootstrap"
+              },
               "src/assets",
               {
                 "input": "node_modules/tinymce",
@@ -145,7 +159,11 @@
                 "output": "assets/tinymce"
               }
             ],
+            "stylePreprocessorOptions": {
+              "includePaths": ["node_modules"]
+            },
             "styles": [
+              "../shared/bootstrap-ui.scss",
               "src/styles.css"
             ],
             "scripts": []

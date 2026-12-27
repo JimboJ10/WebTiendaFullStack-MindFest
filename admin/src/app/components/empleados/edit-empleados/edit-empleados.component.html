@@ -467,8 +467,8 @@
                                     <button 
                                         class="btn btn-link text-left" 
                                         type="button" 
-                                        data-toggle="collapse" 
-                                        [attr.data-target]="'#collapse' + i"
+                                        data-bs-toggle="collapse"
+                                        [attr.data-bs-target]="'#collapse' + i"
                                         [attr.aria-expanded]="i === 0 ? 'true' : 'false'"
                                         [attr.aria-controls]="'collapse' + i"
                                     >
@@ -485,7 +485,7 @@
                                 class="collapse" 
                                 [class.show]="i === 0"
                                 [attr.aria-labelledby]="'heading' + i" 
-                                data-parent="#permisosAccordion"
+                                data-bs-parent="#permisosAccordion"
                             >
                                 <div class="card-body">
                                     <div class="row" *ngIf="permisos_por_modulo[modulo]">

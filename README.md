@@ -457,7 +457,7 @@ Ejecuta `node shared/static-assets.mjs` desde la raíz. El manifiesto `shared/st
 
 | Componente distribuido | Versión identificada en los archivos | Aplicación |
 | --- | --- | --- |
-| Bootstrap, jQuery Slim | 4.6.2, 3.7.1 | Ambas |
+| Bootstrap, jQuery Slim | 5.3.9, 3.7.1 | Ambas |
 | iziToast, SimpleBar, Smooth Scroll | 1.4.0, 5.3.0, 16.1.3 | Ambas |
 | TinyMCE | 8.12.0 | Admin, autoalojado desde npm (GPLv2+) |
 | Tiny Slider, LightGallery.js | 2.9.3, 1.4.0 | Tienda |
@@ -531,6 +531,14 @@ En Windows, el flujo Seguridad ejecuta la prueba de PowerShell con una copia sin
 Desde `admin`, ejecuta `npm ci`, `npm run build -- --configuration production` y `node scripts/check-editor.mjs`. Angular publica los archivos minificados, la licencia y los avisos desde el paquete fijado en package-lock.json. La comprobación compara la versión y los archivos generados con el paquete instalado. El inventario de src/assets ya no incluye una copia manual del editor.
 
 Ambos formularios utilizan la [edición GPLv2+ de TinyMCE](https://www.tiny.cloud/docs/tinymce/latest/license-key/). Al distribuir el software, conserva los avisos y cumple las condiciones de licencia aplicables. Antes de actualizar, prueba crear un producto con formato, editarlo, volver a abrirlo y revisar la presentación en tienda.
+
+### Fase 53 · Bootstrap del admin y la tienda
+
+Las dos aplicaciones usan Bootstrap 5.3.9 fijado en npm. Angular publica el paquete JavaScript con Popper en `assets/bootstrap` antes del tema. Los controles usan atributos `data-bs-*`. jQuery sigue disponible para las funciones propias del tema.
+
+Los estilos de transiciones, desplegables y modales se compilan en `shared/bootstrap-ui.scss`. La tienda añade los tooltips. La capa CSS de Bootstrap queda bajo el tema existente, que conserva su cuadrícula, utilidades heredadas, colores y puntos de corte. Evita cargar otra hoja completa de Bootstrap sobre el tema.
+
+En cada aplicación ejecuta `npm ci`, `npm run build -- --configuration production` y `node ../shared/check-bootstrap.mjs`. Al actualizar, compara las vistas de móvil, tableta y escritorio y prueba los menús, modales, filtros, descripción del producto, carrito y gráficos del panel.
 
 ### Verificación
 

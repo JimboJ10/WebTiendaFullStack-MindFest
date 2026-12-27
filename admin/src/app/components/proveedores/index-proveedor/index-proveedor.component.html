@@ -141,14 +141,14 @@
                 <td>{{ item.fecha_registro | date:'dd/MM/yyyy' }}</td>
                 <td>
                   <div class="dropdown">
-                    <a class="btn btn-secondary btn-sm dropdown-toggle" href="#" role="button" data-toggle="dropdown">
+                    <a class="btn btn-secondary btn-sm dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
                       Opciones
                     </a>
                     <div class="dropdown-menu">
                       <a class="dropdown-item" [routerLink]="['/panel/proveedores', item.proveedorid]">Ver detalles</a>
                       <a class="dropdown-item" [routerLink]="['/panel/proveedores/editar', item.proveedorid]">Editar</a>
                       <a class="dropdown-item" [routerLink]="['/panel/proveedores/productos', item.proveedorid]">Ver productos</a>
-                      <a href="#" class="dropdown-item" style="cursor: pointer;" data-toggle="modal" [attr.data-target]="'#delete-'+item.proveedorid">Eliminar</a>
+                      <a href="#" class="dropdown-item" style="cursor: pointer;" data-bs-toggle="modal" [attr.data-bs-target]="'#delete-'+item.proveedorid">Eliminar</a>
                     </div>
                   </div>
 
@@ -158,7 +158,7 @@
                       <div class="modal-content">
                         <div class="modal-header">
                           <h4 class="modal-title">Eliminar Proveedor</h4>
-                          <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                          <button class="close" type="button" data-bs-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                           </button>
                         </div>
@@ -167,8 +167,8 @@
                           <p class="text-muted">Si tiene productos asociados, solo se marcará como inactivo.</p>
                         </div>
                         <div class="modal-footer">
-                          <button class="btn btn-secondary btn-sm" type="button" data-dismiss="modal">Cancelar</button>
-                          <button class="btn btn-danger btn-sm" (click)="eliminar(item.proveedorid)" type="button">
+                          <button class="btn btn-secondary btn-sm" type="button" data-bs-dismiss="modal">Cancelar</button>
+                          <button class="btn btn-danger btn-sm" (click)="eliminar(item.proveedorid)" type="button" data-bs-dismiss="modal">
                             Si, eliminar
                           </button>
                         </div>

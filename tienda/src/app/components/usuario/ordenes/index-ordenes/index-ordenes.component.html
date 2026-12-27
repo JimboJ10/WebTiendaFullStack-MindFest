@@ -34,7 +34,7 @@
                 <!-- Order -->
                 <div class="card border-bottom" *ngFor="let item of ordenes | slice:(page-1)*pageSize : (page-1)*pageSize + pageSize; let indice = index">
                   <div class="card-header accordion-heading py-1">
-                    <a [routerLink]="['/cuenta/ordenes',item.ventaid]" routerLinkActive="router-link-active" class="d-flex flex-wrap justify-content-between py-3" data-toggle="collapse" aria-expanded="false">
+                    <a [routerLink]="['/cuenta/ordenes',item.ventaid]" routerLinkActive="router-link-active" class="d-flex flex-wrap justify-content-between py-3">
                       <span class="pr-2">#{{item.ventaid}}</span>
                       <span class="font-size-sm text-muted text-nowrap px-2">
                         <i class="fas fa-clock font-size-base align-middle mt-n1 mr-1"></i>

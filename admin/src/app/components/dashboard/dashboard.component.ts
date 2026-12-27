@@ -5,7 +5,16 @@ import { DashboardService } from '../../services/dashboard.service';
 import { AlertasService } from '../../services/alertas.service';
 import { Router } from '@angular/router';
 import { GLOBAL } from '../../services/GLOBAL';
-import Chart from 'chart.js/auto';
+import {
+  ArcElement, BarController, BarElement, CategoryScale, Chart, DoughnutController,
+  Filler, Legend, LinearScale, LineController, LineElement, PointElement, Title, Tooltip
+} from 'chart.js';
+
+// Solo se usan gráficos de líneas, barras y anillos en el panel.
+Chart.register(
+  LineController, BarController, DoughnutController, LineElement, PointElement,
+  BarElement, ArcElement, CategoryScale, LinearScale, Filler, Legend, Title, Tooltip
+);
 
 declare var iziToast: any;
 declare var $: any;
