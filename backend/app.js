@@ -16,7 +16,7 @@ app.use(securityMonitor.observe);
 protectHttp(app);
 app.use(audit);
 // Única entrada servidor a servidor. La firma se valida contra PayPal.
-app.post('/pagos/paypal/webhook', express.json({ limit: '100kb' }), require('./controllers/checkoutController').webhook);
+app.post('/pagos/paypal/webhook', require('./services/paypalEvents').parse, require('./controllers/checkoutController').webhook);
 app.use(browserSession);
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false }));

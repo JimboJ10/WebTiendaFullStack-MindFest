@@ -143,7 +143,7 @@ Desde `backend/`, después de `db/security.sql`, haz una copia con `pg_dump -Fc`
 #### Configurar PayPal
 
 1. Usa una aplicación de [PayPal Sandbox](https://developer.paypal.com/dashboard/applications/sandbox). Define `PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_MERCHANT_ID` y `PAYPAL_WEBHOOK_ID` en el entorno de la API. El ID del comercio corresponde al vendedor. Solo el identificador público del cliente llega al SDK del navegador. Si faltan valores, la tienda conserva el carrito y desactiva el pago.
-2. Registra una URL HTTPS pública para `POST /pagos/paypal/webhook` en esa misma aplicación. Suscribe `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.REFUNDED` y `PAYMENT.CAPTURE.REVERSED`. La API valida la firma con PayPal y consulta la orden antes de liquidarla. El simulador de notificaciones del proveedor no permite verificar la firma por este método. Prueba con una compra Sandbox y verifica los eventos en su panel. Consulta la [guía de webhooks](https://developer.paypal.com/api/rest/webhooks/rest/).
+2. Registra una URL HTTPS pública para `POST /pagos/paypal/webhook` en esa misma aplicación siguiendo la fase 49. La API verifica la firma con PayPal y consulta la orden antes de liquidarla. El simulador de notificaciones del proveedor no permite verificar la firma por este método. Prueba con una compra Sandbox y verifica los eventos en su panel. Consulta la [guía de webhooks](https://developer.paypal.com/api/rest/webhooks/rest/).
 3. Comprueba el importe en USD, destinatario, inventario, factura, promoción y movimientos de caja. La tienda gestiona la dirección de entrega. Revisa esa política con el comercio antes de operar con dinero real. Para producción se exigen `NODE_ENV=production`, `PAYPAL_MODE=live` y las credenciales del entorno correspondiente.
 
 #### Operación y conciliación
@@ -507,6 +507,18 @@ La configuración usa TLS 1.2 y 1.3, HSTS de un año por host sin preload ni inc
 **Prueba aislada.** Desde la raíz ejecuta `node deploy/test-https.js` con Node 22, Docker y OpenSSL. Usa un certificado efímero verificado por el cliente de prueba, páginas de origen y un upstream simulado. Para verificar los HTML compilados en un mismo subdirectorio de dist, pasa su nombre como argumento, por ejemplo `node deploy/test-https.js ensayo` tras compilar ambos sitios con `--output-path dist/ensayo`. No se instala una autoridad de confianza ni se modifican DNS o servicios públicos.
 
 **Reversión.** Restaura conjuntamente la configuración y las compilaciones anteriores, valida y recarga. Conserva HTTPS y un certificado válido. Si necesitas retirar HSTS, sirve temporalmente `max-age=0` por HTTPS en cada host afectado. Los clientes que aún no reciban esa respuesta conservarán la política hasta su vencimiento.
+
+### Fase 49 · Notificaciones de PayPal
+
+Desde `backend`, utiliza exclusivamente credenciales de una misma aplicación Sandbox y el identificador del comercio vendedor. Los comandos siguientes no admiten el entorno Live.
+
+1. Configura `PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` y `PAYPAL_MERCHANT_ID` en el archivo privado `.env`. Ejecuta `npm run paypal:check` para comprobar OAuth y consultar las suscripciones. Si recibes 401, revisa las credenciales antes de registrar nada.
+2. Despliega el receptor en un entorno de pruebas con HTTPS público en 443. Define `PAYPAL_WEBHOOK_URL` con el origen de la API seguido de `/pagos/paypal/webhook`, sin puerto explícito, parámetros ni barra final. No uses localhost ni un dominio de ejemplo.
+3. `npm run paypal:register` solicita a PayPal crear la suscripción solo si falta, reutiliza la existente para esa URL y no borra ni reemplaza otras suscripciones. Revisa la URL antes de ejecutarlo. También puedes registrarla en Apps & Credentials. Selecciona los eventos PAYMENT.CAPTURE.COMPLETED, PENDING, REFUNDED, REVERSED y los de rechazo disponibles (DECLINED o DENIED). Si aparece `events_missing`, completa la selección en el panel de PayPal.
+4. Guarda el identificador devuelto en `PAYPAL_WEBHOOK_ID` y repite `npm run paypal:check` hasta obtener `subscription_ready`. Reinicia la API. La consulta no prueba la entrega ni valida la cuenta de cobro. La tienda conserva el bloqueo de pagos si faltan los campos requeridos.
+5. Realiza una compra Sandbox con una cuenta de prueba distinta del vendedor. Comprueba la entrega HTTP 200 en PayPal, una sola venta y una sola afectación de inventario. Reenvía el mismo evento desde PayPal y comprueba que la venta no se repite. Los reembolsos y reversiones se marcan para revisión, sin generar ajustes automáticos. Verifica los eventos en pago_aviso y los pedidos correspondientes en pago_orden. No copies secretos ni datos de clientes al registro.
+
+La ruta conserva el JSON original para verificar la firma mediante PayPal. Los avisos pendientes no capturan ni liberan inventario. La respuesta satisfactoria del webhook solo contiene la confirmación de recepción. Los errores temporales de verificación no se guardan como entregas procesadas. El monitor muestra avisos verificados, firmas rechazadas y pagos que requieren revisión. Para probar localmente sin conectar con PayPal ejecuta `node --test test/paypalEvents.test.js` y `node scripts/ci-postgres.js` con Docker disponible.
 
 ### Verificación
 

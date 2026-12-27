@@ -4,6 +4,8 @@
   "description": "",
   "main": "app.js",
   "scripts": {
+    "paypal:check": "node scripts/paypal-webhook.js",
+    "paypal:register": "node scripts/paypal-webhook.js --register",
     "check:production": "node scripts/check-production.js",
     "nginx:production": "node scripts/check-production.js --nginx",
     "start:production": "npm run check:production && node app.js",

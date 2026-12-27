@@ -72,6 +72,15 @@ define('postgres_probe_failed','Alta','PostgreSQL no responde',
     'La consulta de supervisión falló dos veces seguidas.', 'Revisa la disponibilidad y la capacidad del grupo de conexiones.');
 define('redis_probe_failed','Alta','Redis no responde',
     'La comprobación de Redis falló dos veces seguidas.', 'Revisa las conexiones de sesiones y de suscripción.');
+define('paypal_review','Alta','Pago de PayPal pendiente de revisión',
+    'Se recibió un reembolso, una reversión o un aviso que no pudo asociarse a un pedido.',
+    'Contrasta los avisos recientes y las órdenes marcadas para revisión con el panel de PayPal antes de ajustar la venta.');
+define('paypal_signature_rejected','Media','Avisos de PayPal rechazados',
+    'Varios avisos no superaron la verificación de firma.',
+    'Comprueba el entorno y el ID de la suscripción en PayPal. Mantén activa la verificación de firmas.');
+define('paypal_verification_failed','Alta','No se pudo verificar un aviso de PayPal',
+    'El servicio no completó la verificación del aviso.',
+    'Revisa las credenciales, el estado del proveedor y el historial de entregas en PayPal.');
 define('unknown', 'Media', 'Evento de seguridad',
     'El monitor de MindFest registró una incidencia.', 'Consulta el registro de seguridad correspondiente a la fecha indicada.');
 
@@ -109,6 +118,7 @@ function securityEmail(item, {account = false, sample = false} = {}) {
     }
 }
 const labels = new Map([
+    ['paypal_notice','Aviso de PayPal verificado'],
     ['admin_login_ok','Inicio de sesión en el panel'],['store_login_ok','Inicio de sesión en la tienda'],
     ['password_changed','Contraseña actualizada'],['password_reset','Contraseña restablecida'],
     ['mfa_enabled','Autenticación en dos pasos activada'],['mfa_disabled','Autenticación en dos pasos desactivada'],

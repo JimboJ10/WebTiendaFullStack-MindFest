@@ -13,22 +13,29 @@ function config() {
         ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com' };
 }
 
-async function request(path, body, key) {
-    const { id, secret, url } = config();
+async function accessToken({id,secret,url}) {
     const token = await fetch(url + '/v1/oauth2/token', {
         method: 'POST', redirect: 'error', signal: AbortSignal.timeout(7000),
         headers: { Authorization: 'Basic ' + Buffer.from(id + ':' + secret).toString('base64'),
             'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'grant_type=client_credentials'
     });
+    if (token.status === 401) throw Object.assign(new CheckoutError('PayPal no disponible',503),{code:'invalid_client'});
     if (!token.ok) fail('PayPal no disponible', 503);
     const { access_token } = await token.json();
     if (!access_token) fail('PayPal no disponible', 503);
+    return access_token;
+}
+
+async function request(path, body, key) {
+    const settings = config();
+    const {url} = settings;
+    const access_token = await accessToken(settings);
     const response = await fetch(url + path, {
         method: body ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(12000),
         headers: { Authorization: 'Bearer ' + access_token, 'Content-Type': 'application/json',
             Prefer: 'return=representation', ...(key ? { 'PayPal-Request-Id': key } : {}) },
-        body: body ? JSON.stringify(body) : undefined
+        body: typeof body === 'string' ? body : body ? JSON.stringify(body) : undefined
     });
     if (!response.ok) fail('No se pudo confirmar la operación con PayPal', 502);
     return response.json();
@@ -69,14 +76,18 @@ function verifyOrder(order, row) {
 }
 
 async function verifyWebhook(req) {
-    const fields = { webhook_id: config().webhook, webhook_event: req.body };
+    const fields = { webhook_id: config().webhook };
     for (const key of ['auth_algo','cert_url','transmission_id','transmission_sig','transmission_time']) {
         const value = req.get('paypal-' + key.replaceAll('_', '-'));
-        if (!value) fail('Falta la firma', 400);
+        if (!value || !value.trim() || value.length>4096) fail('Falta la firma', 400);
         fields[key] = value;
     }
-    const result = await request('/v1/notifications/verify-webhook-signature', fields);
+    // Express validó el JSON. Conservar el evento original, incluidos espacios y decimales.
+    const original = req.paypalBody ?? JSON.stringify(req.body);
+    const payload = JSON.stringify(fields).slice(0,-1) + ',"webhook_event":' + original + '}';
+    const result = await request('/v1/notifications/verify-webhook-signature', payload);
     if (result.verification_status !== 'SUCCESS') fail('Firma inválida', 403);
 }
 
-module.exports = { config, create, get, capture, verifyOrder, verifyWebhook, fail, CheckoutError };
+module.exports = { config, create, get, capture, verifyOrder, verifyWebhook, fail, CheckoutError,
+    sandboxToken: (id,secret) => accessToken({id,secret,url:'https://api-m.sandbox.paypal.com'}) };

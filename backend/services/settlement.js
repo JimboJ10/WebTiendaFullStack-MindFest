@@ -55,7 +55,7 @@ async function settle(db, row, payment) {
         await db.query('UPDATE promocion SET usos_actuales=COALESCE(usos_actuales,0)+1 WHERE promocionid=$1', [q.promo]);
     }
     await accounting(db, sale, user, q, payment.id, fee);
-    await db.query(`UPDATE pago_orden SET estado='pagada', captura=$2, ventaid=$3,revision=$4 WHERE orden=$1`,
+    await db.query(`UPDATE pago_orden SET estado='pagada', captura=$2, ventaid=$3,revision=revision OR $4 WHERE orden=$1`,
         [orden,payment.id,sale.ventaid,payment.fee == null]);
     await db.query('DELETE FROM reserva_producto WHERE orden=$1', [orden]);
     return { ventaid: sale.ventaid, usuarioid: user, total_pagar: q.total / 100, nueva: true };

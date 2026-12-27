@@ -143,12 +143,22 @@ test('PostgreSQL: cobro, concurrencia, conciliación, contabilidad y cancelació
     const notify=()=>new Promise((resolve,reject)=>controller.webhook({
         body:event,app:{get:()=>null}
     },{locals:{},json:resolve,status:()=>({json:reject})},reject));
-    const results=await Promise.all([notify(),checkout.confirm(id,user)]);
+    const results=await Promise.all([notify(),checkout.confirm(id,user),notify()]);
     await notify();
     assert.equal((await run('SELECT 1 FROM pago_aviso WHERE evento=$1',event.id)).length,1);
-    assert.equal(results.filter(r=>r.nueva).length,1);
+    assert.deepEqual(results[0],{ok:true});
+    assert.deepEqual(results[2],{ok:true});
+    assert.equal((await run('SELECT 1 FROM venta WHERE transaccion=$1','PAY'+id)).length,1);
     assert.equal(captures,2);
-    const sale=await one('SELECT * FROM venta WHERE ventaid=$1',results[0].ventaid);
+    const sale=await one('SELECT * FROM venta WHERE ventaid=$1',results[1].ventaid);
+    event.id='REFUND'+id;
+    event.event_type='PAYMENT.CAPTURE.REFUNDED';
+    event.resource={id:'REF'+id,links:[{rel:'up',href:'https://api.sandbox.paypal.com/v2/payments/captures/PAY'+id}]};
+    await notify();
+    await notify();
+    assert.equal((await one('SELECT revision FROM pago_orden WHERE orden=$1',id)).revision,true);
+    assert.equal((await one('SELECT orden FROM pago_aviso WHERE evento=$1',event.id)).orden,id);
+    assert.equal(await stock(),0);
     assert.equal(Number(sale.subtotal),34);
     assert.equal(Number(sale.descuento_total),2);
     assert.equal(Number(sale.comision_pasarela),1.26);

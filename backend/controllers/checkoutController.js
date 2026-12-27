@@ -3,7 +3,7 @@ const paypal = require('../services/paypal');
 const checkout = require('../services/checkout');
 const { limit } = require('../middlewares/session');
 
-function endpoint(action) {
+function endpoint(action, acknowledge = false) {
     return async (req,res,next) => {
         try {
             const result = await action(req);
@@ -16,7 +16,7 @@ function endpoint(action) {
                 io?.to('cart:' + result.usuarioid).emit('new-carrito');
                 io?.to('admin-room').emit('nueva-venta', { ...result, fecha:new Date(), estado:'Procesando' });
             }
-            res.json(result || { ok:true });
+            res.json(acknowledge ? {ok:true} : result || {ok:true});
         } catch (err) {
             if (err instanceof paypal.CheckoutError) return res.status(err.status).json({ error:err.message });
             next(err);
@@ -40,28 +40,7 @@ const confirm = endpoint(async req => {
     return checkout.confirm(req.body.orderID, req.user.id);
 });
 
-const webhook = endpoint(async req => {
-    const event = req.body;
-    if (typeof event?.id !== 'string' || typeof event.event_type !== 'string') paypal.fail('Aviso incompleto',400);
-    await paypal.verifyWebhook(req);
-    const order = event.resource?.supplementary_data?.related_ids?.order_id;
-    if ((await pool.query('SELECT 1 FROM pago_aviso WHERE evento=$1',[event.id])).rowCount) return;
-    let result;
-    if (order && ['PAYMENT.CAPTURE.COMPLETED','PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.DECLINED'].includes(event.event_type)) {
-        const { rows: [row] } = await pool.query('SELECT usuarioid,estado FROM pago_orden WHERE orden=$1',[order]);
-        if (row && row.estado !== 'rechazada') {
-            result = await checkout.confirm(order,row.usuarioid,false);
-            if (result.denied) result = null;
-        }
-    }
-    if (['PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED'].includes(event.event_type)) {
-        const capture = event.resource?.supplementary_data?.related_ids?.capture_id || event.resource?.id;
-        await pool.query('UPDATE pago_orden SET revision=true WHERE orden=$1 OR captura=$2',[order,capture]);
-    }
-    await pool.query('INSERT INTO pago_aviso(evento,tipo,orden) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',
-        [event.id,event.event_type,order]);
-    return result;
-});
+const webhook = endpoint(req => require('../services/paypalEvents').handle(req,pool,checkout), true);
 
 const transitions = {
     Procesando:['Confirmado','Enviado','Entregado','Cancelado'],
